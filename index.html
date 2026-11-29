@@ -944,7 +944,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 76</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 77</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1951,9 +1951,15 @@ async function saveRegular(name, items, now){
   const prev = clientes.find(c => c.id === k);
   try { await db.collection("clientes").doc(k).set({nombre:name, ultimo: items.map(i => ({id:i.id, name:i.name, qty:i.qty, note:i.note||""})), veces:(prev?.veces||0)+1, t:now}); } catch(e){}
 }
+// Sugerencias de nombres: solo se rehacen cuando cambian los clientes, nunca al escribir
+// (en el Safari del iPad rehacer 200 opciones con cada letra deja el teclado muy lento)
+let custListHTML = "";
+function renderCustList(){
+  const h = clientes.slice(0, 200).map(x => `<option value="${esc(x.nombre)}"></option>`).join("");
+  if (h !== custListHTML){ custListHTML = h; $("#custList").innerHTML = h; }
+}
 function renderRegular(){
   const box = $("#regularBox"), c = findRegular($("#cust").value.trim());
-  $("#custList").innerHTML = clientes.slice(0, 200).map(x => `<option value="${esc(x.nombre)}"></option>`).join("");
   if (!c || !Array.isArray(c.ultimo) || !c.ultimo.length){ box.innerHTML = ""; return; }
   const ok = c.ultimo.filter(i => menu.find(m => m.id === i.id && isOn(m)));
   box.innerHTML = ok.length ? `<button type="button" class="regular" id="loadRegular"><b>Lo de siempre</b><span>${ok.map(i => `${i.qty}× ${esc(i.name)}${i.note ? " (" + esc(i.note) + ")" : ""}`).join(", ")}</span><small>${c.veces} ${c.veces === 1 ? "visita" : "visitas"}</small></button>` : "";
@@ -4088,7 +4094,7 @@ async function boot(){
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); renderDebts(); renderHoy(); if (view === "pedidos") renderCart(); }, err => {});
-  db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderRegular(); }, err => {});
+  db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); }, err => {});
 }
 boot();
 })();
