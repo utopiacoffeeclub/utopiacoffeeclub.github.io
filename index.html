@@ -944,7 +944,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 77</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 78</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -2186,12 +2186,12 @@ function jugPlan(n){
 const jugTxt = j => [j.big && `${j.big} grande${j.big > 1 ? "s" : ""}`, j.small && `${j.small} pequeña`].filter(Boolean).join(" + ");
 const jugSeq = j => { const {g, p} = jugCap(); const seq = []; for (let i = 0; i < j.big; i++) seq.push(`grande (${g})`); if (j.small) seq.push(`pequeña (${p})`); return seq.join(" → "); };
 function renderProduction(list){
-  const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otros:{}};
+  const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, cbLeche:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otros:{}};
   list.forEach(o => (o.items||[]).forEach((it, i) => {
     if (it.station === "cocina" || ticks.has(o.id+":"+i)) return;
     const m = itemMenu(it), k = prepKind(m, it.name), cold = isCold(m, it.name), r = m?.receta || {};
     if (k === "espresso" || k === "matcha"){ t[k][cold ? "c" : "h"] += it.qty; if (!cold){ t.leche += (Number(r.leche)||0)*it.qty; t.coco += (Number(r.coco)||0)*it.qty; if (Number(r.leche) > 0) t.nLeche += it.qty; if (Number(r.coco) > 0) t.nCoco += it.qty; } }
-    else if (k === "coldbrew" || k === "batch") t[k] += it.qty;
+    else if (k === "coldbrew" || k === "batch"){ t[k] += it.qty; if (k === "coldbrew" && Number(r.leche) > 0) t.cbLeche += it.qty; }
     else t.otros[it.name] = (t.otros[it.name]||0) + it.qty;
   }));
   const tiles = [];
@@ -2201,7 +2201,7 @@ function renderProduction(list){
   const jl = jugPlan(t.nLeche), jc = jugPlan(t.nCoco);
   if (t.nLeche) tiles.push(`<div class="ptile"><b>${jl.big + jl.small}</b><span>${jl.big + jl.small > 1 ? "jarras" : "jarra"} de leche</span><small>${jugTxt(jl)} · ${t.nLeche} caliente${t.nLeche > 1 ? "s" : ""}</small></div>`);
   if (t.nCoco) tiles.push(`<div class="ptile"><b>${jc.big + jc.small}</b><span>${jc.big + jc.small > 1 ? "jarras" : "jarra"} de coco</span><small>${jugTxt(jc)} · ${t.nCoco} matcha${t.nCoco > 1 ? "s" : ""}</small></div>`);
-  if (t.coldbrew) tiles.push(`<div class="ptile"><b>${t.coldbrew}</b><span>cold brew</span><small>servir</small></div>`);
+  if (t.coldbrew) tiles.push(`<div class="ptile"><b>${t.coldbrew}</b><span>cold brew</span><small>${t.cbLeche ? (t.cbLeche < t.coldbrew ? (t.coldbrew - t.cbLeche) + " servir · " : "") + t.cbLeche + " con leche" : "servir"}</small></div>`);
   if (t.batch) tiles.push(`<div class="ptile"><b>${t.batch}</b><span>batch</span><small>servir</small></div>`);
   Object.entries(t.otros).forEach(([n,q]) => tiles.push(`<div class="ptile"><b>${q}</b><span>${esc(n)}</span></div>`));
   const tips = [];
@@ -2209,7 +2209,7 @@ function renderProduction(list){
   if (t.nLeche >= 2) tips.push(`Leche: ${jugSeq(jl)}. La grande da casi para dos: llénala hasta la marca y reparte entre los dos vasos.`);
   if (t.nCoco >= 2) tips.push(`Coco: ${jugSeq(jc)}.`);
   if (mat >= 2) tips.push(`Bate los ${mat} matchas uno detrás de otro, o usa concentrado si lo tienes hecho.`);
-  if (t.coldbrew + t.batch) tips.push("Cold brew y batch primero: son solo servir y vacían la cola.");
+  if (t.coldbrew - t.cbLeche + t.batch) tips.push("Cold brew y batch primero: son solo servir y vacían la cola.");
   $("#prodPanel").hidden = !tiles.length;
   $("#prodTiles").innerHTML = tiles.join("");
   $("#prodTips").innerHTML = tips.map(x => `<li>${x}</li>`).join("");
