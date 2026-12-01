@@ -41,7 +41,7 @@ async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1
   page.on("pageerror", e => errors.push(e.message));
   if (cpu > 1){ const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", {rate:cpu}); }
   const seed = rows || seedBase();
-  await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); const iv = setInterval(() => { if (window.__seed){ window.__seed(seed); clearInterval(iv); } }, 1); }, {seed, role});
+  await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); window.__seedRows = seed; }, {seed, role});
   await page.goto("https://app.test/index.html" + (hash ? "#" + hash : ""));
   await page.waitForTimeout(1000);
   return {page, errors, close: () => ctx.close()};
