@@ -4,7 +4,7 @@ function datos(lib, ids){
   ids.forEach((id, i) => {
     const m = menu.find(r => r.id === id);
     rows.push({col:"orders", id:"p"+i, data:{num:i+1, customer:"Belén", items:[{id, name:m.data.name, qty:1, price:m.data.price, station:"barra"}],
-      total:m.data.price, status:"nuevo", pay:"efectivo", createdAt:Date.now() - 60e3, day:new Date().toISOString().slice(0,10)}});
+      total:m.data.price, status:"nuevo", pay:"efectivo", createdAt:Date.now() - 60e3, day:lib.dayKey()}});
   });
   return rows;
 }

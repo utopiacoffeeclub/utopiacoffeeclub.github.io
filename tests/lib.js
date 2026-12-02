@@ -12,9 +12,12 @@ function seedBase(){
   const cfg = rows.find(r => r.col === "config"); cfg.data.setupDone = true; cfg.data.fondoHabitual = 150; cfg.data.bizum = "600111222";
   return rows;
 }
+// Día AAAA-MM-DD en Madrid, como dayKey() de la app (no en UTC: a las 00:30 sería «ayer»)
+const TZ = "Europe/Madrid";
+const dayKey = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", {timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit"}).format(t);
 // Pedidos de ejemplo: n pedidos con la carta del seed; opts.pend(i) decide cuáles quedan sin cobrar
 function orders(rows, n, opts = {}){
-  const menu = rows.filter(r => r.col === "menu"), now = Date.now(), day = new Date().toISOString().slice(0,10);
+  const menu = rows.filter(r => r.col === "menu"), now = opts.now || Date.now(), day = dayKey(now);
   const names = opts.names || ["Lucía","Pablo","Belén","Martha","Cristian","Ana","Sergio","Nuria"];
   const out = [];
   for (let i = 0; i < n; i++){
@@ -27,7 +30,7 @@ function orders(rows, n, opts = {}){
 }
 async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1} = {}){
   browser = browser || await chromium.launch();
-  const ctx = await browser.newContext({viewport:{width, height:880}});
+  const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES"});
   await ctx.route(/^https:\/\/app\.test\/(.*)$/, r => {
     const f = new URL(r.request().url()).pathname.slice(1) || "index.html";
     if (f === "sw.js") return r.abort();
@@ -47,4 +50,4 @@ async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1
   return {page, errors, close: () => ctx.close()};
 }
 const done = async () => { if (browser) await browser.close(); browser = null; };
-module.exports = {seedBase, orders, open, done};
+module.exports = {seedBase, orders, open, done, dayKey};

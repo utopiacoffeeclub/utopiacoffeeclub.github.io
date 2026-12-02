@@ -18,3 +18,8 @@ Formato:
 - No cambia nada en el móvil ni en el iPad: solo las pruebas. El fallo suelto del 30/11 venía del Supabase falso: los datos de ejemplo se cargaban con un temporizador y a veces llegaban solo 2 ms antes de que la app leyera (si llegaban tarde, la app veía la base vacía y la prueba fallaba). Ahora se cargan al instante, sin temporizador. Como la app no cambia, no se sube la versión (sigue la 78).
 - Pruebas: `node tests/run.js` → 36 bien, 0 mal (1 nueva en `tests/semilla.test.js`). 3 pasadas seguidas y 4 a la vez con la máquina cargada, todas en verde.
 - Sin probar en el móvil: no hace falta, no toca la app. Apuntado en pendientes otro posible fallo de las pruebas entre las 00:00 y la 01:00.
+
+## 2026-12-02 · Pruebas: los pedidos de ejemplo llevan el día de Madrid
+- No cambia nada en el móvil ni en el iPad: solo las pruebas. Los pedidos de ejemplo se fechaban con el día en UTC y la app con el de Madrid; entre las 00:00 y la 01:00 (02:00 en verano) habrían salido como «de ayer». Ahora `tests/lib.js` usa el día de Madrid (`lib.dayKey()`) y el navegador de las pruebas va siempre con la hora de Madrid, sea cual sea la zona del ordenador. Como la app no cambia, no se sube la versión (sigue la 78).
+- Pruebas: `node tests/run.js` → 39 bien, 0 mal (3 nuevas en `tests/fecha.test.js`). También en verde con el ordenador en otras zonas horarias (Los Ángeles, Kiritimati).
+- Sin probar en el móvil: no hace falta, no toca la app. No se ha esperado a las 00:30 de verdad: se prueba con una hora fija.
