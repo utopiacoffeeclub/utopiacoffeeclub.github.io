@@ -28,7 +28,7 @@ function orders(rows, n, opts = {}){
   }
   return out;
 }
-async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1} = {}){
+async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false} = {}){
   browser = browser || await chromium.launch();
   const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES"});
   await ctx.route(/^https:\/\/app\.test\/(.*)$/, r => {
@@ -43,6 +43,8 @@ async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
   if (cpu > 1){ const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", {rate:cpu}); }
+  // clock: reloj falso de Playwright (page.clock.fastForward) para probar lo que pasa con los minutos
+  if (clock) await page.clock.install();
   const seed = rows || seedBase();
   await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); window.__seedRows = seed; }, {seed, role});
   await page.goto("https://app.test/index.html" + (hash ? "#" + hash : ""));
