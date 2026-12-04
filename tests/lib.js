@@ -12,9 +12,12 @@ function seedBase(){
   const cfg = rows.find(r => r.col === "config"); cfg.data.setupDone = true; cfg.data.fondoHabitual = 150; cfg.data.bizum = "600111222";
   return rows;
 }
+// Día AAAA-MM-DD en Madrid, como dayKey() de la app (no en UTC: a las 00:30 sería «ayer»)
+const TZ = "Europe/Madrid";
+const dayKey = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", {timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit"}).format(t);
 // Pedidos de ejemplo: n pedidos con la carta del seed; opts.pend(i) decide cuáles quedan sin cobrar
 function orders(rows, n, opts = {}){
-  const menu = rows.filter(r => r.col === "menu"), now = Date.now(), day = new Date().toISOString().slice(0,10);
+  const menu = rows.filter(r => r.col === "menu"), now = opts.now || Date.now(), day = dayKey(now);
   const names = opts.names || ["Lucía","Pablo","Belén","Martha","Cristian","Ana","Sergio","Nuria"];
   const out = [];
   for (let i = 0; i < n; i++){
@@ -25,9 +28,9 @@ function orders(rows, n, opts = {}){
   }
   return out;
 }
-async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1} = {}){
+async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false} = {}){
   browser = browser || await chromium.launch();
-  const ctx = await browser.newContext({viewport:{width, height:880}});
+  const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES"});
   await ctx.route(/^https:\/\/app\.test\/(.*)$/, r => {
     const f = new URL(r.request().url()).pathname.slice(1) || "index.html";
     if (f === "sw.js") return r.abort();
@@ -40,11 +43,13 @@ async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
   if (cpu > 1){ const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", {rate:cpu}); }
+  // clock: reloj falso de Playwright (page.clock.fastForward) para probar lo que pasa con los minutos
+  if (clock) await page.clock.install();
   const seed = rows || seedBase();
-  await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); const iv = setInterval(() => { if (window.__seed){ window.__seed(seed); clearInterval(iv); } }, 1); }, {seed, role});
+  await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); window.__seedRows = seed; }, {seed, role});
   await page.goto("https://app.test/index.html" + (hash ? "#" + hash : ""));
   await page.waitForTimeout(1000);
   return {page, errors, close: () => ctx.close()};
 }
 const done = async () => { if (browser) await browser.close(); browser = null; };
-module.exports = {seedBase, orders, open, done};
+module.exports = {seedBase, orders, open, done, dayKey};

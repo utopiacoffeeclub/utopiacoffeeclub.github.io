@@ -6,6 +6,10 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Dinero → Caja: resumen del día de un vistazo al entrar (vendido hoy, pendiente de cobro, saldo de la caja fuerte).
 - [x] En el iPad (modo Cafetera) esconder lo que Laura no usa: solo Cafetera y Tienda.
 - [x] Revisar la app a 360 px y en modo oscuro buscando textos que se corten o se lean mal.
+- [x] Cafetera → «Ahora toca»: el Cloud cold brew lleva leche y sale como «cold brew · servir»; que diga que lleva leche y que no entre en el consejo de «solo servir».
+- [x] Pruebas: el 30/11 una pasada de `node tests/run.js` dio 1 fallo suelto que no se repitió en 4 pasadas más (no se vio cuál). Si vuelve, mirar cuál es y hacerla estable.
+- [x] Pruebas: `tests/lib.js` fecha los pedidos de ejemplo con el día en UTC (`toISOString`) y la app con la hora de Madrid. Entre las 00:00 y la 01:00 (02:00 en verano) los pedidos de prueba saldrían como «de ayer» y fallarían las pruebas de «hoy». Usar la fecha local, como `dayKey()`.
+- [x] Cafetera: un pedido que pasa de 5 min no se marca como tarde hasta que llega otro pedido (el contador cambia el texto pero no la marca), y el «hace N min» se ve en gris aunque vaya tarde. Que se marque solo al momento y el tiempo se vea destacado.
 - [ ] 🔒 Datos legales (titular, NIF, dirección) en Ajustes → QR y pagos: los tiene que poner Mario.
 - [ ] 🔒 Borrar a los 90 días el contacto de los pedidos de la tienda: es un cambio en Supabase.
 - [ ] 🔒 Contabilidad (meta, reunido y lo que falta) dentro de Dinero: decidir con Mario qué quiere ver.
