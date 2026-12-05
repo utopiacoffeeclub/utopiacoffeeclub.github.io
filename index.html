@@ -615,7 +615,7 @@ table.t tr:last-child td{border-bottom:0}
       <div class="sec-h"><h2>Bebidas por preparar</h2><span class="count" id="barCount"></span><span class="mins aside" id="barWait"></span></div>
       <div class="bar-grid" id="barGrid"></div>
     </section>
-    <section><details class="fold" id="f-mise"><summary class="sec-h"><h2>Para tener listo hoy</h2></summary><div class="foldbody"><div id="miseBox"></div></div></details></section>
+    <section id="miseSec" hidden><details class="fold" id="f-mise"><summary class="sec-h"><h2>Para tener listo hoy</h2></summary><div class="foldbody"><div id="miseBox"></div></div></details></section>
     <section><details class="fold" id="f-stock"><summary class="sec-h"><h2>¿Se ha acabado algo?</h2><span class="count" id="soldCount"></span></summary><div class="foldbody"><p class="hint" style="margin-bottom:10px">Toca un producto para marcarlo agotado (o para volver a activarlo). Desaparece al momento del mostrador y de los pedidos por QR.</p>
       <div class="chips" id="barStock"></div></div></details></section>
     <section><div class="row" style="gap:10px;flex-wrap:wrap">
@@ -941,6 +941,7 @@ table.t tr:last-child td{border-bottom:0}
         <div class="toggles"><button type="button" class="sw" id="cupsToggle" aria-pressed="true">Preparo los vasos en el mostrador mientras cobro</button></div>
         <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
         <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
+        <div class="toggles"><button type="button" class="sw" id="miseToggle" aria-pressed="false">«Para tener listo hoy» en la Cafetera</button></div>
         <div class="qgrid">
           <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
@@ -1960,6 +1961,7 @@ function renderCustList(){
   const h = clientes.slice(0, 200).map(x => `<option value="${esc(x.nombre)}"></option>`).join("");
   if (h !== custListHTML){ custListHTML = h; $("#custList").innerHTML = h; }
 }
+const miseOn = () => !!(config && config.miseHoy === true); // «Para tener listo hoy» en la Cafetera
 const siempreOn = () => !!(config && config.loDeSiempre === true);
 function renderRegular(){
   const box = $("#regularBox"), c = siempreOn() ? findRegular($("#cust").value.trim()) : null;
@@ -3718,6 +3720,7 @@ function updateBanner(){
   document.querySelectorAll("#seasonSeg [data-season]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.season === sea)));
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
   $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
+  $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -3975,6 +3978,7 @@ $("#bizumIn").addEventListener("change", e => {
 });
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
+$("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
 $("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
