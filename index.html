@@ -924,6 +924,7 @@ table.t tr:last-child td{border-bottom:0}
         <div class="field" style="max-width:260px"><label for="bizumIn">Número de Bizum (vacío = sin Bizum)</label><input type="text" id="bizumIn" inputmode="tel" autocomplete="off" placeholder="600 00 00 00"></div>
         <div class="toggles"><button type="button" class="sw" id="fidToggle" aria-pressed="true">Fidelidad: una bebida gratis</button>
           <label class="check" for="fidCada">cada <input type="number" id="fidCada" min="2" max="30" step="1" style="width:70px"> visitas</label></div>
+        <div class="toggles"><button type="button" class="sw" id="siempreToggle" aria-pressed="false">«Lo de siempre» al escribir el nombre del cliente</button></div>
       </div></section>
       <section><div class="sec-h"><h2>Protección de datos</h2></div>
         <p class="hint">Estos datos salen en la política de privacidad que ven los clientes al pedir desde el móvil. La ley obliga a decir quién es el responsable y cómo contactar.</p>
@@ -945,7 +946,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 79</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 80</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1959,8 +1960,9 @@ function renderCustList(){
   const h = clientes.slice(0, 200).map(x => `<option value="${esc(x.nombre)}"></option>`).join("");
   if (h !== custListHTML){ custListHTML = h; $("#custList").innerHTML = h; }
 }
+const siempreOn = () => !!(config && config.loDeSiempre === true);
 function renderRegular(){
-  const box = $("#regularBox"), c = findRegular($("#cust").value.trim());
+  const box = $("#regularBox"), c = siempreOn() ? findRegular($("#cust").value.trim()) : null;
   if (!c || !Array.isArray(c.ultimo) || !c.ultimo.length){ box.innerHTML = ""; return; }
   const ok = c.ultimo.filter(i => menu.find(m => m.id === i.id && isOn(m)));
   box.innerHTML = ok.length ? `<button type="button" class="regular" id="loadRegular"><b>Lo de siempre</b><span>${ok.map(i => `${i.qty}× ${esc(i.name)}${i.note ? " (" + esc(i.note) + ")" : ""}`).join(", ")}</span><small>${c.veces} ${c.veces === 1 ? "visita" : "visitas"}</small></button>` : "";
@@ -2793,6 +2795,31 @@ function tAviso(o, listo){
   return d ? {txt:"WhatsApp", href:`https://wa.me/${d}?text=${encodeURIComponent(tMsg(o, listo))}`} : null;
 }
 const tPago = o => o.pago === "bizum" ? "Bizum" : "efectivo";
+let tCalc = null, tRecv = ""; // pedido de tienda con la calculadora de efectivo abierta y lo que te da
+function tCalcHTML(o){
+  return `<div class="upay"><div class="field"><label for="tRecv">Te da (efectivo)</label>
+      <input type="text" id="tRecv" inputmode="decimal" autocomplete="off" placeholder="Importe exacto" value="${esc(tRecv)}">
+      <div class="quick" id="tQuick"></div></div>
+    <div class="change" id="tChange"><span>Vueltas</span><b>0,00 €</b></div>
+    <div class="row"><button type="button" class="btn primary" data-tcharge="${o.id}" style="flex:1;padding:14px;font-size:1.05rem">Cobrar ${eur(o.total)}</button><button type="button" class="btn ghost" data-tcalcx="1">Volver</button></div></div>`;
+}
+// Calculadora: vueltas al momento, sin repintar la tarjeta
+function tCash(){
+  const o = tPedidos.find(x => x.id === tCalc); if (!o || !$("#tChange")) return;
+  const tc = cents(o.total || 0), v = parseMoney(tRecv), typed = tRecv.trim() !== "", r = isNaN(v) ? tc : cents(v), opts = [];
+  if (tc > 0) [100, 500, 1000, 2000, 5000].forEach(step => { const x = Math.ceil(tc/step)*step; if (x > tc && !opts.includes(x)) opts.push(x); });
+  $("#tQuick").innerHTML = tc > 0 ? `<button type="button" data-tcash="exact" aria-pressed="${!typed}">Justo</button>` + opts.map(x => `<button type="button" data-tcash="${x}" aria-pressed="${typed && r === x}">${eurC(x)}</button>`).join("") : "";
+  const ch = r - tc, box = $("#tChange");
+  box.classList.toggle("short", ch < 0);
+  box.firstElementChild.textContent = ch < 0 ? "Faltan" : "Vueltas";
+  box.lastElementChild.textContent = eurC(Math.abs(ch));
+}
+async function tCobrar(o, m){
+  const now = Date.now();
+  await db.collection("tienda_pedidos").doc(o.id).update({pagado:true, pago:m, paidAt:now});
+  if (m === "efectivo") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:o.total, concepto:`Tienda Puchero ${tNum(o)}: ${o.cliente}`, tienda:true, tiendaId:o.id}]});
+  toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${m === "efectivo" ? " · entra en la caja" : " por Bizum"} · falta entregarlo`);
+}
 function tCard(o){
   const nuevo = o.status === "nuevo", listo = o.status === "preparado", abierto = nuevo || listo, av = abierto ? tAviso(o, listo) : null;
   const contacto = o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : o.tel ? `<a href="tel:${esc(o.tel)}">${esc(o.tel)}</a>` : "";
@@ -2802,7 +2829,7 @@ function tCard(o){
     ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
     <div class="h"><span class="tot">${eur(o.total)}</span><span>${o.status === "entregado" ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${tPago(o)}` : o.status === "cancelado" ? "Cancelado" : contacto}</span></div>
     ${abierto ? `<div class="tpay ${o.pagado ? "ok" : ""}">${o.pagado ? `PAGADO · ${tPago(o)} · falta entregarlo` : "Sin pagar"}</div>` : ""}
-    ${abierto && !o.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tcobrar="${o.id}" data-m="efectivo">Cobrar · efectivo</button><button type="button" class="btn deliver" data-tcobrar="${o.id}" data-m="bizum">Cobrar · Bizum</button></div>` : ""}
+    ${abierto && !o.pagado ? (tCalc === o.id ? tCalcHTML(o) : `<div class="row"><button type="button" class="btn deliver" data-tcobrar="${o.id}" data-m="efectivo">Cobrar · efectivo</button><button type="button" class="btn deliver" data-tcobrar="${o.id}" data-m="bizum">Cobrar · Bizum</button></div>`) : ""}
     ${abierto && o.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${o.id}">Entregado al cliente</button></div>` : ""}
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${o.id}" style="flex:1">Ya está preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
     ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
@@ -2822,8 +2849,12 @@ function renderTienda(){
     <div class="kpi ${pagSin.length ? "key" : ""}"><b>${pagSin.length}</b><span>pagados sin entregar · ${eur(pagSin.reduce((a, o) => a + (o.total || 0), 0))}</span></div>
     <div class="kpi"><b>${listos.length}</b><span>listos, esperando recogida</span></div>
     <div class="kpi"><b>${eur(entMes.reduce((a, o) => a + (o.total || 0), 0))}</b><span>cobrado este mes · ${entMes.length} ${entMes.length === 1 ? "pedido" : "pedidos"}</span></div>`;
-  $("#tNew").innerHTML = nuevos.length ? nuevos.map(tCard).join("") : `<p class="hint">No hay pedidos nuevos.</p>`;
-  $("#tReady").innerHTML = listos.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + listos.map(tCard).join("") : "";
+  if (tCalc && !tPedidos.some(o => o.id === tCalc && !o.pagado && (o.status === "nuevo" || o.status === "preparado"))){ tCalc = null; tRecv = ""; }
+  if (document.activeElement !== $("#tRecv")){ // no se repinta mientras teclea lo que le dan
+    $("#tNew").innerHTML = nuevos.length ? nuevos.map(tCard).join("") : `<p class="hint">No hay pedidos nuevos.</p>`;
+    $("#tReady").innerHTML = listos.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + listos.map(tCard).join("") : "";
+    tCash();
+  }
   // lo que suman los pedidos nuevos
   const sum = new Map(); nuevos.forEach(o => (o.items || []).forEach(i => { const k = tItemTxt(i); sum.set(k, (sum.get(k) || 0) + i.qty); }));
   const lines = [...sum].sort((a, b) => a[0].localeCompare(b[0]));
@@ -2843,6 +2874,7 @@ function renderTienda(){
     return `<div class="tcat ${off ? "off" : ""}"><img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(p.nombre)}</b><small>${esc(p.sub || "")} · ${p.v.length} ${p.v.length === 1 ? "formato" : "formatos"} · ${p.v.length > 1 ? "desde " : ""}${eurC(min)}</small></span>
       <button type="button" class="btn small" data-thide="${p.id}">${off ? "Mostrar" : "Esconder"}</button></div>`; }).join("");
 }
+$("#v-tienda").addEventListener("input", e => { if (e.target.id === "tRecv"){ tRecv = e.target.value; tCash(); } });
 async function tSaveAj(patch){ tAjustes = {...tAjustes, ...patch}; await db.doc("tienda/ajustes").set(tAjustes); }
 $("#v-tienda").addEventListener("click", async e => {
   if (!db) return;
@@ -2854,15 +2886,20 @@ $("#v-tienda").addEventListener("click", async e => {
     else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { await upd(b.dataset.tcancel, {status:"cancelado", cancelledAt:Date.now()}); toast("Pedido cancelado"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.tcobrar){
       const o = find(b.dataset.tcobrar), m = b.dataset.m; if (!o || o.pagado) return;
-      if (m === "efectivo" && !(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
-      confirmTap(b, "tp" + o.id + m, `¿Cobrado ${eur(o.total)}?`, async () => {
-        try {
-          const now = Date.now();
-          await upd(o.id, {pagado:true, pago:m, paidAt:now});
-          if (m === "efectivo") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:o.total, concepto:`Tienda Puchero ${tNum(o)}: ${o.cliente}`, tienda:true, tiendaId:o.id}]});
-          toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${m === "efectivo" ? " · entra en la caja" : " por Bizum"} · falta entregarlo`);
-        } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
-      });
+      if (m === "efectivo"){
+        if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
+        tCalc = o.id; tRecv = ""; renderTienda(); return; // abre la calculadora
+      }
+      confirmTap(b, "tp" + o.id + m, `¿Cobrado ${eur(o.total)}?`, async () => { try { await tCobrar(o, m); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } });
+    }
+    else if (b.dataset.tcash){ tRecv = b.dataset.tcash === "exact" ? "" : (Number(b.dataset.tcash)/100).toFixed(2).replace(".", ","); const i = $("#tRecv"); if (i) i.value = tRecv; tCash(); }
+    else if (b.dataset.tcalcx){ tCalc = null; tRecv = ""; renderTienda(); }
+    else if (b.dataset.tcharge){
+      const o = find(b.dataset.tcharge); if (!o || o.pagado) return;
+      if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
+      const v = parseMoney(tRecv); if (tRecv.trim() && !isNaN(v) && cents(v) < cents(o.total)){ toast(`Faltan ${eurC(cents(o.total) - cents(v))}`); return; }
+      b.disabled = true;
+      try { await tCobrar(o, "efectivo"); tCalc = null; tRecv = ""; renderTienda(); } catch(err){ b.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); }
     }
     else if (b.dataset.tentregar){ const o = find(b.dataset.tentregar); if (!o || !o.pagado) return; await upd(o.id, {status:"entregado", deliveredAt:Date.now()}); toast(`Entregado a ${o.cliente}`); }
     else if (b.dataset.tunpay){
@@ -3680,6 +3717,7 @@ function updateBanner(){
   const sea = (config && config.temporada) || "todo";
   document.querySelectorAll("#seasonSeg [data-season]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.season === sea)));
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
+  $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -3937,6 +3975,7 @@ $("#bizumIn").addEventListener("change", e => {
 });
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
+$("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
   if (!db) return;
