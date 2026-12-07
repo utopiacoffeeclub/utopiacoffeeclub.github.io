@@ -45,4 +45,14 @@ module.exports = {
     assert.equal(await page.$('[data-who="lucia"]'), null);
     assert.deepEqual(errors, []); await close();
   },
+  "tras cobrar a alguien por Bizum, la siguiente persona se abre en efectivo": async (lib, assert) => {
+    const rows = datos(lib); rows.find(r => r.col === "config").data.bizum = "600111222";
+    const {page, errors, close} = await lib.open({rows});
+    await page.click("#f-unpaid summary"); await page.click('[data-who="ana"] .pname');
+    await page.click('[data-upm="bizum"]'); await page.click("[data-upcharge]"); await page.waitForTimeout(500);
+    await page.click('[data-who="lucia"] .pname');
+    assert.equal(await page.$eval('[data-upm="efectivo"]', b => b.getAttribute("aria-pressed")), "true");
+    assert.ok(await page.$("#upRecv"), "sale la calculadora de efectivo");
+    assert.deepEqual(errors, []); await close();
+  },
 };

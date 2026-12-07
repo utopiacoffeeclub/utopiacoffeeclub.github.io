@@ -1799,7 +1799,7 @@ $("#unpaidList").addEventListener("click", e => {
   if (q){ upRecv = q.dataset.upcash === "exact" ? "" : (Number(q.dataset.upcash)/100).toFixed(2).replace(".", ","); const i = $("#upRecv"); if (i) i.value = upRecv; upCash(); return; }
   if (go){ const g = unpaidGroups().find(x => x.k === go.dataset.upcharge); if (g) chargeGroup(g, go); return; }
   if (e.target.closest(".upay")) return;
-  if (w){ upOpen = upOpen === w.dataset.who ? null : w.dataset.who; upRecv = ""; upOff.clear(); renderUnpaid(); if (upOpen) setTimeout(() => $(`[data-who="${CSS.escape(upOpen)}"]`)?.scrollIntoView({behavior:"smooth", block:"nearest"}), 30); }
+  if (w){ upOpen = upOpen === w.dataset.who ? null : w.dataset.who; upRecv = ""; upPay = "efectivo"; upOff.clear(); renderUnpaid(); if (upOpen) setTimeout(() => $(`[data-who="${CSS.escape(upOpen)}"]`)?.scrollIntoView({behavior:"smooth", block:"nearest"}), 30); }
 });
 async function chargeGroup(g, btn){
   const sel = upSelected(g); if (!sel.length) return;
