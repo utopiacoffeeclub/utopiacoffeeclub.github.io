@@ -54,6 +54,7 @@ h2::after{content:"";flex:1;height:1.5px;background:var(--ink)}
 .step{display:flex;align-items:center;gap:6px}
 .step button{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);font-size:1.4rem;font-weight:700;line-height:1}
 .step button.add{background:var(--ink);color:var(--bg)}
+.step button:disabled{opacity:.35;cursor:not-allowed}
 .step span{min-width:2ch;text-align:center;font-weight:700;font-size:1.15rem}
 .chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:.95rem;font-weight:600;color:var(--muted)}
@@ -66,6 +67,7 @@ input[type=text]{width:100%;border:1.5px solid var(--line);background:#fff;borde
 .btn.ghost{background:none;color:var(--muted);font-family:var(--body);font-size:1rem;letter-spacing:0;padding:10px;text-decoration:underline}
 .btn:disabled{opacity:.5}
 .err{color:var(--danger);font-weight:700}
+[aria-invalid="true"]{border-color:var(--danger)!important}
 .note{color:var(--muted);font-size:.95rem;margin:0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;
   padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -159,6 +161,8 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 .mine b{font-family:var(--display);font-weight:400;font-size:1.4rem;letter-spacing:.05em;color:var(--ink)}
 .mine.ready b{color:var(--ok)}
 .mine ul{margin:2px 0 0;padding-left:18px;color:var(--muted);font-size:.95rem}
+/* Botones pequeños: al menos 44 px de alto para tocarlos bien con el dedo (el aspecto no cambia) */
+.chips button,.tabs button,.cats button,.x,.foot button{min-height:44px}
 </style>
 </head>
 <body>
@@ -174,7 +178,8 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   </div>
 
   <div id="secCafe">
-  <p class="loading" id="loading">Cargando la carta…</p>
+  <p class="loading" id="loading" role="status">Cargando la carta…</p>
+  <button type="button" class="btn ghost" id="retry" hidden>Reintentar</button>
 
   <!-- Carta -->
   <div id="vMenu" hidden>
@@ -184,9 +189,10 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <div><label for="name">Tu nombre</label></div>
       <input type="text" id="name" maxlength="30" autocomplete="given-name" placeholder="Te llamaremos por este nombre" enterkeyhint="send">
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
+      <p class="note" id="limit" role="status" hidden></p>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
       <p class="legal">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
-      <p class="err" id="err" hidden></p>
+      <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
     </div>
@@ -204,7 +210,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div class="num" id="sNum"></div>
     <div class="who" id="sWho"></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
-    <div id="sBox"></div>
+    <div id="sBox" aria-live="polite"></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
     <button type="button" class="btn" id="again" hidden>Hacer otro pedido</button>
@@ -219,7 +225,8 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <span class="pill" id="shopPick">Recogida y pago en Utopía</span>
     </div>
     <div id="shopMine"></div>
-    <p class="loading" id="shopLoading">Cargando la tienda…</p>
+    <p class="loading" id="shopLoading" role="status">Cargando la tienda…</p>
+    <button type="button" class="btn ghost" id="shopRetry" hidden>Reintentar</button>
     <div id="shopBody" hidden>
       <div class="cats" id="shopCats"></div>
       <div id="shopList"></div>
@@ -236,7 +243,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
         <p class="note" id="shopNote"></p>
         <label class="consent"><input type="checkbox" id="sOk"><span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
         <p class="legal">Usamos tu nombre y tu correo solo para preparar este pedido y avisarte. No los cedemos a nadie ni te enviamos publicidad.</p>
-        <p class="err" id="shopErr" hidden></p>
+        <p class="err" id="shopErr" role="alert" hidden></p>
         <button type="button" class="btn" id="shopOrder">Hacer pedido</button>
       </div>
     </div>
@@ -285,29 +292,36 @@ function renderPay(){
   $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
 }
 
-function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; renderBar(); }
+function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
 
 /* ---------- carta ---------- */
 async function loadMenu(){
   if (!sb){ $("#loading").textContent = "No se pudo cargar la carta."; return; }
-  const {data, error} = await sb.rpc("carta_publica");
-  if (error){ $("#loading").textContent = "No se pudo cargar la carta. Revisa tu conexión y recarga."; return; }
+  // Sin cobertura la llamada puede fallar (error o excepción): se avisa y se deja reintentar
+  const sinCarta = () => { $("#loading").hidden = false; $("#loading").textContent = "No se pudo cargar la carta. Revisa tu conexión y vuelve a intentarlo."; $("#retry").hidden = false; };
+  let data, error;
+  try { ({data, error} = await sb.rpc("carta_publica")); } catch(e){ error = e; }
+  if (error || !data){ sinCarta(); return; }
   if (!data.abierto){ show("vClosed"); return; }
   products = data.productos || []; bizum = data.bizum || null; renderPay();
   [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
   renderMenu(); show("vMenu");
 }
+const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
 function renderMenu(){
-  const groups = new Map();
+  const groups = new Map(), n = cartInfo().n;
   products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
     .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
   $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
     return `<div class="item"><span class="n">${esc(p.name)}<br><span class="p">${eur(p.price)}</span></span>
-      <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}">+</button></span>
+      <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}"${q >= MAX_UNO || n >= MAX_TOTAL ? " disabled" : ""}>+</button></span>
       ${q && p.frio ? `<span class="chips">${["Sin hielo","Poco hielo"].map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${c.note === t}">${t}</button>`).join("")}</span>` : ""}
     </div>`;
   }).join("")).join("");
+  const lleno = [...cart.values()].some(c => c.qty >= MAX_UNO);
+  $("#limit").hidden = !(n >= MAX_TOTAL || lleno);
+  $("#limit").textContent = n >= MAX_TOTAL ? "Como mucho 20 en total por pedido. Si necesitas más, pide en el mostrador." : "Como mucho 10 de cada cosa por pedido.";
   renderBar();
 }
 function cartInfo(){ let n = 0, t = 0; cart.forEach((c, id) => { const p = products.find(x => x.id === id); if (p){ n += c.qty; t += c.qty * Number(p.price); } }); return {n, t}; }
@@ -320,7 +334,7 @@ function renderBar(){
 }
 $("#menu").addEventListener("click", e => {
   const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), nt = e.target.closest("[data-note]");
-  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < 10) c.qty++; cart.set(inc.dataset.inc, c); }
+  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < MAX_UNO && cartInfo().n < MAX_TOTAL) c.qty++; if (c.qty) cart.set(inc.dataset.inc, c); }
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
   else if (nt){ const c = cart.get(nt.dataset.note); if (c) c.note = c.note === nt.dataset.t ? "" : nt.dataset.t; }
   else return;
@@ -342,7 +356,8 @@ const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el m
 $("#order").addEventListener("click", async () => {
   unlock();
   const name = $("#name").value.trim(), err = $("#err"); err.hidden = true;
-  if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").focus(); return; }
+  $("#name").removeAttribute("aria-invalid"); $("#name").removeAttribute("aria-describedby");
+  if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").setAttribute("aria-invalid", "true"); $("#name").setAttribute("aria-describedby", "err"); $("#name").focus(); return; }
   const items = [...cart].map(([id, c]) => ({id, qty:c.qty, note:c.note || ""}));
   if (!items.length) return;
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
@@ -417,6 +432,8 @@ $("#sBox").addEventListener("click", async e => {
   catch(err){ const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Seleccionado"; }
   setTimeout(() => b.textContent = "Copiar", 1800);
 });
+$("#retry").addEventListener("click", () => { $("#retry").hidden = true; $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
+addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
 $("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
 
@@ -483,8 +500,10 @@ async function load(){
     if (!cat.some(p => p.cat === cur)) cur = (CATS.find(([k]) => cat.some(p => p.cat === k)) || ["cafe"])[0];
     $("#shopBody").hidden = false; render();
     if (lost){ const e = $("#shopErr"); e.textContent = "Algo de tu cesta ya no está disponible y lo hemos quitado."; e.hidden = false; }
-  } catch(e){ $("#shopLoading").hidden = false; $("#shopLoading").textContent = "No se pudo cargar la tienda. Revisa tu conexión y recarga."; }
+  } catch(e){ $("#shopLoading").hidden = false; $("#shopLoading").textContent = "No se pudo cargar la tienda. Revisa tu conexión y vuelve a intentarlo."; $("#shopRetry").hidden = false; }
 }
+$("#shopRetry").addEventListener("click", () => { $("#shopRetry").hidden = true; $("#shopLoading").textContent = "Cargando la tienda…"; load(); });
+addEventListener("online", () => { if (!$("#shopRetry").hidden) $("#shopRetry").click(); });
 function render(){
   $("#shopCats").innerHTML = CATS.filter(([k]) => cat.some(p => p.cat === k)).map(([k, n]) => `<button type="button" data-cat="${k}" aria-pressed="${k === cur}">${n}</button>`).join("");
   const groups = new Map();
@@ -502,19 +521,25 @@ function render(){
 $("#shopCats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; cur = b.dataset.cat; render(); $("#shopCats").scrollIntoView({block:"start"}); });
 
 /* ---------- ficha de producto ---------- */
-let sel = null;   // {p, f, m, q}
+let sel = null, volver = null;   // {p, f, m, q}; volver: el producto que abrió la ficha (para devolverle el foco)
 function openProd(id){
   const p = cat.find(x => String(x.id) === String(id)); if (!p) return;
   const first = p.v.find(v => v.m === "En grano") || p.v[0];
+  volver = document.activeElement;
   sel = {p, f:first.f, m:first.m, q:1}; drawSheet(); $("#psheet").hidden = false; document.body.style.overflow = "hidden";
+  $("#pAdd").focus({preventScroll:true});
 }
-function closeProd(){ $("#psheet").hidden = true; $("#psheet").innerHTML = ""; document.body.style.overflow = ""; sel = null; }
+function closeProd(){ $("#psheet").hidden = true; $("#psheet").innerHTML = ""; document.body.style.overflow = ""; sel = null;
+  const b = volver && volver.dataset && volver.dataset.prod && $(`[data-prod="${volver.dataset.prod}"]`); volver = null;
+  if (b) b.focus({preventScroll:true}); }
 const pick = () => sel.p.v.find(v => v.f === sel.f && v.m === sel.m) || sel.p.v.find(v => v.f === sel.f) || sel.p.v[0];
 function drawSheet(){
   const p = sel.p, fs = [...new Set(p.v.map(v => v.f))], ms = [...new Set(p.v.filter(v => v.f === sel.f).map(v => v.m))].filter(Boolean);
   if (ms.length && !ms.includes(sel.m)) sel.m = ms.includes("En grano") ? "En grano" : ms[0];
   if (!ms.length) sel.m = "";
   const v = pick(), have = cart.get(v.id) || 0;
+  // al repintar, el foco vuelve al mismo botón (si no, se iría al principio de la página)
+  const a = document.activeElement, k = a && a.closest && a.closest(".psheet") ? ["f","m","q"].find(x => a.dataset[x] !== undefined) : null, kv = k ? a.dataset[k] : null;
   $("#psheet").innerHTML = `<div class="psheet" role="dialog" aria-modal="true" aria-label="${esc(p.nombre)}">
     <div class="top"><img src="${esc(v.img || p.img)}" alt="${esc(p.nombre)}" referrerpolicy="no-referrer" width="120" height="155">
       <div><h3>${esc(p.nombre)}</h3>${p.sub ? `<p class="s">${esc(p.sub)}</p>` : ""}${p.desc ? `<p class="d">${esc(p.desc)}</p>` : ""}</div></div>
@@ -524,6 +549,7 @@ function drawSheet(){
       <button type="button" class="btn" id="pAdd">Añadir · ${eurC(v.p * sel.q)}</button></div>
     ${have ? `<p class="note" style="text-align:center">Ya llevas ${have} de este formato en tu pedido.</p>` : ""}
     <button type="button" class="x" id="pClose">Cerrar</button></div>`;
+  if (k) [...$("#psheet").querySelectorAll(`[data-${k}]`)].find(b => b.dataset[k] === kv)?.focus({preventScroll:true});
 }
 $("#shopList").addEventListener("click", e => { const b = e.target.closest("[data-prod]"); if (b) openProd(b.dataset.prod); });
 $("#psheet").addEventListener("click", e => {
@@ -532,7 +558,7 @@ $("#psheet").addEventListener("click", e => {
   if (f){ sel.f = f.dataset.f; drawSheet(); }
   else if (m){ sel.m = m.dataset.m; drawSheet(); }
   else if (q){ sel.q = Math.max(1, Math.min(20, sel.q + Number(q.dataset.q))); drawSheet(); }
-  else if (e.target.closest("#pAdd")){ const v = pick(); cart.set(v.id, Math.min(20, (cart.get(v.id) || 0) + sel.q)); saveCart(); closeProd(); render(); }
+  else if (e.target.closest("#pAdd")){ const v = pick(); cart.set(v.id, Math.min(20, (cart.get(v.id) || 0) + sel.q)); saveCart(); render(); closeProd(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sel) closeProd(); });
 
@@ -566,7 +592,8 @@ const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu 
 $("#shopOrder").addEventListener("click", async () => {
   const err = $("#shopErr"); err.hidden = true;
   const name = $("#sName").value.trim(), mail = $("#sMail").value.trim().toLowerCase(), nota = $("#sNote").value.trim();
-  const fail = (m, el) => { err.textContent = m; err.hidden = false; if (el) el.focus(); };
+  ["#sName","#sMail","#sOk"].forEach(s => { $(s).removeAttribute("aria-invalid"); $(s).removeAttribute("aria-describedby"); });
+  const fail = (m, el) => { err.textContent = m; err.hidden = false; if (el){ el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", "shopErr"); el.focus(); } };
   if (name.length < 2) return fail(ERR.nombre, $("#sName"));
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(mail)) return fail(ERR.correo, $("#sMail"));
   if (!$("#sOk").checked) return fail(ERR.privacidad, $("#sOk"));
