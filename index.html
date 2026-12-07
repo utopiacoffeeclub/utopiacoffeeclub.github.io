@@ -2543,6 +2543,7 @@ async function openShift(fondo, btn){
 }
 $("#openBtn").addEventListener("click", () => {
   const v = parseMoney($("#fondo").value);
+  if (v < 0){ toast("El fondo no puede ser negativo"); $("#fondo").focus(); return; }
   openShift(isNaN(v) ? fondoAuto().v : cents(v)/100, $("#openBtn"));
 });
 $("#bannerBtn").addEventListener("click", () => {
