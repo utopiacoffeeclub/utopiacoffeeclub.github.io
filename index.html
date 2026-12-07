@@ -2024,7 +2024,7 @@ $("#regularBox").addEventListener("click", e => {
 $("#useNum").addEventListener("click", () => {
   useNumber = !useNumber; $("#useNum").setAttribute("aria-pressed", String(useNumber));
   if (useNumber){ $("#cust").value = ""; $("#cust").placeholder = "Se usará el número del pedido"; } else $("#cust").placeholder = "Ej. Lucía";
-  renderRegular();
+  renderRegular(); renderCart();   // sin nombre no hay regalo de fidelidad
 });
 $("#sendBtn").addEventListener("click", () => sendOrder(false));
 $("#sendLater").addEventListener("click", () => sendOrder(true));
