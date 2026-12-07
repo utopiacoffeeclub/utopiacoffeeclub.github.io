@@ -1687,6 +1687,7 @@ function renderCart(){
       : `<button type="button" class="addnote" data-opennote="${id}">+ Nota</button>`}
     </div>`;
   }).join("");
+  renderLoyal();   // antes del total: puede quitar el regalo si el cliente ya no es el mismo
   const {t, n, full, disc} = cartTotal();
   $("#cartTotal").innerHTML = (invMode || disc) && full ? `<s class="mins">${eur(full)}</s> ${eur(t)}` : eur(t);
   $("#invBtn").setAttribute("aria-pressed", String(invMode === "invitacion"));
@@ -1705,7 +1706,6 @@ function renderCart(){
   $("#debeWarn").hidden = true; if (false && owes) $("#debeWarn").textContent = `Ojo: ${who} ya os debe ${eurC(owes)}.`;
   $("#bizumArea").hidden = !biz;
   $("#bizumArea").innerHTML = biz ? `Bizum de <b>${eur(t)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrado cuando te llegue la notificación del banco.` : "";
-  renderLoyal();
   $("#cartSum").textContent = `${n} ${n===1?"artículo":"artículos"} · ${eur(t)}`;
   $("#cartBar").hidden = !(view === "pedidos" && pedMode === "cobrar" && n > 0);
   renderCash();
