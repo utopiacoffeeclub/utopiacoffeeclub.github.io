@@ -2579,6 +2579,7 @@ $("#movList").addEventListener("click", e => {
 $("#closeBtn").addEventListener("click", e => {
   if (!db || !shift || !shift.open) return;
   const btn = e.currentTarget;
+  if (countedCents() < 0){ toast("Lo contado no puede ser negativo"); $("#closeTotal").focus(); return; }
   if (countedCents() === 0 && (shiftSummary()?.esperado || 0) > 0){ toast("Cuenta el cajón antes de cerrar"); (closeExpress ? $("#closeTotal") : $("#d-0")).focus(); return; }
   confirmTap(btn, "close", "¿Cerrar la caja? Toca otra vez", async () => {
     const s = shiftSummary(), c = countedCents(), now = Date.now();

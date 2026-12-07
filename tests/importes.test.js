@@ -27,4 +27,16 @@ module.exports = {
     assert.equal(t.open, true); assert.equal(t.fondo, 95.5);
     assert.deepEqual(errors, []); await close();
   },
+  "Cierre exprés · un total negativo no cierra la caja": async (lib, assert) => {
+    const rows = lib.seedBase();
+    rows.push({col:"turno", id:"actual", data:{open:true, openedAt:Date.now() - 3600e3, fondo:100, movs:[]}});
+    rows.push(...lib.orders(rows, 3));
+    const {page, errors, close} = await lib.open({rows, hash:"caja"});
+    await page.evaluate(() => { document.querySelector('#closeMode [data-cm="express"]').click(); const i = document.querySelector("#closeTotal"); i.value = "-5"; i.dispatchEvent(new Event("input", {bubbles:true})); });
+    await page.evaluate(() => document.querySelector("#closeBtn").click());
+    await page.evaluate(() => document.querySelector("#closeBtn").click()); await page.waitForTimeout(400);
+    const r = await page.evaluate(() => ({cierres:[...window.__rows.keys()].filter(k => k.startsWith("cierres|")).length, open:window.__rows.get("turno|actual").data.open}));
+    assert.equal(r.cierres, 0, "no debe guardar un cierre con el cajón en negativo"); assert.equal(r.open, true);
+    assert.deepEqual(errors, []); await close();
+  },
 };
