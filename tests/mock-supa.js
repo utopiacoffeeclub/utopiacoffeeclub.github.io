@@ -14,7 +14,7 @@
   const session = {user:{email:"mario@x.es"}};
   window.supabase = {createClient(){ return {
     auth:{getSession:async()=>({data:{session}}), signOut:async()=>({}), signInWithPassword:async()=>({data:{session},error:null})},
-    from, rpc: async (fn,a) => { if (fn==="es_equipo") return {data:true,error:null}; if (fn==="merge_doc"){ const r=rows.get(a.p_col+"|"+a.p_id); r.data=deep(r.data,a.p_patch); fire("UPDATE",r); return {data:JSON.parse(JSON.stringify(r.data)),error:null}; } return {data:null,error:null}; },
+    from, rpc: async (fn,a) => { if (window.__rpc && window.__rpc[fn]) return window.__rpc[fn](a); if (fn==="es_equipo") return {data:true,error:null}; if (fn==="merge_doc"){ const r=rows.get(a.p_col+"|"+a.p_id); r.data=deep(r.data,a.p_patch); fire("UPDATE",r); return {data:JSON.parse(JSON.stringify(r.data)),error:null}; } return {data:null,error:null}; },
     channel(){ const c={on(_a,_b,cb){chans.push(cb);return c;}, subscribe(cb){setTimeout(()=>cb&&cb("SUBSCRIBED"),10);return c;}}; return c; }
   }; }};
   window.__filasAlCargar = rows.size;

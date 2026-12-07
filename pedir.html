@@ -174,7 +174,8 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   </div>
 
   <div id="secCafe">
-  <p class="loading" id="loading">Cargando la carta…</p>
+  <p class="loading" id="loading" role="status">Cargando la carta…</p>
+  <button type="button" class="btn ghost" id="retry" hidden>Reintentar</button>
 
   <!-- Carta -->
   <div id="vMenu" hidden>
@@ -219,7 +220,8 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <span class="pill" id="shopPick">Recogida y pago en Utopía</span>
     </div>
     <div id="shopMine"></div>
-    <p class="loading" id="shopLoading">Cargando la tienda…</p>
+    <p class="loading" id="shopLoading" role="status">Cargando la tienda…</p>
+    <button type="button" class="btn ghost" id="shopRetry" hidden>Reintentar</button>
     <div id="shopBody" hidden>
       <div class="cats" id="shopCats"></div>
       <div id="shopList"></div>
@@ -285,13 +287,16 @@ function renderPay(){
   $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
 }
 
-function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; renderBar(); }
+function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
 
 /* ---------- carta ---------- */
 async function loadMenu(){
   if (!sb){ $("#loading").textContent = "No se pudo cargar la carta."; return; }
-  const {data, error} = await sb.rpc("carta_publica");
-  if (error){ $("#loading").textContent = "No se pudo cargar la carta. Revisa tu conexión y recarga."; return; }
+  // Sin cobertura la llamada puede fallar (error o excepción): se avisa y se deja reintentar
+  const sinCarta = () => { $("#loading").hidden = false; $("#loading").textContent = "No se pudo cargar la carta. Revisa tu conexión y vuelve a intentarlo."; $("#retry").hidden = false; };
+  let data, error;
+  try { ({data, error} = await sb.rpc("carta_publica")); } catch(e){ error = e; }
+  if (error || !data){ sinCarta(); return; }
   if (!data.abierto){ show("vClosed"); return; }
   products = data.productos || []; bizum = data.bizum || null; renderPay();
   [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
@@ -417,6 +422,8 @@ $("#sBox").addEventListener("click", async e => {
   catch(err){ const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Seleccionado"; }
   setTimeout(() => b.textContent = "Copiar", 1800);
 });
+$("#retry").addEventListener("click", () => { $("#retry").hidden = true; $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
+addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
 $("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
 
@@ -483,8 +490,10 @@ async function load(){
     if (!cat.some(p => p.cat === cur)) cur = (CATS.find(([k]) => cat.some(p => p.cat === k)) || ["cafe"])[0];
     $("#shopBody").hidden = false; render();
     if (lost){ const e = $("#shopErr"); e.textContent = "Algo de tu cesta ya no está disponible y lo hemos quitado."; e.hidden = false; }
-  } catch(e){ $("#shopLoading").hidden = false; $("#shopLoading").textContent = "No se pudo cargar la tienda. Revisa tu conexión y recarga."; }
+  } catch(e){ $("#shopLoading").hidden = false; $("#shopLoading").textContent = "No se pudo cargar la tienda. Revisa tu conexión y vuelve a intentarlo."; $("#shopRetry").hidden = false; }
 }
+$("#shopRetry").addEventListener("click", () => { $("#shopRetry").hidden = true; $("#shopLoading").textContent = "Cargando la tienda…"; load(); });
+addEventListener("online", () => { if (!$("#shopRetry").hidden) $("#shopRetry").click(); });
 function render(){
   $("#shopCats").innerHTML = CATS.filter(([k]) => cat.some(p => p.cat === k)).map(([k, n]) => `<button type="button" data-cat="${k}" aria-pressed="${k === cur}">${n}</button>`).join("");
   const groups = new Map();

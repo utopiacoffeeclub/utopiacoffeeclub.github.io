@@ -1,0 +1,28 @@
+// Ayuda para probar pedir.html (la página de los clientes) con respuestas falsas de Supabase.
+// Nunca se conecta a la base real: las rpc las contesta window.__rpc dentro del navegador.
+function fake(o){
+  const productos = [
+    {id:"cafe-solo", name:"Café solo", price:1.3, group:"Cafés", order:1},
+    {id:"latte", name:"Latte helado", price:2.85, group:"Cafés", order:2, frio:true},
+    {id:"matcha", name:"Matcha latte", price:3.5, group:"Matcha", order:1},
+  ];
+  const tienda = [
+    {id:1, cat:"cafe", grupo:"EVERYDAY ESPRESSO", nombre:"Brasil Cerrado", sub:"Chocolate y nuez", desc:"Para espresso", img:"icons/icon-192.png",
+      v:[{id:11, f:"250 g", m:"En grano", p:1150}, {id:12, f:"250 g", m:"Molido", p:1150}, {id:13, f:"1 kg", m:"En grano", p:3990}]},
+  ];
+  const st = window.__fake = {falla:{...(o.falla || {})}, llamadas:[], pedidos:[]};
+  const fallo = fn => { if (st.falla[fn] > 0){ st.falla[fn]--; return true; } return false; };
+  window.__rpc = {
+    carta_publica(){ st.llamadas.push("carta_publica"); if (fallo("carta_publica")) return Promise.reject(new TypeError("Failed to fetch"));
+      return {data:{abierto: o.abierto !== false, productos, bizum: o.bizum || null}, error:null}; },
+    pedido_cliente_pago(a){ st.pedidos.push(a); if (fallo("pedido_cliente_pago")) return {data:null, error:{message:o.error || "x"}};
+      return {data:{id:"p1", token:"tk", num:7, total:3.95, metodo:a.p_metodo}, error:null}; },
+    estado_pedido(){ return {data:{status:"porcobrar", num:7, customer:"Lucía", total:3.95, items:[]}, error:null}; },
+    cancelar_pedido(){ return {data:null, error:null}; },
+    tienda_publica(){ st.llamadas.push("tienda_publica"); if (fallo("tienda_publica")) return Promise.reject(new TypeError("Failed to fetch"));
+      return {data:{abierta:true, recogida:"Recógelo en Utopía.", productos:tienda}, error:null}; },
+    estado_tienda(){ return {data:null, error:null}; },
+  };
+}
+const abrir = (lib, o = {}) => lib.open({file:"pedir.html", width:o.width || 412, hash:o.hash || "", dark:o.dark, init:[fake, o]});
+module.exports = {abrir};

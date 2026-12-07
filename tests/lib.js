@@ -28,9 +28,11 @@ function orders(rows, n, opts = {}){
   }
   return out;
 }
-async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false} = {}){
+// file: otra página (p. ej. "pedir.html"); init: [función, argumento] que corre en la página antes que nada
+// (sirve para dar respuestas falsas a las rpc de la página de clientes con window.__rpc)
+async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false, file = "index.html", init = null, dark = false} = {}){
   browser = browser || await chromium.launch();
-  const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES"});
+  const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES", colorScheme: dark ? "dark" : "light"});
   await ctx.route(/^https:\/\/app\.test\/(.*)$/, r => {
     const f = new URL(r.request().url()).pathname.slice(1) || "index.html";
     if (f === "sw.js") return r.abort();
@@ -47,7 +49,8 @@ async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1
   if (clock) await page.clock.install();
   const seed = rows || seedBase();
   await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); window.__seedRows = seed; }, {seed, role});
-  await page.goto("https://app.test/index.html" + (hash ? "#" + hash : ""));
+  if (init) await page.addInitScript(init[0], init[1]);
+  await page.goto("https://app.test/" + file + (hash ? "#" + hash : ""));
   await page.waitForTimeout(1000);
   return {page, errors, close: () => ctx.close()};
 }
