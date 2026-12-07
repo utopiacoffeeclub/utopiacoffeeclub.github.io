@@ -990,7 +990,11 @@ input[type=email],input[type=password]{width:100%;box-sizing:border-box;border:1
 (() => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const eur = n => (Number(n)||0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+// Formateadores creados una sola vez: toLocaleString con opciones crea uno nuevo en cada llamada y, con muchos pedidos, es lo que más cuesta al repintar
+const F_EUR = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}), F_HM = new Intl.DateTimeFormat("es-ES", {hour:"2-digit", minute:"2-digit"}),
+  F_DMY = new Intl.DateTimeFormat("es-ES", {weekday:"short", day:"numeric", month:"short"}), F_NUM = new Intl.NumberFormat("es-ES");
+const fmtDate = (f, t) => { const d = new Date(t); return isNaN(d) ? String(d) : f.format(d); };
+const eur = n => F_EUR.format(Number(n)||0);
 const eurC = c => eur((c||0)/100);
 const cents = n => Math.round((Number(n)||0)*100);
 const pad = n => String(n).padStart(3,"0");
@@ -998,9 +1002,9 @@ const dayKey = (t=Date.now()) => { const d=new Date(t); return d.getFullYear()+"
 const startOfDay = (t=Date.now()) => { const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
 const mins = t => Math.max(0, Math.floor((Date.now()-t)/60000));
 const minsTxt = t => { const m=mins(t); return m<1 ? "ahora" : "hace "+m+" min"; };
-const hhmm = t => new Date(t).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit"});
-const dmy = t => new Date(t).toLocaleDateString("es-ES", {weekday:"short", day:"numeric", month:"short"});
-const num1 = n => (Math.round(n*10)/10).toLocaleString("es-ES");
+const hhmm = t => fmtDate(F_HM, t);
+const dmy = t => fmtDate(F_DMY, t);
+const num1 = n => F_NUM.format(Math.round(n*10)/10);
 function parseMoney(v){ const s = String(v ?? "").trim(); if (!s) return NaN; const n = parseFloat(s.replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : NaN; }
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
