@@ -39,4 +39,19 @@ module.exports = {
     assert.equal(r.cierres, 0, "no debe guardar un cierre con el cajón en negativo"); assert.equal(r.open, true);
     assert.deepEqual(errors, []); await close();
   },
+  "Gastos · «1.200» son mil doscientos euros, no 1,20 €": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({hash:"gastos"});
+    const add = (form, campos) => page.evaluate(([form, campos]) => { for (const [id, v] of Object.entries(campos)) document.querySelector("#" + id).value = v; document.querySelector("#" + form).requestSubmit(); }, [form, campos]);
+    const ultimo = col => page.evaluate(col => [...window.__rows.values()].filter(r => r.col === col).pop()?.data, col);
+    await add("fijoForm", {fConcepto:"Alquiler del local", fImporte:"1.200"}); await page.waitForTimeout(300);
+    assert.equal((await ultimo("fijos")).importe, 1200);
+    await add("gastoForm", {gConcepto:"Reparar la cafetera", gImporte:"1.234,56"}); await page.waitForTimeout(300);
+    assert.equal((await ultimo("gastos")).importe, 1234.56);
+    // Lo de siempre sigue igual
+    for (const [txt, v] of [["3,80", 3.8], ["3.80", 3.8], ["12,5", 12.5], ["45", 45], ["0,05", 0.05], ["1.5", 1.5]]){
+      await add("gastoForm", {gConcepto:"Prueba " + txt, gImporte:txt}); await page.waitForTimeout(250);
+      assert.equal((await ultimo("gastos")).importe, v, txt);
+    }
+    assert.deepEqual(errors, []); await close();
+  },
 };

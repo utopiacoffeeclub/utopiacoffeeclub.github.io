@@ -1001,7 +1001,13 @@ const minsTxt = t => { const m=mins(t); return m<1 ? "ahora" : "hace "+m+" min";
 const hhmm = t => new Date(t).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit"});
 const dmy = t => new Date(t).toLocaleDateString("es-ES", {weekday:"short", day:"numeric", month:"short"});
 const num1 = n => (Math.round(n*10)/10).toLocaleString("es-ES");
-function parseMoney(v){ const s = String(v ?? "").trim(); if (!s) return NaN; const n = parseFloat(s.replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : NaN; }
+function parseMoney(v){
+  let s = String(v ?? "").trim(); if (!s) return NaN;
+  // Miles a la española: «1.234,56» y «1.200» (punto con grupos de tres cifras)
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "") : s.replace(/,/g, "");
+  else if (/^\s*-?\s*[1-9]\d{0,2}(\.\d{3})+\s*(€|eur)?\s*$/i.test(s)) s = s.replace(/\./g, "");
+  const n = parseFloat(s.replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : NaN;
+}
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
 const VIEWS = ["pedidos","barra","tienda","caja","carta","gastos","datos","ajustes"];
