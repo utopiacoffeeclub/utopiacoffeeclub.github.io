@@ -3976,7 +3976,8 @@ async function setCfg(patch, msg){
   try { await db.doc("config/app").set(nc); config = nc; updateBanner(); if (msg) toast(msg); } catch(e){ toast(saveErrMsg(e, "No se pudo guardar.")); }
 }
 $("#bizumIn").addEventListener("change", e => {
-  const d = e.target.value.replace(/\D/g, "");
+  let d = e.target.value.replace(/\D/g, "");
+  if (/^(0034|34)\d{9}$/.test(d)) d = d.slice(-9); // pegado con el prefijo de España
   if (d && d.length !== 9){ toast("El número de Bizum debe tener 9 cifras"); return; }
   setCfg({bizum:d}, d ? "Bizum: " + fmtTel(d) : "Bizum desactivado");
 });
