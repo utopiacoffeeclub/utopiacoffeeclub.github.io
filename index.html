@@ -76,7 +76,9 @@ button{cursor:pointer}
 .tabs button{position:relative}
 .tabs button.gear{padding:6px 9px;display:grid;place-items:center}
 .tabs button.gear svg{width:20px;height:20px;display:block}
-@media (max-width:385px){.tabs button.big{font-size:1.1rem!important;padding:6px 4px!important;letter-spacing:.02em!important}.tabs button.office{padding:6px 5px!important;font-size:.7rem!important;letter-spacing:0!important}}
+@media (max-width:385px){.tabs button.big{font-size:1.1rem!important;padding:6px 4px!important;letter-spacing:.02em!important}.tabs button.office{padding:6px 5px!important;font-size:.78rem!important;letter-spacing:0!important}
+  /* globo rojo más pequeño y en la esquina, para que no tape el texto de la pestaña */
+  nav.tabs button b{top:-13px;right:-8px;min-width:18px;height:18px;line-height:18px;font-size:.72rem;padding:0 4px}}
 .tabs button b{position:absolute;top:-7px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--danger);color:var(--on-danger);font-size:.8rem;line-height:22px;text-align:center;padding:0 5px;font-weight:700}
 .tabs button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;color:var(--muted);white-space:nowrap}
 .tabs button.big{font-family:var(--display);font-size:1.5rem;letter-spacing:.07em;padding:6px 14px;line-height:1.1}
