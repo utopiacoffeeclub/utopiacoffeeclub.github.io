@@ -66,6 +66,7 @@ input[type=text]{width:100%;border:1.5px solid var(--line);background:#fff;borde
 .btn.ghost{background:none;color:var(--muted);font-family:var(--body);font-size:1rem;letter-spacing:0;padding:10px;text-decoration:underline}
 .btn:disabled{opacity:.5}
 .err{color:var(--danger);font-weight:700}
+[aria-invalid="true"]{border-color:var(--danger)!important}
 .note{color:var(--muted);font-size:.95rem;margin:0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;
   padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -187,7 +188,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
       <p class="legal">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
-      <p class="err" id="err" hidden></p>
+      <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
     </div>
@@ -205,7 +206,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div class="num" id="sNum"></div>
     <div class="who" id="sWho"></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
-    <div id="sBox"></div>
+    <div id="sBox" aria-live="polite"></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
     <button type="button" class="btn" id="again" hidden>Hacer otro pedido</button>
@@ -238,7 +239,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
         <p class="note" id="shopNote"></p>
         <label class="consent"><input type="checkbox" id="sOk"><span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
         <p class="legal">Usamos tu nombre y tu correo solo para preparar este pedido y avisarte. No los cedemos a nadie ni te enviamos publicidad.</p>
-        <p class="err" id="shopErr" hidden></p>
+        <p class="err" id="shopErr" role="alert" hidden></p>
         <button type="button" class="btn" id="shopOrder">Hacer pedido</button>
       </div>
     </div>
@@ -347,7 +348,8 @@ const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el m
 $("#order").addEventListener("click", async () => {
   unlock();
   const name = $("#name").value.trim(), err = $("#err"); err.hidden = true;
-  if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").focus(); return; }
+  $("#name").removeAttribute("aria-invalid"); $("#name").removeAttribute("aria-describedby");
+  if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").setAttribute("aria-invalid", "true"); $("#name").setAttribute("aria-describedby", "err"); $("#name").focus(); return; }
   const items = [...cart].map(([id, c]) => ({id, qty:c.qty, note:c.note || ""}));
   if (!items.length) return;
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
@@ -575,7 +577,8 @@ const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu 
 $("#shopOrder").addEventListener("click", async () => {
   const err = $("#shopErr"); err.hidden = true;
   const name = $("#sName").value.trim(), mail = $("#sMail").value.trim().toLowerCase(), nota = $("#sNote").value.trim();
-  const fail = (m, el) => { err.textContent = m; err.hidden = false; if (el) el.focus(); };
+  ["#sName","#sMail","#sOk"].forEach(s => { $(s).removeAttribute("aria-invalid"); $(s).removeAttribute("aria-describedby"); });
+  const fail = (m, el) => { err.textContent = m; err.hidden = false; if (el){ el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", "shopErr"); el.focus(); } };
   if (name.length < 2) return fail(ERR.nombre, $("#sName"));
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(mail)) return fail(ERR.correo, $("#sMail"));
   if (!$("#sOk").checked) return fail(ERR.privacidad, $("#sOk"));
