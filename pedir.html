@@ -54,6 +54,7 @@ h2::after{content:"";flex:1;height:1.5px;background:var(--ink)}
 .step{display:flex;align-items:center;gap:6px}
 .step button{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);font-size:1.4rem;font-weight:700;line-height:1}
 .step button.add{background:var(--ink);color:var(--bg)}
+.step button:disabled{opacity:.35;cursor:not-allowed}
 .step span{min-width:2ch;text-align:center;font-weight:700;font-size:1.15rem}
 .chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:.95rem;font-weight:600;color:var(--muted)}
@@ -186,6 +187,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <div><label for="name">Tu nombre</label></div>
       <input type="text" id="name" maxlength="30" autocomplete="given-name" placeholder="Te llamaremos por este nombre" enterkeyhint="send">
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
+      <p class="note" id="limit" role="status" hidden></p>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
       <p class="legal">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
       <p class="err" id="err" role="alert" hidden></p>
@@ -303,17 +305,21 @@ async function loadMenu(){
   [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
   renderMenu(); show("vMenu");
 }
+const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
 function renderMenu(){
-  const groups = new Map();
+  const groups = new Map(), n = cartInfo().n;
   products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
     .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
   $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
     return `<div class="item"><span class="n">${esc(p.name)}<br><span class="p">${eur(p.price)}</span></span>
-      <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}">+</button></span>
+      <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}"${q >= MAX_UNO || n >= MAX_TOTAL ? " disabled" : ""}>+</button></span>
       ${q && p.frio ? `<span class="chips">${["Sin hielo","Poco hielo"].map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${c.note === t}">${t}</button>`).join("")}</span>` : ""}
     </div>`;
   }).join("")).join("");
+  const lleno = [...cart.values()].some(c => c.qty >= MAX_UNO);
+  $("#limit").hidden = !(n >= MAX_TOTAL || lleno);
+  $("#limit").textContent = n >= MAX_TOTAL ? "Como mucho 20 en total por pedido. Si necesitas más, pide en el mostrador." : "Como mucho 10 de cada cosa por pedido.";
   renderBar();
 }
 function cartInfo(){ let n = 0, t = 0; cart.forEach((c, id) => { const p = products.find(x => x.id === id); if (p){ n += c.qty; t += c.qty * Number(p.price); } }); return {n, t}; }
@@ -326,7 +332,7 @@ function renderBar(){
 }
 $("#menu").addEventListener("click", e => {
   const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), nt = e.target.closest("[data-note]");
-  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < 10) c.qty++; cart.set(inc.dataset.inc, c); }
+  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < MAX_UNO && cartInfo().n < MAX_TOTAL) c.qty++; if (c.qty) cart.set(inc.dataset.inc, c); }
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
   else if (nt){ const c = cart.get(nt.dataset.note); if (c) c.note = c.note === nt.dataset.t ? "" : nt.dataset.t; }
   else return;
