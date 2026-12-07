@@ -949,7 +949,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 81</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 82</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1005,7 +1005,13 @@ const minsTxt = t => { const m=mins(t); return m<1 ? "ahora" : "hace "+m+" min";
 const hhmm = t => fmtDate(F_HM, t);
 const dmy = t => fmtDate(F_DMY, t);
 const num1 = n => F_NUM.format(Math.round(n*10)/10);
-function parseMoney(v){ const s = String(v ?? "").trim(); if (!s) return NaN; const n = parseFloat(s.replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : NaN; }
+function parseMoney(v){
+  let s = String(v ?? "").trim(); if (!s) return NaN;
+  // Miles a la española: «1.234,56» y «1.200» (punto con grupos de tres cifras)
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "") : s.replace(/,/g, "");
+  else if (/^\s*-?\s*[1-9]\d{0,2}(\.\d{3})+\s*(€|eur)?\s*$/i.test(s)) s = s.replace(/\./g, "");
+  const n = parseFloat(s.replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : NaN;
+}
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
 const VIEWS = ["pedidos","barra","tienda","caja","carta","gastos","datos","ajustes"];
@@ -2555,6 +2561,7 @@ async function openShift(fondo, btn){
 }
 $("#openBtn").addEventListener("click", () => {
   const v = parseMoney($("#fondo").value);
+  if (v < 0){ toast("El fondo no puede ser negativo"); $("#fondo").focus(); return; }
   openShift(isNaN(v) ? fondoAuto().v : cents(v)/100, $("#openBtn"));
 });
 $("#bannerBtn").addEventListener("click", () => {
@@ -2590,6 +2597,7 @@ $("#movList").addEventListener("click", e => {
 $("#closeBtn").addEventListener("click", e => {
   if (!db || !shift || !shift.open) return;
   const btn = e.currentTarget;
+  if (countedCents() < 0){ toast("Lo contado no puede ser negativo"); $("#closeTotal").focus(); return; }
   if (countedCents() === 0 && (shiftSummary()?.esperado || 0) > 0){ toast("Cuenta el cajón antes de cerrar"); (closeExpress ? $("#closeTotal") : $("#d-0")).focus(); return; }
   confirmTap(btn, "close", "¿Cerrar la caja? Toca otra vez", async () => {
     const s = shiftSummary(), c = countedCents(), now = Date.now();
@@ -2859,8 +2867,8 @@ function renderShopBadge(){
 function renderTienda(){
   renderShopBadge();
   const by = st => tPedidos.filter(o => o.status === st).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-  const nuevos = by("nuevo"), listos = by("preparado"), mes = new Date().toISOString().slice(0, 7), pagSin = [...nuevos, ...listos].filter(o => o.pagado);
-  const ent = tPedidos.filter(o => o.status !== "cancelado" && (o.pagado || o.status === "entregado")), entMes = ent.filter(o => new Date(o.paidAt || o.deliveredAt || o.createdAt).toISOString().slice(0, 7) === mes);
+  const nuevos = by("nuevo"), listos = by("preparado"), mes = dayKey().slice(0, 7), pagSin = [...nuevos, ...listos].filter(o => o.pagado);
+  const ent = tPedidos.filter(o => o.status !== "cancelado" && (o.pagado || o.status === "entregado")), entMes = ent.filter(o => dayKey(o.paidAt || o.deliveredAt || o.createdAt || 0).slice(0, 7) === mes);
   $("#tKpis").innerHTML = `<div class="kpi ${nuevos.length ? "key" : ""}"><b>${nuevos.length}</b><span>pedidos nuevos</span></div>
     <div class="kpi ${pagSin.length ? "key" : ""}"><b>${pagSin.length}</b><span>pagados sin entregar · ${eur(pagSin.reduce((a, o) => a + (o.total || 0), 0))}</span></div>
     <div class="kpi"><b>${listos.length}</b><span>listos, esperando recogida</span></div>
@@ -3136,7 +3144,7 @@ function renderSupply(){
 }
 
 /* ---------- ajustes ---------- */
-const parsePrice = v => { const n = parseMoney(v); return isNaN(n) ? NaN : Math.round(n*100)/100; };
+const parsePrice = v => { const n = parseMoney(v); return isNaN(n) || n < 0 ? NaN : Math.round(n*100)/100; };
 const cupOf = m => Number(m.receta?.["vaso-frio"]) > 0 ? "frio" : Number(m.receta?.["vaso-caliente"]) > 0 ? "caliente" : "";
 function renderLegal(){
   const l = (config && config.legal) || {}, f = $("#legalForm");
@@ -3986,7 +3994,8 @@ async function setCfg(patch, msg){
   try { await db.doc("config/app").set(nc); config = nc; updateBanner(); if (msg) toast(msg); } catch(e){ toast(saveErrMsg(e, "No se pudo guardar.")); }
 }
 $("#bizumIn").addEventListener("change", e => {
-  const d = e.target.value.replace(/\D/g, "");
+  let d = e.target.value.replace(/\D/g, "");
+  if (/^(0034|34)\d{9}$/.test(d)) d = d.slice(-9); // pegado con el prefijo de España
   if (d && d.length !== 9){ toast("El número de Bizum debe tener 9 cifras"); return; }
   setCfg({bizum:d}, d ? "Bizum: " + fmtTel(d) : "Bizum desactivado");
 });
