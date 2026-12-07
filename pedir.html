@@ -519,19 +519,25 @@ function render(){
 $("#shopCats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; cur = b.dataset.cat; render(); $("#shopCats").scrollIntoView({block:"start"}); });
 
 /* ---------- ficha de producto ---------- */
-let sel = null;   // {p, f, m, q}
+let sel = null, volver = null;   // {p, f, m, q}; volver: el producto que abrió la ficha (para devolverle el foco)
 function openProd(id){
   const p = cat.find(x => String(x.id) === String(id)); if (!p) return;
   const first = p.v.find(v => v.m === "En grano") || p.v[0];
+  volver = document.activeElement;
   sel = {p, f:first.f, m:first.m, q:1}; drawSheet(); $("#psheet").hidden = false; document.body.style.overflow = "hidden";
+  $("#pAdd").focus({preventScroll:true});
 }
-function closeProd(){ $("#psheet").hidden = true; $("#psheet").innerHTML = ""; document.body.style.overflow = ""; sel = null; }
+function closeProd(){ $("#psheet").hidden = true; $("#psheet").innerHTML = ""; document.body.style.overflow = ""; sel = null;
+  const b = volver && volver.dataset && volver.dataset.prod && $(`[data-prod="${volver.dataset.prod}"]`); volver = null;
+  if (b) b.focus({preventScroll:true}); }
 const pick = () => sel.p.v.find(v => v.f === sel.f && v.m === sel.m) || sel.p.v.find(v => v.f === sel.f) || sel.p.v[0];
 function drawSheet(){
   const p = sel.p, fs = [...new Set(p.v.map(v => v.f))], ms = [...new Set(p.v.filter(v => v.f === sel.f).map(v => v.m))].filter(Boolean);
   if (ms.length && !ms.includes(sel.m)) sel.m = ms.includes("En grano") ? "En grano" : ms[0];
   if (!ms.length) sel.m = "";
   const v = pick(), have = cart.get(v.id) || 0;
+  // al repintar, el foco vuelve al mismo botón (si no, se iría al principio de la página)
+  const a = document.activeElement, k = a && a.closest && a.closest(".psheet") ? ["f","m","q"].find(x => a.dataset[x] !== undefined) : null, kv = k ? a.dataset[k] : null;
   $("#psheet").innerHTML = `<div class="psheet" role="dialog" aria-modal="true" aria-label="${esc(p.nombre)}">
     <div class="top"><img src="${esc(v.img || p.img)}" alt="${esc(p.nombre)}" referrerpolicy="no-referrer" width="120" height="155">
       <div><h3>${esc(p.nombre)}</h3>${p.sub ? `<p class="s">${esc(p.sub)}</p>` : ""}${p.desc ? `<p class="d">${esc(p.desc)}</p>` : ""}</div></div>
@@ -541,6 +547,7 @@ function drawSheet(){
       <button type="button" class="btn" id="pAdd">Añadir · ${eurC(v.p * sel.q)}</button></div>
     ${have ? `<p class="note" style="text-align:center">Ya llevas ${have} de este formato en tu pedido.</p>` : ""}
     <button type="button" class="x" id="pClose">Cerrar</button></div>`;
+  if (k) [...$("#psheet").querySelectorAll(`[data-${k}]`)].find(b => b.dataset[k] === kv)?.focus({preventScroll:true});
 }
 $("#shopList").addEventListener("click", e => { const b = e.target.closest("[data-prod]"); if (b) openProd(b.dataset.prod); });
 $("#psheet").addEventListener("click", e => {
@@ -549,7 +556,7 @@ $("#psheet").addEventListener("click", e => {
   if (f){ sel.f = f.dataset.f; drawSheet(); }
   else if (m){ sel.m = m.dataset.m; drawSheet(); }
   else if (q){ sel.q = Math.max(1, Math.min(20, sel.q + Number(q.dataset.q))); drawSheet(); }
-  else if (e.target.closest("#pAdd")){ const v = pick(); cart.set(v.id, Math.min(20, (cart.get(v.id) || 0) + sel.q)); saveCart(); closeProd(); render(); }
+  else if (e.target.closest("#pAdd")){ const v = pick(); cart.set(v.id, Math.min(20, (cart.get(v.id) || 0) + sel.q)); saveCart(); render(); closeProd(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sel) closeProd(); });
 
