@@ -1048,7 +1048,7 @@ const cfg = (k, d) => (config && config[k] !== undefined && config[k] !== null &
 // Listas que se repintan con cada cambio: si el HTML nuevo es igual al que ya hay, no se toca la pantalla
 (() => {
   const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
-  ["menuGrid","pendList","readyList","webList","doneList","barGrid","barStock","unpaidList"].forEach(id => {
+  ["menuGrid","pendList","readyList","webList","doneList","barGrid","barStock","unpaidList","prodTiles","prodTips","miseBox"].forEach(id => {
     const el = document.getElementById(id); if (!el) return; let last = null;
     Object.defineProperty(el, "innerHTML", {configurable:true, get(){ return d.get.call(this); }, set(h){ h = String(h); if (h === last) return; last = h; d.set.call(this, h); }});
     // Si alguien toca dentro (botones desactivados, «¿seguro?»…), el siguiente repintado se hace siempre
@@ -2267,7 +2267,7 @@ function renderMise(){
 }
 function renderBarra(){
   const list = orders.filter(o => o.status === "nuevo").sort((a,b) => a.createdAt-b.createdAt);
-  $("#barCount").textContent = list.length || "";
+  const bc = $("#barCount"), bt = String(list.length || ""); if (bc.textContent !== bt) bc.textContent = bt;   // igual que antes: no se toca
   renderProduction(list); renderMise();
   const sa = shiftAgg().espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";

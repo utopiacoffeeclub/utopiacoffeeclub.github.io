@@ -46,4 +46,16 @@ module.exports = {
     assert.deepEqual(await page.$$eval("#menuGrid [data-add]", b => b.map(x => x.dataset.add)), antes, "la carta cambió de orden");
     assert.deepEqual(errors, []); await close();
   },
+  // En el iPad, si el aviso no cambia nada de la Cafetera (p. ej. un pedido ya entregado), la pantalla no se toca
+  "en la Cafetera, un aviso que no le afecta no rehace ningún trozo de la pantalla": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({role:"barra", width:820, rows:filas(lib)});
+    assert.ok(await page.$$eval("#prodTiles .ptile", t => t.length) > 0, "no sale el resumen de producción");
+    await page.evaluate(() => {
+      window.__cambios = [];
+      new MutationObserver(ms => ms.forEach(m => window.__cambios.push(m.target.id || m.target.className))).observe(document.querySelector("#v-barra"), {subtree:true, childList:true});
+    });
+    await avisoTiempoReal(page, "o200");
+    assert.deepEqual([...new Set(await page.evaluate(() => window.__cambios))], []);
+    assert.deepEqual(errors, []); await close();
+  },
 };
