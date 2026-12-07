@@ -458,6 +458,8 @@ table.t tr:last-child td{border-bottom:0}
 /* Preparación */
 .pend.wrap{flex-wrap:wrap}
 .pend.unpaid{border:2px solid var(--danger)}
+.pend.late{border-color:var(--ready);border-width:2px}
+.pend.late .mins{color:var(--ready);font-weight:700}
 .sacar{margin-top:12px;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;display:grid;gap:4px;background:var(--surface,#fff)}
 .sacar .h{margin:0 0 2px;font-family:var(--display);font-size:1.25rem;letter-spacing:.04em;color:var(--ink);text-transform:uppercase}
 .sacar > div{display:flex;justify-content:space-between;gap:10px;font-size:1.02rem}
@@ -947,7 +949,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 80</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 81</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1826,7 +1828,7 @@ function renderPending(){
   const cups = vasosCaja();
   $("#pendList").innerHTML = list.length ? list.map(o => {
     const bar = (o.items||[]).filter(i => !mine(i));
-    return `<div class="pend wrap">
+    return `<div class="pend wrap ${mins(o.createdAt) >= 5 ? "late" : ""}">
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}</span>
       <span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span>
       <button type="button" class="btn ghost danger" data-cancel="${o.id}">Anular</button>
@@ -3998,8 +4000,8 @@ const lateWarned = new Set();
 setInterval(() => {
   document.querySelectorAll(".mins[data-t]").forEach(el => {
     el.textContent = minsTxt(Number(el.dataset.t));
-    // En la cafetera, el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
-    const tk = el.closest(".btk"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
+    // En la cafetera y en «Esperando a la cafetera», el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
+    const tk = el.closest(".btk, #pendList .pend"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
   });
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){

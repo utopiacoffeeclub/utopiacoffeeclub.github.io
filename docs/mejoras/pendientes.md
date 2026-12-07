@@ -10,6 +10,7 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Pruebas: el 30/11 una pasada de `node tests/run.js` dio 1 fallo suelto que no se repitió en 4 pasadas más (no se vio cuál). Si vuelve, mirar cuál es y hacerla estable.
 - [x] Pruebas: `tests/lib.js` fecha los pedidos de ejemplo con el día en UTC (`toISOString`) y la app con la hora de Madrid. Entre las 00:00 y la 01:00 (02:00 en verano) los pedidos de prueba saldrían como «de ayer» y fallarían las pruebas de «hoy». Usar la fecha local, como `dayKey()`.
 - [x] Cafetera: un pedido que pasa de 5 min no se marca como tarde hasta que llega otro pedido (el contador cambia el texto pero no la marca), y el «hace N min» se ve en gris aunque vaya tarde. Que se marque solo al momento y el tiempo se vea destacado.
+- [x] Mostrador → «Esperando a la cafetera»: el pedido que pasa de 5 min sale igual que los demás (tiempo en gris). Que se vea destacado, como en la Cafetera, para saber de un vistazo a quién echar una mano.
 - [ ] 🔒 Datos legales (titular, NIF, dirección) en Ajustes → QR y pagos: los tiene que poner Mario.
 - [ ] 🔒 Borrar a los 90 días el contacto de los pedidos de la tienda: es un cambio en Supabase.
 - [ ] 🔒 Contabilidad (meta, reunido y lo que falta) dentro de Dinero: decidir con Mario qué quiere ver.

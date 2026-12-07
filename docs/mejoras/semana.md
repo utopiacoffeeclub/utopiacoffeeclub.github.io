@@ -8,3 +8,8 @@ Formato:
 - Qué cambia para Mario o Laura (en una o dos frases).
 - Pruebas: `node tests/run.js` → N bien, 0 mal.
 - Sin probar en el móvil: lo que no se ha podido comprobar.
+
+## 2026-12-07 · Mostrador: los pedidos que tardan se ven en «Esperando a la cafetera»
+- En Mostrador → Entregar, el pedido que lleva 5 min o más esperando a la cafetera sale con el borde y el tiempo en verde azulado y en negrita, igual que en la Cafetera. Se marca solo al cumplir los 5 min. Así Mario ve de un vistazo a quién echar una mano (antes solo saltaba un aviso suelto). No quedaba ninguna línea libre sin 🔒 en pendientes, así que la elegí tras revisar las pantallas.
+- Pruebas: `node tests/run.js` → 51 bien, 0 mal (2 nuevas en `tests/esperando.test.js`).
+- Sin probar en el móvil: cómo se ve en el S26 real con mucha luz en el mostrador.
