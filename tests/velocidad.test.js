@@ -30,4 +30,20 @@ module.exports = {
     assert.match(fila, /\d+,\d{2}\s€/);
     assert.deepEqual(errors, []); await close();
   },
+  // Cada toque en la carta reordenaba «lo más vendido» repasando todos los pedidos de la caja abierta
+  "con 300 pedidos, tocar un producto de la carta no vuelve a repasar todos los pedidos": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:filas(lib)});
+    const antes = await page.$$eval("#menuGrid [data-add]", b => b.map(x => x.dataset.add));
+    // Cuenta las fechas que se crean durante el toque: repasar los pedidos crea varias por pedido
+    const n = await page.evaluate(() => {
+      const D = window.Date; let n = 0;
+      window.Date = new Proxy(D, {construct(t, a){ n++; return Reflect.construct(t, a); }});
+      document.querySelector("#menuGrid [data-add]").click();
+      window.Date = D; return n;
+    });
+    assert.ok(n < 50, `se crearon ${n} fechas en un solo toque`);
+    assert.equal(await page.$eval("#menuGrid .badge", e => e.textContent), "1", "el producto no se añadió");
+    assert.deepEqual(await page.$$eval("#menuGrid [data-add]", b => b.map(x => x.dataset.add)), antes, "la carta cambió de orden");
+    assert.deepEqual(errors, []); await close();
+  },
 };

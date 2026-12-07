@@ -1417,10 +1417,18 @@ function aggregate(list){
   return a;
 }
 const shiftOrders = () => (shift && shift.open) ? orders.filter(o => (o.createdAt||0) >= shift.openedAt) : [];
+// Resumen de la caja abierta guardado hasta que cambien los pedidos, el turno o la carta: tocar la carta o repintar no lo recalcula
+let shiftAggMemo = null;
+function shiftAgg(){
+  const k = shiftAggMemo;
+  if (k && k.orders === orders && k.shift === shift && k.menu === menu) return k.a;
+  shiftAggMemo = {orders, shift, menu, a:aggregate(shiftOrders())};
+  return shiftAggMemo.a;
+}
 // Registros por turno: cierres guardados + turno abierto en vivo
 function records(fromT){
   const recs = closes.filter(c => (c.closedAt||0) >= fromT).map(c => ({day:dayKey(c.openedAt), t:c.openedAt, ventas:cents(c.ventas), n:c.pedidos||0, productos:c.productos||{}, horas:c.horas||{}, vueltas:c.vueltas||{}, espera:c.espera||{n:0, s:0, over:0, max:0}, invit:c.invit||{n:0,c:0}, fidel:c.fidel||{n:0,c:0}, propinas:cents(c.propinas), pares:c.pares||{}, bizum:cents(c.ventasBizum), mins:c.mins||null}));
-  if (shift && shift.open){ const a = aggregate(shiftOrders()); recs.push({day:dayKey(shift.openedAt), t:shift.openedAt, live:true, ...a}); }
+  if (shift && shift.open){ const a = shiftAgg(); recs.push({day:dayKey(shift.openedAt), t:shift.openedAt, live:true, ...a}); }
   return recs;
 }
 function merge(recs){
@@ -2261,7 +2269,7 @@ function renderBarra(){
   const list = orders.filter(o => o.status === "nuevo").sort((a,b) => a.createdAt-b.createdAt);
   $("#barCount").textContent = list.length || "";
   renderProduction(list); renderMise();
-  const sa = aggregate(shiftOrders()).espera;
+  const sa = shiftAgg().espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";
   if (!list.length) $("#barGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
   else $("#barGrid").innerHTML = list.map(o => {
