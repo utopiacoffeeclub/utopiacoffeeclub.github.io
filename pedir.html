@@ -213,6 +213,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div id="sBox" aria-live="polite"></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
+    <p class="err" id="cancelErr" role="alert" hidden></p>
     <button type="button" class="btn" id="again" hidden>Hacer otro pedido</button>
   </div>
   </div><!-- /secCafe -->
@@ -402,6 +403,7 @@ function showStatus(s){
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
   $("#cancel").hidden = st !== "porcobrar";
+  if (st !== "porcobrar") $("#cancelErr").hidden = true;
   $("#again").hidden = !(st === "entregado" || st === "anulado");
   if (lastStatus && lastStatus !== st && st === "listo") ding();
   lastStatus = st;
@@ -422,8 +424,15 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 $("#cancel").addEventListener("click", async e => {
   const b = e.currentTarget;
   if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
-  b.disabled = true;
-  try { await sb.rpc("cancelar_pedido", {p_id:current.id, p_token:current.token}); await poll(); } finally { b.disabled = false; b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }
+  b.disabled = true; $("#cancelErr").hidden = true;
+  try {
+    const {error} = await sb.rpc("cancelar_pedido", {p_id:current.id, p_token:current.token});
+    if (error) throw error;
+    await poll();
+  } catch(err){
+    $("#cancelErr").textContent = "Tu pedido NO se ha cancelado. Revisa tu conexión y vuelve a intentarlo, o avisa en el mostrador.";
+    $("#cancelErr").hidden = false;
+  } finally { b.disabled = false; b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }
 });
 $("#sBox").addEventListener("click", async e => {
   const b = e.target.closest("[data-copy]"); if (!b) return;

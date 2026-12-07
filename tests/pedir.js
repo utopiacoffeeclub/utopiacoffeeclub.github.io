@@ -17,8 +17,10 @@ function fake(o){
       return {data:{abierto: o.abierto !== false, productos, bizum: o.bizum || null}, error:null}; },
     pedido_cliente_pago(a){ st.pedidos.push(a); if (fallo("pedido_cliente_pago")) return {data:null, error:{message:o.error || "x"}};
       return {data:{id:"p1", token:"tk", num:7, total:3.95, metodo:a.p_metodo}, error:null}; },
-    estado_pedido(){ return {data:{status:"porcobrar", num:7, customer:"Lucía", total:3.95, items:[]}, error:null}; },
-    cancelar_pedido(){ return {data:null, error:null}; },
+    estado_pedido(){ return {data:{status: st.cancelado ? "anulado" : "porcobrar", num:7, customer:"Lucía", total:3.95, items:[]}, error:null}; },
+    cancelar_pedido(){ st.llamadas.push("cancelar_pedido"); if (fallo("cancelar_pedido")) return Promise.reject(new TypeError("Failed to fetch"));
+      if (fallo("cancelar_pedido_error")) return {data:null, error:{message:"x"}};
+      st.cancelado = true; return {data:null, error:null}; },
     tienda_publica(){ st.llamadas.push("tienda_publica"); if (fallo("tienda_publica")) return Promise.reject(new TypeError("Failed to fetch"));
       return {data:{abierta:true, recogida:"Recógelo en Utopía.", productos:tienda}, error:null}; },
     estado_tienda(){ return {data:null, error:null}; },
