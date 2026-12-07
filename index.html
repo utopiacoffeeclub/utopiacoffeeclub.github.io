@@ -3124,7 +3124,7 @@ function renderSupply(){
 }
 
 /* ---------- ajustes ---------- */
-const parsePrice = v => { const n = parseMoney(v); return isNaN(n) ? NaN : Math.round(n*100)/100; };
+const parsePrice = v => { const n = parseMoney(v); return isNaN(n) || n < 0 ? NaN : Math.round(n*100)/100; };
 const cupOf = m => Number(m.receta?.["vaso-frio"]) > 0 ? "frio" : Number(m.receta?.["vaso-caliente"]) > 0 ? "caliente" : "";
 function renderLegal(){
   const l = (config && config.legal) || {}, f = $("#legalForm");
