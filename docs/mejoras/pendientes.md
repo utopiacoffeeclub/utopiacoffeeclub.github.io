@@ -12,6 +12,7 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Cafetera: un pedido que pasa de 5 min no se marca como tarde hasta que llega otro pedido (el contador cambia el texto pero no la marca), y el «hace N min» se ve en gris aunque vaya tarde. Que se marque solo al momento y el tiempo se vea destacado.
 - [x] Mostrador → «Esperando a la cafetera»: el pedido que pasa de 5 min sale igual que los demás (tiempo en gris). Que se vea destacado, como en la Cafetera, para saber de un vistazo a quién echar una mano.
 - [x] Mostrador → «Para entregar»: no se ve cuánto lleva listo cada pedido. Que diga «listo hace N min» y se destaque a los 3 min (la bebida se enfría o el cliente no se ha enterado).
+- [x] Mostrador → «Para entregar»: al tocar «Entregado» en un pedido SIN COBRAR no pasa nada especial y es fácil dar la bebida sin cobrarla. Que el aviso diga «Entregado · queda sin cobrar X €» para acordarse de cobrar (sin cambiar el cobro ni añadir pasos).
 - [ ] 🔒 Datos legales (titular, NIF, dirección) en Ajustes → QR y pagos: los tiene que poner Mario.
 - [ ] 🔒 Borrar a los 90 días el contacto de los pedidos de la tienda: es un cambio en Supabase.
 - [ ] 🔒 Contabilidad (meta, reunido y lo que falta) dentro de Dinero: decidir con Mario qué quiere ver.

@@ -18,3 +18,8 @@ Formato:
 - En Mostrador → Entregar, cada pedido de «Para entregar» pone a la derecha «listo hace N min» (desde que la cafetera lo dio por listo, no desde que se cobró). A los 3 min sin recoger el tiempo sale en verde azulado y en negrita, solo, sin esperar a otro pedido: la bebida se enfría o el cliente no se ha enterado y hay que llamarle. No quedaba ninguna línea libre sin 🔒; la elegí tras revisar las pantallas. Elegí 3 min (y no 5 como en la Cafetera) porque aquí la bebida ya está hecha y esperando.
 - Pruebas: `node tests/run.js` → 84 bien, 0 mal (2 nuevas en `tests/listoHace.test.js`).
 - Sin probar en el móvil: cómo se ve en el S26 real con nombres largos y si 3 min es buen umbral en un sábado con cola.
+
+## 2026-12-09 · Mostrador: al entregar un pedido sin cobrar, el aviso lo recuerda
+- En Mostrador → Entregar, si tocas «Entregado» en un pedido con la etiqueta SIN COBRAR, el aviso de abajo dice «Entregado · queda sin cobrar 5,00 €» (y «Todo entregado · queda sin cobrar …» si era el último). Así no se te escapa cobrarlo al dar la bebida. No cambia el cobro: el pedido sigue en «Sin cobrar» como antes y no hay pasos de más. No quedaba ninguna línea libre sin 🔒; la elegí tras revisar las pantallas. Preferí un aviso y no un «toca otra vez» para no frenar a quien paga luego a propósito.
+- Pruebas: `node tests/run.js` → 86 bien, 0 mal (2 nuevas en `tests/entregarSinCobrar.test.js`).
+- Sin probar en el móvil: si el aviso (dura 2 s) se lee bien en el S26 con prisa; quizá haga falta que dure más.
