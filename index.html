@@ -948,6 +948,7 @@ table.t tr:last-child td{border-bottom:0}
         <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
         <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
         <div class="toggles"><button type="button" class="sw" id="miseToggle" aria-pressed="false">«Para tener listo hoy» en la Cafetera</button></div>
+        <div class="toggles"><button type="button" class="sw" id="recuperarToggle" aria-pressed="true">Al recuperar un pedido anulado, devolverlo a donde estaba</button></div>
         <div class="qgrid">
           <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
@@ -1993,6 +1994,7 @@ function renderCustList(){
 }
 const miseOn = () => !!(config && config.miseHoy === true); // «Para tener listo hoy» en la Cafetera
 const siempreOn = () => !!(config && config.loDeSiempre === true);
+const recuperarDonde = () => !(config && config.recuperarDonde === false); // al recuperar un anulado, vuelve a donde estaba
 function renderRegular(){
   const box = $("#regularBox"), c = siempreOn() ? findRegular($("#cust").value.trim()) : null;
   if (!c || !Array.isArray(c.ultimo) || !c.ultimo.length){ box.innerHTML = ""; return; }
@@ -2147,7 +2149,10 @@ $("#v-pedidos").addEventListener("click", e => {
   if (chg){ const o = orders.find(x => x.id === chg.dataset.charge); if (o) chargeOrder(o, chg.dataset.m, chg); return; }
   if (sp){ const o = orders.find(x => x.id === sp.dataset.setpay), m = sp.dataset.m; if (!o) return;
     confirmTap(sp, "sp" + o.id + m, "¿Seguro? Toca otra vez", () => upd(o.id, {pay:m, metodo:m, received:m === "pendiente" ? 0 : o.total, change:0, propina:m === "efectivo" ? (o.propina||0) : 0}, m === "pendiente" ? "Pasa a Sin cobrar" : `Corregido: ${m === "bizum" ? "Bizum" : "efectivo"}`)); return; }
-  if (rs){ upd(rs.dataset.restore, {status:"entregado", cancelledAt:null}, "Pedido recuperado"); return; }
+  if (rs){ const o = orders.find(x => x.id === rs.dataset.restore);
+    // Si se anuló en la cafetera o en Para entregar, vuelve allí (los antiguos, sin estado anterior, como entregados)
+    const st = recuperarDonde() && o && (o.prevStatus === "nuevo" || o.prevStatus === "listo") ? o.prevStatus : "entregado";
+    upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
   if (gv){ gv.disabled = true; giveItem(gv.dataset.give, Number(gv.dataset.i), true); return; }
   if (ug){ giveItem(ug.dataset.ungive, Number(ug.dataset.i), false); return; }
   if (d){ d.disabled = true; const o = orders.find(x => x.id === d.dataset.deliver);
@@ -2162,7 +2167,7 @@ $("#v-pedidos").addEventListener("click", e => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
     const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + eur(o.total) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
-    try { const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now()}}); toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
+    try { const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null}}); toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
     catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
 // Notas rápidas para las bebidas
@@ -3759,6 +3764,7 @@ function updateBanner(){
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
   $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
   $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
+  $("#recuperarToggle").setAttribute("aria-pressed", String(recuperarDonde()));
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -4018,6 +4024,7 @@ $("#bizumIn").addEventListener("change", e => {
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
 $("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
+$("#recuperarToggle").addEventListener("click", async e => { const on = !recuperarDonde(); await setCfg({recuperarDonde:on}, on ? "Al recuperar un anulado, vuelve a donde estaba" : "Al recuperar un anulado, queda como entregado"); e.target.setAttribute("aria-pressed", String(recuperarDonde())); });
 $("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
