@@ -553,6 +553,10 @@ table.t tr:last-child td{border-bottom:0}
     <section id="readySec" class="m-entregar">
       <div class="sec-h"><h2>Para entregar</h2><span class="count" id="readyCount"></span></div>
       <div class="ready-list" id="readyList"></div>
+      <div id="otrosSec" style="margin-top:14px" hidden><details class="fold" id="f-otros"><summary class="sec-h"><h2>De otros días (<span id="otrosN"></span>)</h2></summary><div class="foldbody">
+        <p class="hint" style="margin-bottom:8px">Se quedaron abiertos otro día. No cuentan en Entregar ni avisan. «Archivar todos» los da por entregados; los que estén sin cobrar siguen en «Sin cobrar».</p>
+        <div class="pending" id="otrosList"></div>
+        <button type="button" class="btn" id="otrosArchivar" style="margin-top:10px">Archivar todos</button></div></details></div>
     </section>
 
     <section class="m-cobrar" id="webSec" hidden>
@@ -948,6 +952,7 @@ table.t tr:last-child td{border-bottom:0}
         <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
         <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
         <div class="toggles"><button type="button" class="sw" id="miseToggle" aria-pressed="false">«Para tener listo hoy» en la Cafetera</button></div>
+        <div class="toggles"><button type="button" class="sw" id="otrosToggle" aria-pressed="true">Separar los pedidos de otros días</button></div>
         <div class="qgrid">
           <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
@@ -1464,9 +1469,13 @@ function merge(recs){
 /* ---------- pedidos ---------- */
 /* ---------- modos de la pantalla de pedidos ---------- */
 let pedMode = lsGet("pedMode") === "entregar" ? "entregar" : "cobrar";
+// Pedidos abiertos de días anteriores (fecha de Madrid): van aparte, sin contar ni avisar (Ajustes → Equipo)
+const otrosDiasOn = () => !(config && config.otrosDias === false);
+const deOtroDia = o => otrosDiasOn() && !!o.createdAt && dayKey(o.createdAt) < dayKey();
+const abiertos = st => orders.filter(o => o.status === st && !deOtroDia(o));
 function pendingForMe(){
-  const ready = orders.filter(o => o.status === "listo").length;
-  const mineOpen = orders.filter(o => o.status === "nuevo" && (o.items||[]).some((it,i) => mine(it) && !deliveredSet(o).has(i))).length;
+  const ready = abiertos("listo").length;
+  const mineOpen = abiertos("nuevo").filter(o => (o.items||[]).some((it,i) => mine(it) && !deliveredSet(o).has(i))).length;
   return {ready, mineOpen, total: ready + mineOpen};
 }
 function setMode(m){
@@ -1605,7 +1614,7 @@ async function giveItem(oid, i, on){
 // A los 3 min listo sin recoger se destaca: la bebida se enfría o el cliente no se ha enterado
 const READY_LATE = 3;
 function renderReady(){
-  const list = orders.filter(o => o.status === "listo").sort((a,b) => (a.readyAt||a.createdAt)-(b.readyAt||b.createdAt));
+  const list = abiertos("listo").sort((a,b) => (a.readyAt||a.createdAt)-(b.readyAt||b.createdAt));
   $("#readyCount").textContent = list.length || "";
   $("#readyList").innerHTML = !list.length ? `<div class="empty" style="grid-column:1/-1">Nada para entregar ahora.</div>` : list.map(o => {
     const lines = (o.items||[]).map((it,i) => itemLine(o, it, i)).join("");
@@ -1619,7 +1628,29 @@ function renderReady(){
       <button type="button" class="btn ghost danger" data-cancel="${o.id}">Anular</button></div>
     </article>`;
   }).join("");
+  renderOtros();
 }
+function renderOtros(){
+  const list = orders.filter(o => (o.status === "nuevo" || o.status === "listo") && deOtroDia(o)).sort((a,b) => a.createdAt-b.createdAt);
+  $("#otrosSec").hidden = !list.length;
+  $("#otrosN").textContent = list.length;
+  $("#otrosList").innerHTML = list.map(o => `<div class="pend wrap">
+      <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}${o.pay === "pendiente" ? `<span class="unpaidtag">SIN COBRAR · ${eur(o.total)}</span>` : ""}</span>
+      <span class="mins">${minsTxt(o.createdAt)} · ${ST_TXT[o.status]}</span>
+      <ul class="lines inorder">${(o.items||[]).map(it => `<li><span class="q">${it.qty}×</span>${esc(it.name)}</li>`).join("")}</ul>
+    </div>`).join("");
+}
+// Archivar todos: pasan a entregados sin tocar el cobro (los que estén sin cobrar siguen en «Sin cobrar»)
+$("#otrosArchivar").addEventListener("click", e => {
+  const list = orders.filter(o => (o.status === "nuevo" || o.status === "listo") && deOtroDia(o));
+  if (!list.length || !db) return;
+  const sin = list.filter(o => o.pay === "pendiente").reduce((s,o) => s + cents(o.total), 0);
+  confirmTap(e.currentTarget, "otros", sin ? `Quedan ${eurC(sin)} sin cobrar. ¿Archivar? Toca otra vez` : "¿Archivar todos? Toca otra vez", async () => {
+    const now = Date.now();
+    for (const o of list) await upd(o.id, {status:"entregado", deliveredAt:now, archivado:true});
+    toast(`${list.length} ${list.length === 1 ? "pedido archivado" : "pedidos archivados"}${sin ? " · siguen sin cobrar " + eurC(sin) : ""}`);
+  });
+});
 // Los 4 más vendidos de las últimas dos semanas, para no buscarlos en la carta
 /* Mostrador: edición limitada, matcha, bebidas calientes, bebidas frías (las que llevan hielo) y comida,
    y dentro de cada grupo lo más vendido primero (últimos 60 días) */
@@ -1851,7 +1882,7 @@ function renderFinished(){
     </div>`; }).join("");
 }
 function renderPending(){
-  const list = orders.filter(o => o.status === "nuevo").sort((a,b) => a.createdAt-b.createdAt);
+  const list = abiertos("nuevo").sort((a,b) => a.createdAt-b.createdAt);
   $("#pendCount").textContent = list.length || "";
   const cups = vasosCaja();
   $("#pendList").innerHTML = list.length ? list.map(o => {
@@ -2285,7 +2316,7 @@ function renderMise(){
   $("#miseBox").innerHTML = `<p class="hint" style="margin-bottom:8px">Media de ${same.length >= 2 ? "los " + WEEKDAYS_L[wd] : "los últimos días abiertos"}${peak ? `. Hora punta: <b>${peak[0]}:00–${Number(peak[0])+1}:00</b>, tenlo todo listo antes` : ""}.</p><ul class="mise">${lines.join("")}</ul>`;
 }
 function renderBarra(){
-  const list = orders.filter(o => o.status === "nuevo").sort((a,b) => a.createdAt-b.createdAt);
+  const list = abiertos("nuevo").sort((a,b) => a.createdAt-b.createdAt);
   const bc = $("#barCount"), bt = String(list.length || ""); if (bc.textContent !== bt) bc.textContent = bt;   // igual que antes: no se toca
   renderProduction(list); renderMise();
   const sa = shiftAgg().espera;
@@ -2317,7 +2348,7 @@ $("#barGrid").addEventListener("click", e => {
   const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
   if (t){
     const k = t.dataset.tick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
-    renderProduction(orders.filter(o => o.status === "nuevo"));
+    renderProduction(abiertos("nuevo"));
     // Al tachar la última bebida, se avisa a caja solo (2 s para deshacer el toque)
     const oid = k.split(":")[0], o = orders.find(x => x.id === oid);
     if (o && autoReady()){
@@ -3756,6 +3787,7 @@ function updateBanner(){
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
   $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
   $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
+  $("#otrosToggle").setAttribute("aria-pressed", String(otrosDiasOn()));
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -4015,6 +4047,7 @@ $("#bizumIn").addEventListener("change", e => {
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
 $("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
+$("#otrosToggle").addEventListener("click", async e => { const on = !otrosDiasOn(); await setCfg({otrosDias:on}, on ? "Los pedidos de otros días van aparte" : "Los pedidos de otros días vuelven a salir con los de hoy"); e.target.setAttribute("aria-pressed", String(otrosDiasOn())); });
 $("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
@@ -4040,7 +4073,7 @@ setInterval(() => {
   });
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){
-    const late = orders.filter(o => o.status === "nuevo" && mins(o.createdAt) >= 5 && !lateWarned.has(o.id));
+    const late = abiertos("nuevo").filter(o => mins(o.createdAt) >= 5 && !lateWarned.has(o.id));
     if (late.length){ late.forEach(o => lateWarned.add(o.id)); beep("new"); toast(`${late.map(o => o.customer).join(", ")} ${late.length > 1 ? "llevan" : "lleva"} más de 5 min en la cafetera: echa una mano`); }
   }
 }, 30000);
