@@ -1,6 +1,9 @@
 // Pedidos que se quedaron abiertos de otro día: el tiempo se lee sin hacer cuentas
 function datos(lib, hace){
   const rows = lib.seedBase(), t = Date.now() - hace;
+  // Con «Separar los pedidos de otros días» encendido, los de ayer ya no salen en la Cafetera (ver otrosDias.test.js);
+  // aquí se mira cómo se lee la hora cuando sí salen, con el interruptor apagado
+  rows.forEach(r => { if (r.col === "config") r.data = {...r.data, otrosDias:false}; });
   rows.push({col:"orders", id:"viejo", data:{num:12, customer:"Maximiliano", items:[{id:"iced-latte", name:"Iced latte", qty:1, price:2.5, station:"barra"}],
     total:2.5, status:"nuevo", pay:"efectivo", createdAt:t, day:lib.dayKey(t)}});
   return rows;
