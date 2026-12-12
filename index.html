@@ -956,12 +956,13 @@ table.t tr:last-child td{border-bottom:0}
         <div class="toggles"><button type="button" class="sw" id="miseToggle" aria-pressed="false">«Para tener listo hoy» en la Cafetera</button></div>
         <div class="toggles"><button type="button" class="sw" id="notasToggle" aria-pressed="true">Notas destacadas en la Cafetera</button></div>
         <div class="toggles"><button type="button" class="sw" id="otrosToggle" aria-pressed="true">Separar los pedidos de otros días</button></div>
+        <div class="toggles"><button type="button" class="sw" id="recuperarToggle" aria-pressed="true">Al recuperar un pedido anulado, devolverlo a donde estaba</button></div>
         <div class="qgrid">
           <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 85</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 86</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -2028,6 +2029,7 @@ function renderCustList(){
 const miseOn = () => !!(config && config.miseHoy === true); // «Para tener listo hoy» en la Cafetera
 const siempreOn = () => !!(config && config.loDeSiempre === true);
 const notasOn = () => !config || config.notasDestacadas !== false; // notas destacadas en la Cafetera (encendido por defecto)
+const recuperarDonde = () => !(config && config.recuperarDonde === false); // al recuperar un anulado, vuelve a donde estaba
 function renderRegular(){
   const box = $("#regularBox"), c = siempreOn() ? findRegular($("#cust").value.trim()) : null;
   if (!c || !Array.isArray(c.ultimo) || !c.ultimo.length){ box.innerHTML = ""; return; }
@@ -2182,7 +2184,10 @@ $("#v-pedidos").addEventListener("click", e => {
   if (chg){ const o = orders.find(x => x.id === chg.dataset.charge); if (o) chargeOrder(o, chg.dataset.m, chg); return; }
   if (sp){ const o = orders.find(x => x.id === sp.dataset.setpay), m = sp.dataset.m; if (!o) return;
     confirmTap(sp, "sp" + o.id + m, "¿Seguro? Toca otra vez", () => upd(o.id, {pay:m, metodo:m, received:m === "pendiente" ? 0 : o.total, change:0, propina:m === "efectivo" ? (o.propina||0) : 0}, m === "pendiente" ? "Pasa a Sin cobrar" : `Corregido: ${m === "bizum" ? "Bizum" : "efectivo"}`)); return; }
-  if (rs){ upd(rs.dataset.restore, {status:"entregado", cancelledAt:null}, "Pedido recuperado"); return; }
+  if (rs){ const o = orders.find(x => x.id === rs.dataset.restore);
+    // Si se anuló en la cafetera o en Para entregar, vuelve allí (los antiguos, sin estado anterior, como entregados)
+    const st = recuperarDonde() && o && (o.prevStatus === "nuevo" || o.prevStatus === "listo") ? o.prevStatus : "entregado";
+    upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
   if (gv){ gv.disabled = true; giveItem(gv.dataset.give, Number(gv.dataset.i), true); return; }
   if (ug){ giveItem(ug.dataset.ungive, Number(ug.dataset.i), false); return; }
   if (d){ d.disabled = true; const o = orders.find(x => x.id === d.dataset.deliver);
@@ -2195,7 +2200,10 @@ $("#v-pedidos").addEventListener("click", e => {
   else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button")){ const id = e.target.closest("[data-fin]").dataset.fin; finOpen = finOpen === id ? null : id; renderFinished(); }
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
-    try { await db.collection("orders").doc(cn.dataset.cancel).update({status:"anulado", cancelledAt:Date.now()}); toast(`Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + eur(o.total) : ""}`); } catch(e){ toast("No se pudo anular."); } }); }
+    const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + eur(o.total) : ""}`;
+    // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
+    try { const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null}}); toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
+    catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
 // Notas rápidas para las bebidas
 const NOTE_CHIPS = ["Sin hielo", "Poco hielo", "Extra matcha", "Sin azúcar"];
@@ -3811,6 +3819,7 @@ function updateBanner(){
   $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
   $("#notasToggle").setAttribute("aria-pressed", String(notasOn()));
   $("#otrosToggle").setAttribute("aria-pressed", String(otrosDiasOn()));
+  $("#recuperarToggle").setAttribute("aria-pressed", String(recuperarDonde()));
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -4072,6 +4081,7 @@ $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !f
 $("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
 $("#notasToggle").addEventListener("click", async e => { const on = !notasOn(); await setCfg({notasDestacadas:on}, on ? "Notas destacadas en la Cafetera" : "Notas de la Cafetera como antes"); e.target.setAttribute("aria-pressed", String(notasOn())); });
 $("#otrosToggle").addEventListener("click", async e => { const on = !otrosDiasOn(); await setCfg({otrosDias:on}, on ? "Los pedidos de otros días van aparte" : "Los pedidos de otros días vuelven a salir con los de hoy"); e.target.setAttribute("aria-pressed", String(otrosDiasOn())); });
+$("#recuperarToggle").addEventListener("click", async e => { const on = !recuperarDonde(); await setCfg({recuperarDonde:on}, on ? "Al recuperar un anulado, vuelve a donde estaba" : "Al recuperar un anulado, queda como entregado"); e.target.setAttribute("aria-pressed", String(recuperarDonde())); });
 $("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
