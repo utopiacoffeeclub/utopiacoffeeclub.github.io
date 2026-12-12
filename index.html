@@ -2160,7 +2160,10 @@ $("#v-pedidos").addEventListener("click", e => {
   else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button")){ const id = e.target.closest("[data-fin]").dataset.fin; finOpen = finOpen === id ? null : id; renderFinished(); }
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
-    try { await db.collection("orders").doc(cn.dataset.cancel).update({status:"anulado", cancelledAt:Date.now()}); toast(`Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + eur(o.total) : ""}`); } catch(e){ toast("No se pudo anular."); } }); }
+    const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + eur(o.total) : ""}`;
+    // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
+    try { const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now()}}); toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
+    catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
 // Notas rápidas para las bebidas
 const NOTE_CHIPS = ["Sin hielo", "Poco hielo", "Extra matcha", "Sin azúcar"];
