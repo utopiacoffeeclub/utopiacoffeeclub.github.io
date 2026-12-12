@@ -238,6 +238,8 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 .bitem.done{opacity:.45}
 .bitem.done .t>span:first-child{text-decoration:line-through}
 .btk .foodnote{font-size:.85rem;color:var(--muted)}
+.bnote{justify-self:start;background:var(--accent-soft);color:var(--ink);border:1.5px solid var(--accent);border-radius:8px;padding:3px 10px;margin-top:3px;font-size:1rem;font-weight:600;font-style:normal;line-height:1.35}
+.bnote b{background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 5px;font-weight:800}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:1.15rem;padding:14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.92rem}
@@ -948,6 +950,7 @@ table.t tr:last-child td{border-bottom:0}
         <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
         <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
         <div class="toggles"><button type="button" class="sw" id="miseToggle" aria-pressed="false">«Para tener listo hoy» en la Cafetera</button></div>
+        <div class="toggles"><button type="button" class="sw" id="notasToggle" aria-pressed="true">Notas destacadas en la Cafetera</button></div>
         <div class="qgrid">
           <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
@@ -1993,6 +1996,7 @@ function renderCustList(){
 }
 const miseOn = () => !!(config && config.miseHoy === true); // «Para tener listo hoy» en la Cafetera
 const siempreOn = () => !!(config && config.loDeSiempre === true);
+const notasOn = () => !config || config.notasDestacadas !== false; // notas destacadas en la Cafetera (encendido por defecto)
 function renderRegular(){
   const box = $("#regularBox"), c = siempreOn() ? findRegular($("#cust").value.trim()) : null;
   if (!c || !Array.isArray(c.ultimo) || !c.ultimo.length){ box.innerHTML = ""; return; }
@@ -2164,6 +2168,24 @@ $("#v-pedidos").addEventListener("click", e => {
 });
 // Notas rápidas para las bebidas
 const NOTE_CHIPS = ["Sin hielo", "Poco hielo", "Extra matcha", "Sin azúcar"];
+// Palabras de las notas que cambian la receta: en la Cafetera salen más marcadas. En minúsculas y sin tildes.
+const NOTAS_CLAVE = [
+  "avena", "soja", "almendra", "almendras", "coco", "arroz", "avellana", "vegetal", "sin lactosa", "deslactosada",
+  "descafeinado", "descafeinada", "descafe", "sin azucar", "extra shot", "doble shot", "extra matcha", "sin hielo", "poco hielo",
+];
+const sinTilde = c => { const n = c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return n.length === 1 ? n : c; };
+function notaHtml(note){   // la nota escapada, con las palabras clave en <b>
+  const t = String(note), low = [...t].map(sinTilde).join(""), marca = new Array(t.length).fill(false);
+  if (low.length === t.length) NOTAS_CLAVE.forEach(k => {
+    for (let i = low.indexOf(k); i >= 0; i = low.indexOf(k, i + 1)){
+      const antes = low[i-1] || " ", despues = low[i+k.length] || " ";
+      if (!/[a-z0-9]/.test(antes) && !/[a-z0-9]/.test(despues)) for (let j = i; j < i + k.length; j++) marca[j] = true;
+    }
+  });
+  let out = "", i = 0;
+  while (i < t.length){ let j = i; while (j < t.length && marca[j] === marca[i]) j++; out += marca[i] ? `<b>${esc(t.slice(i, j))}</b>` : esc(t.slice(i, j)); i = j; }
+  return out;
+}
 
 /* ---------- barra ---------- */
 /* ---------- preparación ---------- */
@@ -2298,7 +2320,7 @@ function renderBarra(){
       <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span></div>
       ${o.vasos ? `<span class="tag rd">Vasos preparados por caja</span>` : ""}
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
-        <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
+        <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
       ${food.length ? `<div class="foodnote">Lo sirve el mostrador: ${food.map(f => f.qty + "× " + esc(f.name) + (deliveredSet(o).has(f.i) ? " ✓" : "")).join(", ")}</div>` : ""}
       <button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>
     </article>`;
@@ -3756,6 +3778,7 @@ function updateBanner(){
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
   $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
   $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
+  $("#notasToggle").setAttribute("aria-pressed", String(notasOn()));
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -4015,6 +4038,7 @@ $("#bizumIn").addEventListener("change", e => {
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
 $("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
+$("#notasToggle").addEventListener("click", async e => { const on = !notasOn(); await setCfg({notasDestacadas:on}, on ? "Notas destacadas en la Cafetera" : "Notas de la Cafetera como antes"); e.target.setAttribute("aria-pressed", String(notasOn())); });
 $("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
