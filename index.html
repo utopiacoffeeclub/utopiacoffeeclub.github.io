@@ -957,6 +957,7 @@ table.t tr:last-child td{border-bottom:0}
         <div class="toggles"><button type="button" class="sw" id="notasToggle" aria-pressed="true">Notas destacadas en la Cafetera</button></div>
         <div class="toggles"><button type="button" class="sw" id="otrosToggle" aria-pressed="true">Separar los pedidos de otros días</button></div>
         <div class="toggles"><button type="button" class="sw" id="recuperarToggle" aria-pressed="true">Al recuperar un pedido anulado, devolverlo a donde estaba</button></div>
+        <div class="toggles"><button type="button" class="sw" id="dineroToggle" aria-pressed="true">Nuevo cierre y gestión del dinero</button></div>
         <div class="qgrid">
           <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
@@ -1934,11 +1935,22 @@ async function addDebt(d){ if (!db) throw new Error("sin db"); await db.collecti
 let fuerte = [];
 function safeMovs(){
   const cf = config && config.cajaFuerte; if (!cf || isNaN(Number(cf.saldo))) return null;
-  const desde = Number(cf.desde) || 0, hab = cfg("fondoHabitual", 150), list = [{t:desde, c:cents(cf.saldo), txt:"Saldo contado", k:"saldo"}];
-  closes.filter(c => (c.closedAt||0) > desde && c.contado !== undefined && c.contado !== null && !isNaN(Number(c.contado)) && cents(c.contado) !== cents(hab)).forEach(c => { const d = cents(c.contado) - cents(hab);
+  let desde = Number(cf.desde) || 0, saldo = cents(cf.saldo); const hab = cfg("fondoHabitual", 150);
+  const cq = cuadreDe("casa", desde); if (cq){ desde = cq.t; saldo = cents(cq.importe); }
+  const list = [{t:desde, c:saldo, txt:"Saldo contado", k:"saldo"}];
+  closes.filter(c => (c.closedAt||0) > desde).forEach(c => {
+    if (numOk(c.aCasa)){ const d = cents(c.aCasa); if (d) list.push({t:c.closedAt, c:d, txt:`Va a casa del cierre del ${dmy(c.closedAt)}`, k:"cierre"}); return; }  // cierres del sistema nuevo
+    if (c.contado === undefined || c.contado === null || isNaN(Number(c.contado)) || cents(c.contado) === cents(hab)) return;
+    const d = cents(c.contado) - cents(hab);
     list.push({t:c.closedAt, c:d, txt: d > 0 ? `Sobrante del cierre del ${dmy(c.closedAt)}` : `Para dejar el cajón en ${eurC(cents(hab))} tras el cierre del ${dmy(c.closedAt)}`, k:"cierre"}); });
-  gastos.filter(g => (g.t||0) > desde && g.origen !== "caja").forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto"}));
-  fuerte.filter(m => (m.t||0) > desde).forEach(m => list.push({t:m.t, c:(m.tipo === "salida" ? -1 : 1) * cents(m.importe), txt:m.concepto || (m.tipo === "salida" ? "Sale de la caja fuerte" : "Entra en la caja fuerte"), k:"manual", id:m.id}));
+  gastos.filter(g => (g.t||0) > desde && (g.desde ? g.desde === "casa" : g.origen !== "caja")).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto"}));
+  fuerte.filter(m => (m.t||0) > desde && m.tipo !== "cuadre").forEach(m => {
+    const sg = (m.de || m.a) ? movLugar(m, "casa") : (m.tipo === "salida" ? -1 : 1); if (!sg) return;
+    list.push({t:m.t, c:sg * cents(m.importe), txt:m.concepto || (sg < 0 ? "Sale de la caja fuerte" : "Entra en la caja fuerte"), k:"manual", id:m.id}); });
+  dineroCol.filter(m => (m.t||0) > desde && movLugar(m, "casa")).forEach(m => list.push({t:m.t, c:movLugar(m, "casa") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
+  // Desde que se usa el nuevo dinero: lo que sale del cajón a mitad de turno sin ser gasto va a casa, y lo que entra (sin ser cobro de clientes) sale de casa
+  const ini = dineroIni();
+  if (ini !== null) turnosMovs().filter(m => (m.t||0) > desde && (m.t||0) >= ini && turnoCasa(m)).forEach(m => list.push({t:m.t, c:turnoCasa(m) * cents(m.importe), txt:m.concepto || (turnoCasa(m) > 0 ? "Del cajón a casa" : "De casa al cajón"), k:"turno"}));
   return list.sort((a,b) => b.t - a.t);
 }
 function renderSafe(){
@@ -2572,6 +2584,75 @@ function cambioFondo(queda){
   return {traer:traerDe(falta.map(() => 0)), llevar:{}, okC:false};
 }
 window.__fondo = {FONDO_A, fondoPiezas, piezasValor, repartoCierre, cambioFondo};   // la app va dentro de una función: así las pruebas llegan a estas funciones puras
+/* ---------- DINERO: saldos de Cajón, Casa (la caja fuerte) y Banco ----------
+   Todo se calcula con lo guardado, en céntimos. Los movimientos entre sitios llevan {t, de, a, importe, tipo, concepto}
+   (sitios: "cajon", "casa", "banco"); los que tocan casa van en «fuerte» y el resto en «dinero». Cada movimiento vive en una sola colección.
+   tipo "cambio": cambio de piezas casa↔cajón, importe neto 0. tipo "cuadre" con a: sitio: fija el saldo de ese sitio en importe desde t.
+   Un movimiento del turno con fuerteId ya está apuntado en «fuerte» y no se cuenta dos veces. */
+let dineroCol = [];
+const dineroOn = () => !(config && config.nuevoDinero === false);
+const dineroIni = () => { const d = config && config.dinero; return d && Number(d.inicio) > 0 ? Number(d.inicio) : null; };
+const numOk = v => v !== undefined && v !== null && v !== "" && !isNaN(Number(v));
+const movLugar = (m, l) => (m.tipo === "cambio" || m.tipo === "cuadre") ? 0 : (m.a === l ? 1 : 0) - (m.de === l ? 1 : 0);
+const cuadreDe = (l, desde) => fuerte.concat(dineroCol).filter(m => m.tipo === "cuadre" && m.a === l && (m.t||0) > desde && numOk(m.importe)).sort((a,b) => b.t - a.t)[0] || null;
+// +1: del cajón a casa (salida sin gasto ni deuda) · −1: de casa al cajón (entrada que no es cobro de deuda, tienda ni pedido)
+const turnoCasa = m => m.fuerteId ? 0 : m.tipo === "salida" ? (m.gastoId || m.deuda ? 0 : 1) : m.tipo === "entrada" ? (m.deuda || m.tienda || m.cobro ? 0 : -1) : 0;
+function turnosMovs(){
+  const out = []; closes.forEach(c => (Array.isArray(c.movs) ? c.movs : []).forEach(m => out.push(m)));
+  if (shift && shift.open && !closes.some(c => c.openedAt === shift.openedAt)) (Array.isArray(shift.movs) ? shift.movs : []).forEach(m => out.push(m));
+  return out;
+}
+// Cada Bizum una vez, por fecha de cobro: el de los pedidos del turno va en ventasBizum del cierre; los cobrados después, aparte
+function bizumMovs(){
+  const ini = dineroIni(); if (ini === null) return [];
+  const out = [], abierto = shift && shift.open ? shift : null;
+  closes.forEach(c => { const v = cents(c.ventasBizum); if (v && (c.closedAt||0) >= ini) out.push({t:c.closedAt, c:v, txt:`Bizum del turno del ${dmy(c.closedAt)}`, k:"cierre"}); });
+  if (abierto){ const s = shiftSummary(); if (s && s.bizum) out.push({t:Date.now(), c:s.bizum, txt:"Bizum de la caja abierta", k:"turno"}); }
+  deudas.filter(d => d.pagado && d.metodoPago === "bizum" && (d.pagadoT||0) >= ini).forEach(d => out.push({t:d.pagadoT, c:cents(d.importe), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
+  tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado" && (o.paidAt||0) >= ini).forEach(o => out.push({t:o.paidAt, c:cents(o.total), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
+  orders.filter(o => ACTIVE(o) && o.pay === "bizum").forEach(o => {
+    const ct = o.createdAt || 0, pt = o.paidAt || ct;
+    if (abierto && ct >= abierto.openedAt) return;                       // va en la caja abierta
+    const c = closes.find(x => ct >= (x.openedAt||0) && ct <= (x.closedAt||0));
+    if (c && !(pt > c.closedAt)) return;                                   // ya está en ventasBizum de su cierre
+    if (pt >= ini) out.push({t:pt, c:cents(o.total), txt:`Pedido cobrado por Bizum: ${o.customer || ""}`, k:"pedido"});
+  });
+  return out.sort((a,b) => b.t - a.t);
+}
+function bancoMovs(){
+  const d = config && config.dinero; if (!d || !numOk(d.banco)) return null;   // sin saldo de partida: banco sin empezar
+  let desde = Number(d.inicio) || 0, list = [{t:desde, c:cents(d.banco), txt:"Saldo de partida", k:"saldo"}];
+  const cq = cuadreDe("banco", desde); if (cq){ desde = cq.t; list = [{t:desde, c:cents(cq.importe), txt:cq.concepto || "Saldo real del banco", k:"saldo"}]; }
+  bizumMovs().filter(m => !cq || m.t > desde).forEach(m => list.push(m));
+  gastos.filter(g => g.desde === "banco" && (g.t||0) > desde).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto"}));
+  fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && movLugar(m, "banco")).forEach(m => list.push({t:m.t, c:movLugar(m, "banco") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
+  return list.sort((a,b) => b.t - a.t);
+}
+function cajonMovs(){
+  const s = shiftSummary(), list = []; let desde, usados = new Set();
+  if (s){ desde = shift.openedAt || 0; usados = new Set(s.movs.map(m => m.fuerteId).filter(Boolean)); list.push({t:desde, c:s.esperado, txt:"Debe haber con la caja abierta", k:"turno"}); }
+  else {
+    const c = lastClose(), hab = cents(cfg("fondoHabitual", 150)); desde = c ? (c.closedAt || 0) : 0;
+    const q = c && c.queda && typeof c.queda === "object" ? piezasValor(haveFrom(c.queda)) : 0;
+    const base = q ? q : (c && numOk(c.aCasa) && numOk(c.contado) ? cents(c.contado) - cents(c.aCasa) : hab);
+    list.push({t:desde, c:base, txt: c ? `Se quedó en el cajón al cerrar el ${dmy(c.closedAt)}` : "Fondo del cajón", k:"cierre"});
+  }
+  const cq = cuadreDe("cajon", desde); if (cq){ desde = cq.t; list.length = 0; list.push({t:desde, c:cents(cq.importe), txt:cq.concepto || "Cajón contado", k:"saldo"}); }
+  fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && !usados.has(m.id) && movLugar(m, "cajon")).forEach(m => list.push({t:m.t, c:movLugar(m, "cajon") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
+  return list.sort((a,b) => b.t - a.t);
+}
+function saldos(){
+  const sum = l => l.reduce((a,m) => a + m.c, 0), sm = safeMovs(), bm = bancoMovs(), cm = cajonMovs();
+  const casa = sm ? sum(sm) : null, banco = bm ? sum(bm) : null, cajon = sum(cm);   // null: ese sitio aún no se ha empezado a llevar
+  return {cajon, casa, banco, total: cajon + (casa||0) + (banco||0), movs:{cajon:cm, casa:sm||[], banco:bm||[]}};
+}
+// Al encender el nuevo dinero con la caja fuerte ya en marcha: se empieza a contar desde ahora (el Banco espera a que Mario ponga su saldo)
+let dineroMigrado = false;
+function migraDinero(){
+  if (dineroMigrado || !db || !dineroOn() || !config || !config.cajaFuerte || config.dinero) return;
+  dineroMigrado = true; setCfg({dinero:{inicio:Date.now()}});
+}
+window.__dinero = {dineroOn, saldos, bizumMovs, safeMovs};
 let fondoPrefill = null;
 /* Resumen del día arriba de Caja: lo vendido hoy, lo que queda sin cobrar y la caja fuerte */
 function renderHoy(){
@@ -3874,6 +3955,7 @@ function updateBanner(){
   $("#notasToggle").setAttribute("aria-pressed", String(notasOn()));
   $("#otrosToggle").setAttribute("aria-pressed", String(otrosDiasOn()));
   $("#recuperarToggle").setAttribute("aria-pressed", String(recuperarDonde()));
+  $("#dineroToggle").setAttribute("aria-pressed", String(dineroOn()));
   $("#webToggle").setAttribute("aria-pressed", String(webOn()));
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
@@ -4136,6 +4218,7 @@ $("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); aw
 $("#notasToggle").addEventListener("click", async e => { const on = !notasOn(); await setCfg({notasDestacadas:on}, on ? "Notas destacadas en la Cafetera" : "Notas de la Cafetera como antes"); e.target.setAttribute("aria-pressed", String(notasOn())); });
 $("#otrosToggle").addEventListener("click", async e => { const on = !otrosDiasOn(); await setCfg({otrosDias:on}, on ? "Los pedidos de otros días van aparte" : "Los pedidos de otros días vuelven a salir con los de hoy"); e.target.setAttribute("aria-pressed", String(otrosDiasOn())); });
 $("#recuperarToggle").addEventListener("click", async e => { const on = !recuperarDonde(); await setCfg({recuperarDonde:on}, on ? "Al recuperar un anulado, vuelve a donde estaba" : "Al recuperar un anulado, queda como entregado"); e.target.setAttribute("aria-pressed", String(recuperarDonde())); });
+$("#dineroToggle").addEventListener("click", async e => { const on = !dineroOn(); await setCfg({nuevoDinero:on}, on ? "Nuevo cierre y gestión del dinero activado" : "Cierre y caja fuerte como antes"); e.target.setAttribute("aria-pressed", String(dineroOn())); migraDinero(); });
 $("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
 $("#autoToggle").addEventListener("click", async () => {
@@ -4248,7 +4331,7 @@ async function boot(){
   }, err => { clearTimeout(slow); setNotice("No se pudo cargar la carta.", true); });
   db.doc("config/app").onSnapshot(snap => {
     config = snap.exists ? snap.data() : null;
-    if (!snap.metadata.fromCache) gotConfig = true;
+    if (!snap.metadata.fromCache){ gotConfig = true; migraDinero(); }
     softRender(); maybeSetup();
   }, err => { gotConfig = true; });
 
@@ -4286,6 +4369,7 @@ async function boot(){
   setTimeout(flushOutbox, 3000);
   db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "datos") renderBox(); }, err => {});
   db.collection("claude").onSnapshot(snap => { const d = snap.docs.find(x => x.id === "semana"); claudeDoc = d ? d.data() : null; renderClaude(); }, err => {});
+  db.collection("dinero").onSnapshot(snap => { dineroCol = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); }, err => {});
   db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); }, err => {});
   db.collection("tienda_pedidos").onSnapshot(snap => {
     tPedidos = snap.docs.map(d => ({id:d.id, ...d.data()}));
