@@ -24,6 +24,7 @@ module.exports = {
   },
   "al cerrar, mientras se cuenta, dice qué sacar para dejar 150 €": async (lib, assert) => {
     const rows = lib.seedBase();
+    rows.find(r => r.col === "config").data.nuevoDinero = false;   // con el nuevo dinero, esto lo dice el paso 3 de Cierre
     rows.push({col:"turno", id:"actual", data:{open:true, openedAt:Date.now() - 3600e3, fondo:150, movs:[]}});
     const {page, errors, close} = await lib.open({rows, hash:"caja"});
     await page.click("#f-close summary");

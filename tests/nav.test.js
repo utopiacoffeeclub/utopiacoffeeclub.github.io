@@ -7,8 +7,16 @@ module.exports = {
     assert.deepEqual(g, ["mostrador","cafetera","dinero","almacen","ajustes"]);
     sinErrores(assert, errors); await close();
   },
-  "Dinero enseña Caja, Caja fuerte, Gastos y Datos": async (lib, assert) => {
+  "Dinero enseña Caja, Cierre, Caja fuerte, Gastos y Datos": async (lib, assert) => {
     const {page, errors, close} = await lib.open();
+    await page.click('.tabs [data-group="dinero"]'); await page.waitForTimeout(150);
+    const subs = await page.$$eval("#subNav button:not([hidden])", b => b.map(x => x.textContent.trim()));
+    assert.deepEqual(subs, ["Caja","Cierre","Caja fuerte","Gastos","Datos"]);
+    sinErrores(assert, errors); await close();
+  },
+  "con el nuevo dinero apagado, Dinero enseña Caja, Caja fuerte, Gastos y Datos": async (lib, assert) => {
+    const rows = lib.seedBase(); rows.find(r => r.col === "config").data.nuevoDinero = false;
+    const {page, errors, close} = await lib.open({rows});
     await page.click('.tabs [data-group="dinero"]'); await page.waitForTimeout(150);
     const subs = await page.$$eval("#subNav button:not([hidden])", b => b.map(x => x.textContent.trim()));
     assert.deepEqual(subs, ["Caja","Caja fuerte","Gastos","Datos"]);

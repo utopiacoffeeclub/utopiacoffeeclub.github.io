@@ -472,6 +472,13 @@ table.t tr:last-child td{border-bottom:0}
 .sacar > div b{font-variant-numeric:tabular-nums}
 .sacar .tot{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;font-weight:700;color:var(--ink)}
 .sacar .warn{margin:4px 0 0;color:var(--danger);font-size:.9rem}
+/* Cierre: dos columnas «se queda en el cajón» / «va a casa»; cada fila es una pieza que se toca para pasarla de lado */
+.reparto{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reparto .sacar{margin-top:0;align-content:start;padding:10px;min-width:0}
+.reparto .sacar .h{font-size:1.05rem}
+.reparto .pz{display:flex;justify-content:space-between;gap:6px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 8px;font:inherit;font-size:.95rem;color:var(--ink);text-align:left}
+.reparto .pz b{font-variant-numeric:tabular-nums}
+.reparto .empty{font-size:.9rem;padding:6px 0}
 .unpaidbox #unpaidTot{color:var(--danger);font-weight:700}
 .pend.who{cursor:pointer}
 .pend.who .n{color:var(--muted);font-size:.85rem;font-weight:600}
@@ -518,6 +525,7 @@ table.t tr:last-child td{border-bottom:0}
   </nav>
   <nav class="subnav" id="subNav" aria-label="Apartados" hidden>
     <button type="button" data-page="caja" data-g="dinero">Caja</button>
+    <button type="button" data-page="cierre" data-g="dinero" data-dinero="1">Cierre</button>
     <button type="button" data-page="fuerte" data-g="dinero">Caja fuerte</button>
     <button type="button" data-page="gastos" data-g="dinero">Gastos</button>
     <button type="button" data-page="datos" data-g="dinero">Datos</button>
@@ -741,6 +749,20 @@ table.t tr:last-child td{border-bottom:0}
 
     <section><details class="fold" id="f-cajasugs"><summary class="sec-h"><h2>Sugerencias de caja</h2><span class="count" id="cajaSugCount"></span></summary><div class="foldbody"><div class="sugs" id="cajaSugs"></div></div></details></section>
     <section><details class="fold" id="f-closes"><summary class="sec-h"><h2>Cierres anteriores</h2></summary><div class="foldbody"><div id="closesList"></div></div></details></section>
+  </div>
+
+  <!-- DINERO · CIERRE (con el nuevo dinero encendido: el contador de «Cerrar caja» se mueve aquí) -->
+  <div id="v-cierre" hidden>
+    <div id="cierreCerrada" hidden></div>
+    <div id="cierreSec" hidden>
+      <section><div class="sec-h"><h2>1 · Cuenta el cajón</h2><span class="count" id="cierreDesde"></span></div><div class="ticket" id="cierreP1"></div></section>
+      <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div></div></section>
+      <section><div class="sec-h"><h2>3 · Fondo para el próximo día</h2></div><div class="ticket" id="cierreP3"><div id="cierreReparto"></div></div></section>
+      <section><div class="sec-h"><h2>4 · Bizum y cerrar</h2></div><div class="ticket" id="cierreP4">
+        <div id="cierreBizum"></div>
+        <div class="field"><label for="cierreNota">Nota del cierre (opcional)</label><input type="text" id="cierreNota" maxlength="120" autocomplete="off" placeholder="Ej. Faltan 2 € de una vuelta mal dada"></div>
+      </div></section>
+    </div>
   </div>
 
   <!-- OFICINA · GASTOS -->
@@ -1031,12 +1053,12 @@ function parseMoney(v){
 }
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
-const VIEWS = ["pedidos","barra","tienda","caja","carta","gastos","datos","ajustes"];
-const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", qr:"Ajustes · QR y pagos", equipo:"Ajustes · equipo y este aparato"};
+const VIEWS = ["pedidos","barra","tienda","caja","cierre","carta","gastos","datos","ajustes"];
+const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", qr:"Ajustes · QR y pagos", equipo:"Ajustes · equipo y este aparato"};
 // Cada apartado: qué pantalla enseña (v) y en qué botón de arriba vive (g)
 const PAGES = {
   pedidos:{v:"pedidos", g:"mostrador"}, tienda:{v:"tienda", g:"mostrador"}, barra:{v:"barra", g:"cafetera"},
-  caja:{v:"caja", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"},
+  caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"},
   carta:{v:"carta", g:"almacen"}, escandallos:{v:"ajustes", g:"almacen", aj:"suministros", sup:"esc"}, inventario:{v:"ajustes", g:"almacen", aj:"suministros", sup:"inv"}, compra:{v:"ajustes", g:"almacen", aj:"compra"},
   qr:{v:"ajustes", g:"ajustes", aj:"qr"}, equipo:{v:"ajustes", g:"ajustes", aj:"equipo"}
 };
@@ -1108,6 +1130,7 @@ function setView(p){
   // En el iPad de la cafetera, Mostrador, Dinero y Almacén no salen: se va a la Cafetera
   // (la carta sí: se abre desde «Editar carta y precios» de la Cafetera)
   if (ipadBarra() && p !== "carta" && ["mostrador","dinero","almacen"].includes(groupOf(p))) p = "barra";
+  if (p === "cierre" && !dineroOn()) p = "caja";   // con el cierre de siempre, se cierra en Caja
   const P = PAGES[p], g = groupOf(p);
   page = p; view = P.v;
   lsSet("vista2", p); lsSet("g-"+g, p);
@@ -1118,19 +1141,23 @@ function setView(p){
   $("#v-caja").dataset.part = p === "fuerte" ? "fuerte" : "turno";
   if (p === "fuerte") $("#f-safe").open = true;
   document.querySelectorAll(".tabs [data-group]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.group === g)));
-  let n = 0;
-  document.querySelectorAll("#subNav [data-page]").forEach(b => {
-    const on = b.dataset.g === g && (!b.dataset.pc || pcOffice()) && !(ipadBarra() && g === "almacen");
-    b.hidden = !on; if (on) n++;
-    b.setAttribute("aria-pressed", String(b.dataset.page === p));
-    if (on && b.dataset.page === p) b.scrollIntoView({block:"nearest", inline:"nearest"});
-  });
-  $("#subNav").hidden = n < 2;
+  syncSubNav();
   $("#modeBar").hidden = g !== "mostrador";
   syncModeBar();
   $("#sub").textContent = SUBS[p];
   renderAll();
   keepAwake();
+}
+function syncSubNav(){
+  const p = page, g = groupOf(p);
+  let n = 0;
+  document.querySelectorAll("#subNav [data-page]").forEach(b => {
+    const on = b.dataset.g === g && (!b.dataset.pc || pcOffice()) && (!b.dataset.dinero || dineroOn()) && !(ipadBarra() && g === "almacen");
+    b.hidden = !on; if (on) n++;
+    b.setAttribute("aria-pressed", String(b.dataset.page === p));
+    if (on && b.dataset.page === p) b.scrollIntoView({block:"nearest", inline:"nearest"});
+  });
+  $("#subNav").hidden = n < 2;
 }
 const goView = v => { v = normPage(v) || "pedidos"; if (location.hash !== "#"+v) location.hash = v; else setView(v); };
 document.querySelectorAll("#subNav [data-page]").forEach(b => b.addEventListener("click", () => goView(b.dataset.page)));
@@ -2480,7 +2507,118 @@ function renderArqueo(){
     <div><span>Diferencia</span><span class="diff ${diff === 0 ? "ok" : "bad"}">${txt}</span></div>`;
   const fh = Math.round(cfg("fondoHabitual", 150)*100), out = c - fh;
   $("#sacarLive").innerHTML = !closeExpress && out > 0 ? retiradaHTML(Object.fromEntries(DENOMS_C.map((d,i) => [d, counts[i]||0])), out).replace("Saca del cajón", `Para dejar ${eurC(fh)} de fondo, saca`) : "";
+  if (dineroOn() && view === "cierre") renderCierrePasos(s, c);
 }
+/* ---------- CIERRE en pasos (con el nuevo dinero) ----------
+   El contador de «Cerrar caja» (los mismos nodos, sin copiarlos) se mueve a la pestaña Cierre: 1 cuenta · 2 cuadre · 3 fondo · 4 Bizum y cerrar.
+   Lo que se trae de casa o el cambio de monedas se apuntan en «fuerte» al cerrar (con t después del cierre, para que el cajón los sume). */
+let cierreOn = null, repManual = null, pendFalta = false, pendCambio = false;
+function syncCierre(){
+  const on = dineroOn(); if (on === cierreOn) return; cierreOn = on;
+  const n = id => document.getElementById(id);
+  if (on){ ["closeMode","expressBox","denomHint","denoms","sacarLive"].forEach(id => $("#cierreP1").appendChild(n(id))); $("#cierreP2").prepend(n("arqueo")); $("#cierreP4").appendChild(n("closeBtn")); }
+  else { const t = $("#f-close .ticket"); ["closeMode","expressBox","denomHint","denoms","sacarLive","arqueo","closeBtn"].forEach(id => t.appendChild(n(id))); }
+  $("#sacarLive").hidden = on;
+  $("#f-close").closest("section").hidden = on;
+  syncSubNav();
+  if (!on && page === "cierre") goView("caja");
+}
+const fondoCierre = () => cents(cfg("fondoHabitual", 150));
+const piezasEur = p => { const r = {}; Object.keys(p||{}).map(Number).sort((a,b) => b-a).forEach(d => { if (p[d] > 0) r[String(d/100)] = p[d]; }); return r; };
+const nombrePieza = d => d >= 100 ? d/100 + " €" : d + " c";
+// Reparto de lo contado: el de repartoCierre() o el que se ha cambiado tocando piezas (mientras no cambie lo contado)
+function repartoActual(){
+  const fc = fondoCierre();
+  if (closeExpress){ const c = countedCents(); return {queda:{}, aCasa:{}, aCasaC:Math.max(0, c - fc), falta:Math.max(0, fc - c), piezas:false}; }
+  const have = {}; DENOMS_C.forEach((d,i) => { if (counts[i] > 0) have[d] = counts[i]; });
+  const key = JSON.stringify(have);
+  if (repManual && repManual.key === key) return repManual;
+  repManual = null;
+  return {...repartoCierre(have, fc), piezas:true, key};
+}
+function colHTML(col, titulo, p, fijo){
+  const tot = piezasValor(p), ds = Object.keys(p).map(Number).filter(d => p[d] > 0).sort((a,b) => b-a);
+  return `<div class="sacar" data-col="${col}" data-tot="${tot}"><p class="h">${titulo}</p>
+    ${ds.length ? ds.map(d => `<button type="button" class="pz" data-pz="${d}"${fijo ? " disabled" : ""}><span>${p[d]} × ${nombrePieza(d)}</span><b>${eurC(p[d]*d)}</b></button>`).join("") : `<p class="empty">Nada</p>`}
+    <div class="tot"><span>Total</span><b>${eurC(tot)}</b></div></div>`;
+}
+const listaPiezas = (p, paquetes) => { const ds = Object.keys(p||{}).map(Number).filter(d => p[d] > 0).sort((a,b) => b-a);
+  const t = ds.map(d => paquetes && d < 500 && p[d] % 10 === 0 ? `${p[d]/10} ${p[d] === 10 ? "paquete" : "paquetes"} de 10 monedas de ${nombrePieza(d)}`
+    : `${p[d]} ${d >= 500 ? (p[d] > 1 ? "billetes" : "billete") : (p[d] > 1 ? "monedas" : "moneda")} de ${nombrePieza(d)}`);
+  return t.length > 1 ? t.slice(0, -1).join(", ") + " y " + t[t.length-1] : (t[0] || ""); };
+// Avisos para el próximo día: lo que falta para el fondo y el cambio de monedas. cerrado: el cierre ya guardado (los botones apuntan al momento)
+function avisosFondoHTML(faltaC, quedaC, piezas, cerrado){
+  const hecho = tipo => cerrado && fuerte.some(m => m.cierreT === cerrado.closedAt && m.tipo === tipo);
+  const out = [];
+  if (faltaC > 0){
+    if (hecho("salida")) out.push(`<p>Traídos de casa ${eurC(faltaC)} para completar el fondo.</p>`);
+    else out.push(`<p class="warn">Faltan ${eurC(faltaC)} para el fondo: tráelos de casa.</p>
+      <button type="button" class="btn small" data-cfalta="${faltaC}" aria-pressed="${!cerrado && pendFalta}">${!cerrado && pendFalta ? `✓ Se apuntará al cerrar (toca para quitarlo)` : `Traigo ${eurC(faltaC)} de casa`}</button>`);
+  }
+  if (piezas){
+    const cb = cambioFondo(quedaC);
+    if (!piezasValor(cb.traer)) out.push(`<p>Las monedas del fondo están completas.</p>`);
+    else if (hecho("cambio")) out.push(`<p>Cambio de monedas hecho.</p>`);
+    else if (cb.okC) out.push(`<p>Trae de casa ${listaPiezas(cb.traer, true)} y pasa a casa ${listaPiezas(cb.llevar)}.</p>
+      <button type="button" class="btn small" data-ccambio="1" aria-pressed="${!cerrado && pendCambio}">${!cerrado && pendCambio ? `✓ Se apuntará al cerrar (toca para quitarlo)` : "Hecho"}</button>`);
+    else out.push(`<p>Trae de casa ${listaPiezas(cb.traer, true)}. No sobran billetes para cambiarlas justo: deja en casa lo mismo en billetes.</p>`);
+  }
+  return out.length ? `<div class="sacar"><p class="h">Para el próximo día</p>${out.join("")}</div>` : "";
+}
+function renderCierrePasos(s, c){
+  $("#cierreDetalle").innerHTML = `<div><span>Fondo al abrir</span><b>${eurC(s.fondo)}</b></div>
+    <div><span>Efectivo vendido</span><b>${eurC(s.efectivo)}</b></div>
+    <div><span>Propinas</span><b>${eurC(s.propTot)}</b></div>
+    <div><span>Entradas del turno</span><b>+${eurC(s.entradas)}</b></div>
+    <div><span>Salidas del turno</span><b>−${eurC(s.salidas)}</b></div>`;
+  const r = repartoActual(), fc = fondoCierre();
+  $("#cierreReparto").innerHTML = (r.piezas
+    ? `<p class="hint">Toca una pieza para pasarla al otro lado.</p><div class="reparto">${colHTML("cajon", "Se queda en el cajón", r.queda)}${colHTML("casa", "Va a casa", r.aCasa)}</div>`
+    : `<div class="sacar"><div><span>Se queda en el cajón</span><b>${eurC(Math.min(c, fc))}</b></div><div><span>Va a casa</span><b>${eurC(r.aCasaC)}</b></div>
+       <p class="hint">Con «Solo el total» no hay piezas: cuenta billete a billete para saber qué monedas dejar.</p></div>`)
+    + avisosFondoHTML(r.falta, r.queda, r.piezas, null);
+  const fuera = bizumFueraCierre(Date.now());
+  $("#cierreBizum").innerHTML = `<p>Entran en el banco <b>${eurC(s.bizum)}</b> de Bizum de los pedidos del turno.</p>${fuera.c ? `<p class="hint">Y ${eurC(fuera.c)} de Bizum cobrados aparte (deudas, tienda o pedidos de otro día): se apuntan con este cierre.</p>` : ""}`;
+}
+function renderCierre(){
+  const open = !!(shift && shift.open);
+  $("#cierreSec").hidden = !open; $("#cierreCerrada").hidden = open || !gotShift;
+  if (open){ $("#cierreDesde").textContent = "caja abierta desde las " + hhmm(shift.openedAt); renderArqueo(); return; }
+  const c = lastClose(), fc = fondoCierre();
+  let h = `<section><div class="ticket"><p class="hint">La caja está cerrada. Ábrela en Caja para empezar el turno.</p><button type="button" class="btn" data-cgo="caja">Ir a Caja</button></div></section>`;
+  if (c && numOk(c.aCasa)){
+    const q = haveFrom(c.queda), piezas = piezasValor(q) > 0, v = piezas ? piezasValor(q) : cents(c.contado) - cents(c.aCasa);
+    h += `<section><div class="sec-h"><h2>Último cierre</h2><span class="count">${dmy(c.closedAt)} · ${hhmm(c.closedAt)}</span></div><div class="ticket">
+      <p>Se quedaron <b>${eurC(v)}</b> en el cajón y fueron <b>${eurC(cents(c.aCasa))}</b> a casa.</p>
+      ${piezas ? `<div class="reparto">${colHTML("cajon", "En el cajón", q, true)}${colHTML("casa", "A casa", sumaPiezas(haveFrom(c.desglose), q, -1), true)}</div>` : ""}
+      ${avisosFondoHTML(Math.max(0, fc - v), q, piezas, c)}</div></section>`;
+  }
+  $("#cierreCerrada").innerHTML = h;
+}
+const fuerteFalta = (faltaC, closedAt, t) => ({t, tipo:"salida", de:"casa", a:"cajon", importe:faltaC/100, concepto:"De casa al cajón para completar el fondo", cierreT:closedAt});
+const fuerteCambio = (cb, closedAt, t) => ({t, tipo:"cambio", de:"casa", a:"cajon", importe:0, piezas:{traer:piezasEur(cb.traer), llevar:piezasEur(cb.llevar)}, concepto:"Cambio de monedas para el fondo", cierreT:closedAt});
+$("#v-cierre").addEventListener("click", async e => {
+  const pz = e.target.closest("[data-pz]"), fa = e.target.closest("[data-cfalta]"), cm = e.target.closest("[data-ccambio]"), go = e.target.closest("[data-cgo]");
+  if (go){ goView(go.dataset.cgo); return; }
+  const open = !!(shift && shift.open);
+  if (pz && open && !pz.disabled){
+    const r = repartoActual(); if (!r.piezas) return;
+    const d = Number(pz.dataset.pz), q = {...r.queda}, a = {...r.aCasa}, deCajon = pz.closest("[data-col]").dataset.col === "cajon";
+    const from = deCajon ? q : a, to = deCajon ? a : q; if (!(from[d] > 0)) return;
+    from[d]--; if (!from[d]) delete from[d]; to[d] = (to[d]||0) + 1;
+    repManual = {queda:q, aCasa:a, aCasaC:piezasValor(a), falta:Math.max(0, fondoCierre() - piezasValor(q)), piezas:true, key:r.key};
+    renderArqueo(); return;
+  }
+  if (!fa && !cm) return;
+  if (open){ if (fa) pendFalta = !pendFalta; else pendCambio = !pendCambio; renderArqueo(); return; }
+  const c = lastClose(); if (!db || !c) return;
+  const b = fa || cm; b.disabled = true;
+  try {
+    if (fa) await db.collection("fuerte").add(fuerteFalta(Number(fa.dataset.cfalta), c.closedAt, Date.now()));
+    else { const cb = cambioFondo(haveFrom(c.queda)); if (cb.okC) await db.collection("fuerte").add(fuerteCambio(cb, c.closedAt, Date.now())); }
+    toast("Apuntado");
+  } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); b.disabled = false; }
+});
 const catOptions = sel => `${CATS.map(c => `<option${c === sel ? " selected" : ""}>${esc(c)}</option>`).join("")}`;
 $("#movCat").innerHTML = catOptions("Leche y bebidas vegetales");
 $("#gCat").innerHTML = catOptions("Café y matcha");
@@ -2603,20 +2741,37 @@ function turnosMovs(){
   return out;
 }
 // Cada Bizum una vez, por fecha de cobro: el de los pedidos del turno va en ventasBizum del cierre; los cobrados después, aparte
-function bizumMovs(){
-  const ini = dineroIni(); if (ini === null) return [];
-  const out = [], abierto = shift && shift.open ? shift : null, yaCerrado = abierto && closes.some(c => c.openedAt === abierto.openedAt);   // un instante, el cierre ya está guardado y el turno aún no
-  closes.forEach(c => { const v = cents(c.ventasBizum); if (v && (c.closedAt||0) >= ini) out.push({t:c.closedAt, c:v, txt:`Bizum del turno del ${dmy(c.closedAt)}`, k:"cierre"}); });
-  if (abierto && !yaCerrado){ const s = shiftSummary(); if (s && s.bizum) out.push({t:Date.now(), c:s.bizum, txt:"Bizum de la caja abierta", k:"turno"}); }
-  deudas.filter(d => d.pagado && d.metodoPago === "bizum" && (d.pagadoT||0) >= ini).forEach(d => out.push({t:d.pagadoT, c:cents(d.importe), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
-  tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado" && (o.paidAt||0) >= ini).forEach(o => out.push({t:o.paidAt, c:cents(o.total), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
+// Bizum cobrados fuera de los pedidos de un turno (deudas, tienda, pedidos de un turno ya cerrado), con id «colección/id»
+function bizumSueltos(){
+  const out = [], abierto = shift && shift.open ? shift : null;
+  deudas.filter(d => d.pagado && d.metodoPago === "bizum").forEach(d => out.push({id:"deudas/" + d.id, t:d.pagadoT||0, c:cents(d.importe), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
+  tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado").forEach(o => out.push({id:"tienda_pedidos/" + o.id, t:o.paidAt||0, c:cents(o.total), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
   orders.filter(o => ACTIVE(o) && o.pay === "bizum").forEach(o => {
     const ct = o.createdAt || 0, pt = o.paidAt || ct;
     if (abierto && ct >= abierto.openedAt) return;                       // va en la caja abierta
     const c = closes.find(x => ct >= (x.openedAt||0) && ct <= (x.closedAt||0));
     if (c && !(pt > c.closedAt)) return;                                   // ya está en ventasBizum de su cierre
-    if (pt >= ini) out.push({t:pt, c:cents(o.total), txt:`Pedido cobrado por Bizum: ${o.customer || ""}`, k:"pedido"});
+    out.push({id:"orders/" + o.id, t:pt, c:cents(o.total), txt:`Pedido cobrado por Bizum: ${o.customer || ""}`, k:"pedido"});
   });
+  return out;
+}
+const bizumGuardados = () => new Set(closes.flatMap(c => Array.isArray(c.bizumFueraIds) ? c.bizumFueraIds : []));
+// Lo que se guarda al cerrar: los sueltos que aún no están en ningún cierre (así cuentan aunque luego se borren los pedidos)
+function bizumFueraCierre(now){
+  const g = bizumGuardados(), ini = dineroIni(), prev = lastClose(), desde = ini !== null ? ini : (prev ? prev.closedAt || 0 : 0);
+  const l = bizumSueltos().filter(m => !g.has(m.id) && m.t <= now && (ini !== null ? m.t >= ini : m.t > desde));
+  return {c:l.reduce((a,m) => a + m.c, 0), ids:l.map(m => m.id)};
+}
+// Cada Bizum una vez, por fecha de cobro: el de los pedidos del turno va en ventasBizum del cierre; los cobrados aparte, en bizumFuera del cierre o sueltos
+function bizumMovs(){
+  const ini = dineroIni(); if (ini === null) return [];
+  const out = [], abierto = shift && shift.open ? shift : null, yaCerrado = abierto && closes.some(c => c.openedAt === abierto.openedAt);   // un instante, el cierre ya está guardado y el turno aún no
+  closes.forEach(c => { if ((c.closedAt||0) < ini) return;
+    const v = cents(c.ventasBizum); if (v) out.push({t:c.closedAt, c:v, txt:`Bizum del turno del ${dmy(c.closedAt)}`, k:"cierre"});
+    const f = cents(c.bizumFuera); if (f) out.push({t:c.closedAt, c:f, txt:`Bizum cobrado aparte, apuntado en el cierre del ${dmy(c.closedAt)}`, k:"cierre"}); });
+  if (abierto && !yaCerrado){ const s = shiftSummary(); if (s && s.bizum) out.push({t:Date.now(), c:s.bizum, txt:"Bizum de la caja abierta", k:"turno"}); }
+  const g = bizumGuardados();
+  bizumSueltos().filter(m => !g.has(m.id) && m.t >= ini).forEach(m => out.push(m));
   return out.sort((a,b) => b.t - a.t);
 }
 function bancoMovs(){
@@ -2813,11 +2968,21 @@ $("#closeBtn").addEventListener("click", e => {
     btn.disabled = true;
     try {
       const desglose = {}; DENOMS.forEach((d,i) => { if (counts[i]) desglose[String(d)] = counts[i]; });
-      await db.collection("cierres").add({openedAt:shift.openedAt, closedAt:now, fondo:s.fondo/100, ventas:s.ventas/100, pedidos:s.n,
+      // Bizum cobrado aparte (deudas, tienda, pedidos de otro turno): se guarda con el cierre para contarlo una vez aunque se borren los pedidos
+      const fuera = bizumFueraCierre(now), extra = {bizumFuera:fuera.c/100, bizumFueraIds:fuera.ids};
+      const nuevo = dineroOn(), r = nuevo ? repartoActual() : null;
+      if (nuevo) Object.assign(extra, {queda:piezasEur(r.queda), aCasa:r.aCasaC/100, nota:$("#cierreNota").value.trim()});
+      await db.collection("cierres").add({...extra, openedAt:shift.openedAt, closedAt:now, fondo:s.fondo/100, ventas:s.ventas/100, pedidos:s.n,
         entradas:s.entradas/100, salidas:s.salidas/100, esperado:s.esperado/100, contado:c/100, diferencia:(c-s.esperado)/100,
         movs:s.movs, desglose, productos:s.productos, horas:s.horas, vueltas:s.vueltas, espera:s.espera,
         propinas:s.propTot/100, ventasBizum:s.bizum/100, ventasDebe:s.debe/100, mins:s.mins, invit:s.invit, fidel:s.fidel, pares:s.pares, express: closeExpress});
       await db.doc("turno/actual").set({open:false, closedAt:now});
+      if (nuevo){   // lo que hay que traer de casa y el cambio de monedas, justo después del cierre (el cajón empieza con lo que se quedó)
+        if (pendFalta && r.falta > 0) await db.collection("fuerte").add(fuerteFalta(r.falta, now, now + 1));
+        const cb = r.piezas ? cambioFondo(r.queda) : null;
+        if (pendCambio && cb && cb.okC && piezasValor(cb.traer)) await db.collection("fuerte").add(fuerteCambio(cb, now, now + 2));
+      }
+      repManual = null; pendFalta = pendCambio = false; $("#cierreNota").value = "";
       DENOMS.forEach((d,i) => { counts[i] = 0; $("#d-"+i).value = ""; $("#ds-"+i).textContent = eur(0); }); $("#closeTotal").value = "";
       toast("Caja cerrada");
     } catch(err){ toast("No se pudo cerrar. Revisa la conexión."); }
@@ -3918,10 +4083,12 @@ $("#seasonSeg").addEventListener("click", async e => {
 
 /* ---------- render general ---------- */
 function renderAll(){
+  syncCierre();
   if (view === "pedidos"){ renderWeb(); renderWebCharging(); renderReady(); renderMenuGrid(); renderCart(); renderPending(); }
   else if (view === "barra") renderBarra();
   else if (view === "tienda") renderTienda();
   else if (view === "caja"){ renderClaude(); renderSafe(); renderCaja(); renderDebts(); }
+  else if (view === "cierre") renderCierre();
   else if (view === "gastos"){ renderGastos(); renderPrices(); }
   else if (view === "datos"){ renderDatos(); renderBox(); renderDur(); renderSlow(); renderCombos(); }
   else renderAjustes();
@@ -4370,7 +4537,7 @@ async function boot(){
   db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "datos") renderBox(); }, err => {});
   db.collection("claude").onSnapshot(snap => { const d = snap.docs.find(x => x.id === "semana"); claudeDoc = d ? d.data() : null; renderClaude(); }, err => {});
   db.collection("dinero").onSnapshot(snap => { dineroCol = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); }, err => {});
-  db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); }, err => {});
+  db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); if (view === "cierre") renderCierre(); }, err => {});
   db.collection("tienda_pedidos").onSnapshot(snap => {
     tPedidos = snap.docs.map(d => ({id:d.id, ...d.data()}));
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));
