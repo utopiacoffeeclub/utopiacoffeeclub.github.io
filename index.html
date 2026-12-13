@@ -2605,9 +2605,9 @@ function turnosMovs(){
 // Cada Bizum una vez, por fecha de cobro: el de los pedidos del turno va en ventasBizum del cierre; los cobrados después, aparte
 function bizumMovs(){
   const ini = dineroIni(); if (ini === null) return [];
-  const out = [], abierto = shift && shift.open ? shift : null;
+  const out = [], abierto = shift && shift.open ? shift : null, yaCerrado = abierto && closes.some(c => c.openedAt === abierto.openedAt);   // un instante, el cierre ya está guardado y el turno aún no
   closes.forEach(c => { const v = cents(c.ventasBizum); if (v && (c.closedAt||0) >= ini) out.push({t:c.closedAt, c:v, txt:`Bizum del turno del ${dmy(c.closedAt)}`, k:"cierre"}); });
-  if (abierto){ const s = shiftSummary(); if (s && s.bizum) out.push({t:Date.now(), c:s.bizum, txt:"Bizum de la caja abierta", k:"turno"}); }
+  if (abierto && !yaCerrado){ const s = shiftSummary(); if (s && s.bizum) out.push({t:Date.now(), c:s.bizum, txt:"Bizum de la caja abierta", k:"turno"}); }
   deudas.filter(d => d.pagado && d.metodoPago === "bizum" && (d.pagadoT||0) >= ini).forEach(d => out.push({t:d.pagadoT, c:cents(d.importe), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
   tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado" && (o.paidAt||0) >= ini).forEach(o => out.push({t:o.paidAt, c:cents(o.total), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
   orders.filter(o => ACTIVE(o) && o.pay === "bizum").forEach(o => {
@@ -2649,7 +2649,7 @@ function saldos(){
 // Al encender el nuevo dinero con la caja fuerte ya en marcha: se empieza a contar desde ahora (el Banco espera a que Mario ponga su saldo)
 let dineroMigrado = false;
 function migraDinero(){
-  if (dineroMigrado || !db || !dineroOn() || !config || !config.cajaFuerte || config.dinero) return;
+  if (dineroMigrado || !db || readOnly || !dineroOn() || !config || !config.cajaFuerte || config.dinero) return;
   dineroMigrado = true; setCfg({dinero:{inicio:Date.now()}});
 }
 window.__dinero = {dineroOn, saldos, bizumMovs, safeMovs};

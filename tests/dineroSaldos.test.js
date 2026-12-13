@@ -110,4 +110,31 @@ module.exports = {
     assert.match(txt, /176,10/);
     assert.deepEqual(errors, []); await close();
   },
+  "Banco: el Bizum de la caja abierta suma, y un pedido de un turno cerrado cobrado por Bizum con la caja abierta cuenta una vez": async (lib, assert) => {
+    const ab = Date.now() - H;
+    const rows = datos(lib, {dinero:{inicio:T0, banco:0}}, [
+      cierre("c1", {ventasBizum:0}),
+      {col:"turno", id:"actual", data:{open:true, openedAt:ab, fondo:150, movs:[]}},
+      {col:"orders", id:"oa", data:{num:1, customer:"Pepe", items:[], total:4, pay:"bizum", status:"entregado", createdAt:ab + 60e3, day:lib.dayKey(ab)}},
+      {col:"orders", id:"ov", data:{num:2, customer:"Lu", items:[], total:2, pay:"bizum", metodo:"bizum", paidAt:ab + 120e3, status:"entregado", createdAt:T0 + 2*H, day:lib.dayKey(T0 + 2*H)}}]);
+    const {page, errors, close} = await lib.open({rows});
+    assert.equal((await saldos(page)).banco, 600);
+    assert.deepEqual(errors, []); await close();
+  },
+  "Banco: si el cierre de la caja abierta ya está guardado, su Bizum no suma dos veces": async (lib, assert) => {
+    const ab = Date.now() - H;
+    const rows = datos(lib, {dinero:{inicio:T0, banco:0}}, [
+      cierre("c2", {openedAt:ab, closedAt:Date.now() - 1000, ventasBizum:4}),
+      {col:"turno", id:"actual", data:{open:true, openedAt:ab, fondo:150, movs:[]}},
+      {col:"orders", id:"oa", data:{num:1, customer:"Pepe", items:[], total:4, pay:"bizum", status:"entregado", createdAt:ab + 60e3, day:lib.dayKey(ab)}}]);
+    const {page, errors, close} = await lib.open({rows});
+    assert.equal((await saldos(page)).banco, 400);
+    assert.deepEqual(errors, []); await close();
+  },
+  "un aparato sin permiso para guardar no hace la migración": async (lib, assert) => {
+    const init = [() => { let real; Object.defineProperty(window, "claude", {configurable:true, get: () => real, set: v => { real = {...v, use: async n => n === "user" ? {can: async () => false} : v.use(n)}; }}); }, null];
+    const {page, close} = await lib.open({rows:datos(lib, {cajaFuerte:{saldo:200, desde:T0}}), init});
+    assert.equal(await page.evaluate(() => [...__rows.values()].find(r => r.col === "config").data.dinero), undefined);
+    await close();
+  },
 };
