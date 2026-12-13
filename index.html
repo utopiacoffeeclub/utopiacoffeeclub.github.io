@@ -2518,6 +2518,59 @@ function retiradaHTML(have, out){
   return `<div class="sacar"><p class="h">Saca del cajón</p>${rows}<div class="tot"><span>Total a la caja fuerte</span><b>${eurC(out - r.rest)}</b></div>${r.rest ? `<p class="warn">No sale justo con lo que hay: quedarán ${eurC(r.rest)} de más en el cajón.</p>` : ""}</div>`;
 }
 const haveFrom = desg => { const h = {}; Object.entries(desg||{}).forEach(([k,n]) => { h[Math.round(Number(k)*100)] = Number(n)||0; }); return h; };
+/* Fondo ideal de 150 € (en céntimos) y reparto del cierre: qué se queda en el cajón y qué va a casa */
+const FONDO_A = {1000:4, 500:6, 200:15, 100:20, 50:30, 20:50, 10:50};
+const fondoPiezas = () => { const c = config && config.fondoPiezas; return c && typeof c === "object" && Object.keys(c).length ? c : FONDO_A; };
+const piezasValor = p => Object.entries(p||{}).reduce((s,[d,n]) => s + Number(d)*(Number(n)||0), 0);
+const sumaPiezas = (a, b, sg = 1) => { const r = {}; [...Object.keys(a), ...Object.keys(b)].forEach(d => { const n = (a[d]||0) + sg*(b[d]||0); if (n > 0) r[d] = n; }); return r; };
+function repartoCierre(have, fondoC = 15000){
+  have = Object.fromEntries(Object.entries(have||{}).filter(([,n]) => n > 0));
+  const total = piezasValor(have);
+  if (total < fondoC) return {queda:{...have}, aCasa:{}, aCasaC:0, falta:fondoC - total};
+  const ideal = fondoPiezas(), queda = {}; let rest = fondoC;
+  Object.keys(ideal).map(Number).sort((a,b) => b-a).forEach(d => { const n = Math.min(have[d]||0, ideal[d], Math.floor(rest/d)); if (n > 0){ queda[d] = n; rest -= n*d; } });
+  if (rest > 0){
+    const r = retirada(sumaPiezas(have, queda, -1), rest);     // completa al céntimo con lo que sobra
+    if (r && r.exact) Object.entries(r.take).forEach(([d,n]) => queda[d] = (queda[d]||0) + n);
+    else {
+      // Con lo ideal por delante no sale exacto: se busca la combinación exacta que más se parezca al ideal
+      // (cada pieza dentro del ideal cuenta −1, cada una de más +1; mochila 0/1 sobre las piezas)
+      const INF = 1e9, dp = new Array(fondoC+1).fill(INF); dp[0] = 0; const pasos = [];
+      Object.keys(have).map(Number).forEach(d => { for (let k = 0; k < have[d]; k++){
+        const coste = k < (ideal[d]||0) ? -1 : 1, usa = new Uint8Array(fondoC+1);
+        for (let v = fondoC; v >= d; v--) if (dp[v-d] < INF && dp[v-d] + coste < dp[v]){ dp[v] = dp[v-d] + coste; usa[v] = 1; }
+        pasos.push({d, usa}); } });
+      Object.keys(queda).forEach(d => delete queda[d]);
+      if (dp[fondoC] < INF){ let v = fondoC; for (let i = pasos.length-1; i >= 0; i--) if (pasos[i].usa[v]){ queda[pasos[i].d] = (queda[pasos[i].d]||0) + 1; v -= pasos[i].d; } }
+      else { // sin combinación exacta: lo más cerca posible por debajo (retirada lo deja dicho en rest)
+        const r2 = retirada(have, fondoC); if (r2) Object.entries(r2.take).forEach(([d,n]) => queda[d] = n);
+      }
+    }
+  }
+  const aCasa = sumaPiezas(have, queda, -1), valor = piezasValor(queda);
+  return {queda, aCasa, aCasaC:piezasValor(aCasa), falta:Math.max(0, fondoC - valor)};
+}
+/* Cambio de monedas: paquetes de 10 de lo que falte (≤ 2 €) por billetes (≥ 5 €) que sobren, por el mismo valor */
+function cambioFondo(queda){
+  queda = queda || {}; const ideal = fondoPiezas();
+  const falta = Object.keys(ideal).map(Number).filter(d => d <= 200 && (ideal[d]||0) > (queda[d]||0)).map(d => ({d, p:Math.ceil((ideal[d] - (queda[d]||0))/10)}));
+  const sobran = Object.keys(queda).map(Number).filter(d => d >= 500 && queda[d] > (ideal[d]||0)).sort((a,b) => b-a).map(d => ({d, n:queda[d] - (ideal[d]||0)}));
+  const billes = v => { // billetes que sobran por exactamente v (de mayor a menor, con retroceso)
+    const out = {}; const go = (i, r) => { if (r === 0) return true; if (i >= sobran.length) return false;
+      const {d, n} = sobran[i]; for (let k = Math.min(n, Math.floor(r/d)); k >= 0; k--){ if (k) out[d] = k; else delete out[d]; if (go(i+1, r - k*d)) return true; } delete out[d]; return false; };
+    return go(0, v) ? {...out} : null; };
+  const traerDe = ex => { const t = {}; falta.forEach((f,i) => { t[f.d] = (f.p + ex[i])*10; }); return t; };
+  const limite = 3, comb = [];   // se prueba con 0, 1 o 2 paquetes de más por moneda, primero lo que menos se pasa
+  const gen = (i, ex) => { if (i === falta.length){ comb.push(ex.slice()); return; } for (let e = 0; e < limite; e++){ ex[i] = e; gen(i+1, ex); } };
+  gen(0, []);
+  comb.sort((a,b) => a.reduce((s,x) => s+x, 0) - b.reduce((s,x) => s+x, 0));
+  for (const ex of comb){
+    const traer = traerDe(ex), v = piezasValor(traer), llevar = billes(v);
+    if (llevar) return {traer, llevar, okC:true};
+  }
+  return {traer:traerDe(falta.map(() => 0)), llevar:{}, okC:false};
+}
+window.__fondo = {FONDO_A, fondoPiezas, piezasValor, repartoCierre, cambioFondo};   // la app va dentro de una función: así las pruebas llegan a estas funciones puras
 let fondoPrefill = null;
 /* Resumen del día arriba de Caja: lo vendido hoy, lo que queda sin cobrar y la caja fuerte */
 function renderHoy(){
