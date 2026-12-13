@@ -92,6 +92,28 @@
 - [ ] **Step 1: pruebas**: con Casa 200 € y Banco 1000 €, «Ingresar en el banco» 150 € → Casa 50 € y Banco 1150 € en las tarjetas; «Pagar a un proveedor» 30 € desde banco → Banco 1120 € y aparece en Gastos; «Cuadrar» banco a 1100 € → 1100 €; importe vacío o negativo no guarda; total = suma de las tres.
 - [ ] **Step 2:** FALLA. **Step 3:** implementa. **Step 4:** PASA + suite; captura 412 px. **Step 5:** commit «Dinero: apartado Saldos con cajón, casa y banco».
 
+### Task 4b: Contar la caja fuerte por monedas y billetes
+
+Petición de Mario (13/12, 23:44): «Me gustaría también poder hacer conteo de la caja fuerte».
+
+**Files:** Modify `index.html`; Test `tests/dineroCasa.test.js` (nuevo).
+
+**Interfaces:**
+- Consumes: `DENOMS`, `DENOMS_C`, `saldos()`, `cuadreDe()`, `fuerte`, `confirmTap`, `cambioFondo()`, el contador de Cierre (como modelo; sus nodos y su estado `counts` NO se comparten).
+- Produces: `casaPiezas() → {centsKey: n} | null` (piezas de casa: último conteo + cambios casa↔cajón posteriores; null sin conteo).
+
+- [ ] Paso 1: pruebas que fallan en `tests/dineroCasa.test.js`:
+  - En Saldos (dineroOn) hay un botón «Contar la caja fuerte» que abre un contador con las mismas denominaciones que el cierre (50 € … 0,01 €) y su total en vivo; su estado es propio (contar casa no cambia el contador del cierre ni al revés).
+  - Muestra lo que debería haber (saldo Casa) y la diferencia «Sobran X €» / «Faltan X €» / «Cuadra».
+  - «Guardar conteo» (con confirmTap) escribe en `fuerte` un doc `{tipo:"cuadre", a:"casa", importe, piezas:{"0.5":n,...} (claves en euros), concepto:"Caja fuerte contada"}`; tras guardarlo, Casa = importe contado.
+  - Con conteo 0 piezas no deja guardar (toast); con la caja abierta muestra el aviso de una línea de Saldos pero deja guardar.
+  - `casaPiezas()` tras un conteo y luego un «cambio» casa→cajón (traer/llevar) descuenta/añade esas piezas.
+  - Cierre paso 3: si `casaPiezas()` existe y no hay en casa las monedas que pide `cambioFondo().traer`, muestra «En casa solo hay N de X €» (aviso, no bloquea).
+  - Con el interruptor apagado no aparece nada nuevo.
+- [ ] Paso 2: implementar; reusar clases (.denom, .ticket, .kpi…), funciona a 412 y 820 px; sin cambiar el aspecto.
+- [ ] Paso 3: `node tests/run.js dineroCasa`, luego `node tests/run.js` entero en verde; captura a 412 px con `lib.open()` en `capturas/`.
+- [ ] Paso 4: commit con archivos por nombre.
+
 ### Task 5: Corregir cierres anteriores
 
 **Files:** Modify `index.html` · Test `tests/dineroEditar.test.js`
