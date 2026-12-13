@@ -1,4 +1,4 @@
-# Cierre de caja y gestión del dinero · diseño
+# Cierre de caja y gestión del dinero · diseño (aprobado por Mario el 13/12/2026)
 
 Fecha: 13/12/2026 · Pedido por Mario · App: `index.html` (grupo **Dinero**)
 
@@ -87,7 +87,7 @@ Se elige **A** porque hace que «editar un cierre» sea seguro y es el patrón q
 
 ### Monedas suficientes (lo más importante)
 
-- Reparto ideal del fondo: **pendiente de Mario** (ver preguntas). Se podrá ajustar en Ajustes → Equipo, «Monedas del fondo».
+- Reparto ideal del fondo (**elegido por Mario, propuesta A**, 150 €): 4 × 10 €, 6 × 5 €, 15 × 2 €, 20 × 1 €, 30 × 50 cts, 50 × 20 cts, 50 × 10 cts; sin billetes de 20/50 € ni monedas de 5, 2 y 1 cts. Se podrá ajustar en Ajustes → Equipo, «Monedas del fondo» (`config.fondoPiezas`).
 - Tras cada cierre, la app compara `queda` con el ideal. Si faltan monedas, propone un **cambio** cuadrado al céntimo: «Trae de casa 2 paquetes de 10 monedas de 1 € y 1 paquete de 10 de 50 cts; pasa a casa 1 billete de 20 € y 1 de 5 €». Las monedas se proponen en **paquetes de 10** (como las tiene Mario).
 - Botón «Hecho» → movimiento `cambio` (casa↔cajón, importe neto 0, piezas guardadas) y el cajón queda con las piezas nuevas.
 - La tarjeta Cajón de Saldos muestra siempre las piezas del fondo y marca en rojo las que van cortas.
