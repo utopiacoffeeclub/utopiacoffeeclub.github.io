@@ -2520,7 +2520,10 @@ function retiradaHTML(have, out){
 const haveFrom = desg => { const h = {}; Object.entries(desg||{}).forEach(([k,n]) => { h[Math.round(Number(k)*100)] = Number(n)||0; }); return h; };
 /* Fondo ideal de 150 € (en céntimos) y reparto del cierre: qué se queda en el cajón y qué va a casa */
 const FONDO_A = {1000:4, 500:6, 200:15, 100:20, 50:30, 20:50, 10:50};
-const fondoPiezas = () => { const c = config && config.fondoPiezas; return c && typeof c === "object" && Object.keys(c).length ? c : FONDO_A; };
+const fondoPiezas = () => { // claves en céntimos como FONDO_A; se normaliza a número y se ignora lo no válido o negativo
+  const c = config && config.fondoPiezas, r = {};
+  if (c && typeof c === "object") Object.entries(c).forEach(([d,n]) => { d = Number(d); n = Math.floor(Number(n)); if (d > 0 && Number.isFinite(d) && n > 0) r[d] = n; });
+  return Object.keys(r).length ? r : FONDO_A; };
 const piezasValor = p => Object.entries(p||{}).reduce((s,[d,n]) => s + Number(d)*(Number(n)||0), 0);
 const sumaPiezas = (a, b, sg = 1) => { const r = {}; [...Object.keys(a), ...Object.keys(b)].forEach(d => { const n = (a[d]||0) + sg*(b[d]||0); if (n > 0) r[d] = n; }); return r; };
 function repartoCierre(have, fondoC = 15000){
@@ -2533,18 +2536,16 @@ function repartoCierre(have, fondoC = 15000){
     const r = retirada(sumaPiezas(have, queda, -1), rest);     // completa al céntimo con lo que sobra
     if (r && r.exact) Object.entries(r.take).forEach(([d,n]) => queda[d] = (queda[d]||0) + n);
     else {
-      // Con lo ideal por delante no sale exacto: se busca la combinación exacta que más se parezca al ideal
-      // (cada pieza dentro del ideal cuenta −1, cada una de más +1; mochila 0/1 sobre las piezas)
-      const INF = 1e9, dp = new Array(fondoC+1).fill(INF); dp[0] = 0; const pasos = [];
+      // Con lo ideal por delante no sale exacto: mochila 0/1 sobre las piezas que busca la cantidad más pequeña ≥ fondo
+      // (la exacta si existe) y, entre las iguales, la más parecida al ideal (pieza dentro del ideal −1, de más +1)
+      const INF = 1e9, dp = new Array(total+1).fill(INF); dp[0] = 0; const pasos = [];
       Object.keys(have).map(Number).forEach(d => { for (let k = 0; k < have[d]; k++){
-        const coste = k < (ideal[d]||0) ? -1 : 1, usa = new Uint8Array(fondoC+1);
-        for (let v = fondoC; v >= d; v--) if (dp[v-d] < INF && dp[v-d] + coste < dp[v]){ dp[v] = dp[v-d] + coste; usa[v] = 1; }
+        const coste = k < (ideal[d]||0) ? -1 : 1, usa = new Uint8Array(total+1);
+        for (let v = total; v >= d; v--) if (dp[v-d] < INF && dp[v-d] + coste < dp[v]){ dp[v] = dp[v-d] + coste; usa[v] = 1; }
         pasos.push({d, usa}); } });
       Object.keys(queda).forEach(d => delete queda[d]);
-      if (dp[fondoC] < INF){ let v = fondoC; for (let i = pasos.length-1; i >= 0; i--) if (pasos[i].usa[v]){ queda[pasos[i].d] = (queda[pasos[i].d]||0) + 1; v -= pasos[i].d; } }
-      else { // sin combinación exacta: lo más cerca posible por debajo (retirada lo deja dicho en rest)
-        const r2 = retirada(have, fondoC); if (r2) Object.entries(r2.take).forEach(([d,n]) => queda[d] = n);
-      }
+      let v = fondoC; while (v <= total && dp[v] >= INF) v++;   // total ≥ fondoC y dp[total] es alcanzable
+      for (let i = pasos.length-1; i >= 0; i--) if (pasos[i].usa[v]){ queda[pasos[i].d] = (queda[pasos[i].d]||0) + 1; v -= pasos[i].d; }
     }
   }
   const aCasa = sumaPiezas(have, queda, -1), valor = piezasValor(queda);

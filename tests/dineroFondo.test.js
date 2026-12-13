@@ -44,4 +44,20 @@ module.exports = {
     assert.equal(b.okC, false);
     assert.deepEqual(errors, []); await close();
   },
+  "si no hay combinación exacta de 150 €, deja la cantidad más pequeña que llegue": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({});
+    const a = await page.evaluate(() => { const r = __fondo.repartoCierre({2000:9}); return {v:__fondo.piezasValor(r.queda), c:r.aCasaC, f:r.falta}; });
+    assert.deepEqual(a, {v:16000, c:2000, f:0});
+    const b = await page.evaluate(() => { const r = __fondo.repartoCierre({2000:8}); return {v:__fondo.piezasValor(r.queda), c:r.aCasaC, f:r.falta}; });
+    assert.deepEqual(b, {v:16000, c:0, f:0});
+    const c = await page.evaluate(() => __fondo.repartoCierre({2000:7, 500:1}));   // 145 €
+    assert.equal(c.falta, 500); assert.equal(c.aCasaC, 0);
+    assert.deepEqual(errors, []); await close();
+  },
+  "fondoPiezas normaliza a números lo guardado en la configuración": async (lib, assert) => {
+    const rows = lib.seedBase(); rows.find(r => r.col === "config").data.fondoPiezas = {"100": 10, "50": "4", "20": -3, "10": "x"};
+    const {page, errors, close} = await lib.open({rows});
+    assert.deepEqual(await page.evaluate(() => { const f = __fondo.fondoPiezas(); return {c:f[100], v:__fondo.piezasValor(f), k:Object.keys(f).map(Number)}; }), {c:10, v:1200, k:[50,100]});
+    assert.deepEqual(errors, []); await close();
+  },
 };
