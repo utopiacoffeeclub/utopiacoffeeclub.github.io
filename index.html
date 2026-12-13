@@ -4548,8 +4548,8 @@ async function boot(){
   setTimeout(flushOutbox, 3000);
   db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "datos") renderBox(); }, err => {});
   db.collection("claude").onSnapshot(snap => { const d = snap.docs.find(x => x.id === "semana"); claudeDoc = d ? d.data() : null; renderClaude(); }, err => {});
-  db.collection("dinero").onSnapshot(snap => { dineroCol = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); }, err => {});
-  db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja") renderSafe(); if (view === "cierre") renderCierre(); }, err => {});
+  db.collection("dinero").onSnapshot(snap => { dineroCol = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } }, err => {});
+  db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "cierre") renderCierre(); }, err => {});   // con la caja cerrada se repinta Caja: el fondo al abrir depende de fuerte y dinero
   db.collection("tienda_pedidos").onSnapshot(snap => {
     tPedidos = snap.docs.map(d => ({id:d.id, ...d.data()}));
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));

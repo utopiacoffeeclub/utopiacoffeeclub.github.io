@@ -122,6 +122,15 @@ module.exports = {
     assert.equal((await docs(page, "turno"))[0].fondo, 150);
     assert.deepEqual(errors, []); await close();
   },
+  "si lo traído de casa llega después de pintar Caja, el fondo de «Abrir caja» se pone al día": async (lib, assert) => {
+    const c = {col:"cierres", id:"c1", data:{openedAt:Date.now() - 3*H, closedAt:Date.now() - H, fondo:150, contado:110, esperado:110, diferencia:0, ventas:0, aCasa:0, queda:{"50":1, "20":3}}};
+    const {page, errors, close} = await lib.open({rows:datos(lib, {}, [c], false), hash:"caja"});
+    assert.equal(await page.$eval("#fondo", i => i.value), "110");
+    await page.evaluate(t => supabase.createClient().from("docs").upsert({col:"fuerte", id:"f40", data:{t, tipo:"salida", de:"casa", a:"cajon", importe:40, cierreT:t - 1}}), Date.now() - H + 1);
+    await page.waitForTimeout(400);
+    assert.equal(await page.$eval("#fondo", i => i.value), "150");
+    assert.deepEqual(errors, []); await close();
+  },
   "con el interruptor apagado, el fondo al abrir es el de siempre aunque el último cierre tenga aCasa": async (lib, assert) => {
     const c = {col:"cierres", id:"c1", data:{openedAt:Date.now() - 3*H, closedAt:Date.now() - H, fondo:150, contado:206.1, esperado:206.1, diferencia:0, ventas:0, aCasa:36.1, queda:{"20":5}}};
     const {page, errors, close} = await lib.open({rows:datos(lib, {nuevoDinero:false}, [c], false), hash:"caja"});
