@@ -188,4 +188,42 @@ module.exports = {
     assert.match(await page.$eval("#salHist", e => e.innerText), /Vasos/);
     assert.deepEqual(errors, []); await close();
   },
+  "Apuntar: si cambias la acción, el sitio o el importe tras el primer toque, hay que confirmar otra vez": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"saldos"});
+    await page.selectOption("#salAcc", "ingreso"); await page.fill("#salAmt", "150");
+    await page.click("#salBtn");                                   // primer toque: pide confirmar «Ingresar 150 €»
+    await page.selectOption("#salAcc", "beneficio"); await page.click('#salSitio [data-sitio="casa"]');
+    await page.click("#salBtn"); await page.waitForTimeout(300);   // otra acción: no se guarda sin confirmar
+    assert.equal((await docs(page, "fuerte")).length, 0, "no guarda una acción que no se ha confirmado");
+    assert.match(await page.$eval("#salBtn", e => e.textContent), /\?/);
+    await page.fill("#salAmt", "90");
+    await page.click("#salBtn"); await page.waitForTimeout(300);   // otro importe: tampoco
+    assert.equal((await docs(page, "fuerte")).length, 0, "no guarda otro importe sin confirmar");
+    await page.click('#salSitio [data-sitio="banco"]');
+    await page.click("#salBtn"); await page.waitForTimeout(300);   // otro sitio: tampoco
+    assert.equal((await docs(page, "dinero")).length, 0, "no guarda otro sitio sin confirmar");
+    await page.click("#salBtn"); await page.waitForTimeout(400);   // ahora sí, confirmado
+    const d = await docs(page, "dinero");
+    assert.equal(d.length, 1); assert.equal(d[0].tipo, "beneficio"); assert.equal(d[0].de, "banco"); assert.equal(d[0].importe, 90);
+    assert.equal((await docs(page, "fuerte")).length, 0);
+    assert.deepEqual(errors, []); await close();
+  },
+  "Llevar cambio al cajón con la caja cerrada y falta para el fondo: solo el botón «Traigo», sin campo ni «Apuntar»": async (lib, assert) => {
+    const rows = datos(lib, {}, [{col:"cierres", id:"c1", data:{openedAt:T0 + H, closedAt:T0 + 5*H, fondo:150, contado:110, aCasa:0, ventas:0, ventasBizum:0, movs:[],
+      queda:{"50":1, "20":3}, desglose:{"50":1, "20":3}}}]);
+    const {page, errors, close} = await lib.open({rows, hash:"saldos"});
+    await page.selectOption("#salAcc", "cambio"); await page.waitForTimeout(100);
+    assert.match(norm(await page.$eval("#salCambio", e => e.innerText)), /Traigo 40,00 € de casa/);
+    assert.equal(await page.$eval("#salBtn", e => e.offsetParent === null), true, "sin «Apuntar»");
+    assert.equal(await page.$eval("#salAmt", e => e.offsetParent === null), true, "sin campo de importe");
+    await page.click("#salCambio [data-cfalta]"); await page.click("#salCambio [data-cfalta]"); await page.waitForTimeout(400);
+    const f = (await docs(page, "fuerte")).filter(m => m.tipo === "salida");
+    assert.equal(f.length, 1); assert.equal(f[0].importe, 40);
+    assert.equal(await tarjeta(page, "cajon"), 15000); assert.equal(await tarjeta(page, "casa"), 16000);
+    assert.equal(await page.$("#salCambio [data-cfalta]"), null);
+    assert.equal(await page.$eval("#salBtn", e => e.offsetParent !== null), true, "con el fondo completo vuelve «Apuntar»");
+    await page.selectOption("#salAcc", "ingreso"); await page.waitForTimeout(50);
+    assert.equal(await page.$eval("#salAmt", e => e.offsetParent !== null), true, "las otras acciones siguen con su campo");
+    assert.deepEqual(errors, []); await close();
+  },
 };

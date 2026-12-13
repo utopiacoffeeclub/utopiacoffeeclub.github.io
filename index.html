@@ -783,7 +783,7 @@ table.t tr:last-child td{border-bottom:0}
         <option value="beneficio">Sacar beneficios</option><option value="entrada">Meter dinero</option><option value="cuadre">Cuadrar con el saldo real</option></select></div>
       <div id="salSitioBox"><p class="hint" id="salSitioTxt"></p><div class="seg" id="salSitio"><button type="button" data-sitio="casa" aria-pressed="true">Casa</button><button type="button" data-sitio="banco" aria-pressed="false">Banco</button></div></div>
       <div class="field" id="salCatBox" hidden><label for="salCat">Categoría del gasto</label><select id="salCat"></select></div>
-      <div class="movform">
+      <div class="movform" id="salMov">
         <div class="field"><label for="salAmt" id="salAmtLbl">Importe (€)</label><input type="text" id="salAmt" inputmode="decimal" autocomplete="off" placeholder="20,00"></div>
         <div class="field" id="salTxtBox"><label for="salTxt">Concepto</label><input type="text" id="salTxt" autocomplete="off" maxlength="60" placeholder="Opcional"></div>
       </div>
@@ -2584,12 +2584,13 @@ const listaPiezas = (p, paquetes) => { const ds = Object.keys(p||{}).map(Number)
     : `${p[d]} ${d >= 500 ? (p[d] > 1 ? "billetes" : "billete") : (p[d] > 1 ? "monedas" : "moneda")} de ${nombrePieza(d)}`);
   return t.length > 1 ? t.slice(0, -1).join(", ") + " y " + t[t.length-1] : (t[0] || ""); };
 // Avisos para el próximo día: lo que falta para el fondo y el cambio de monedas. cerrado: el cierre ya guardado (los botones apuntan al momento)
-function avisosFondoHTML(faltaC, quedaC, piezas, cerrado){
+// Con la caja cerrada, faltaC sale de cajonCerradoC(): ya descuenta lo traído de casa después del cierre (traidoC), venga de Cierre o de Saldos
+function avisosFondoHTML(faltaC, quedaC, piezas, cerrado, traidoC = 0){
   const hecho = tipo => cerrado && fuerte.some(m => m.cierreT === cerrado.closedAt && m.tipo === tipo);
   const out = [];
+  if (traidoC > 0 && faltaC <= 0) out.push(`<p>Traídos de casa ${eurC(traidoC)} para completar el fondo.</p>`);
   if (faltaC > 0){
-    if (hecho("salida")) out.push(`<p>Traídos de casa ${eurC(faltaC)} para completar el fondo.</p>`);
-    else out.push(`<p class="warn">Faltan ${eurC(faltaC)} para el fondo: tráelos de casa.</p>
+    out.push(`<p class="warn">Faltan ${eurC(faltaC)} para el fondo: tráelos de casa.</p>
       <button type="button" class="btn small" data-cfalta="${faltaC}" aria-pressed="${!cerrado && pendFalta}">${!cerrado && pendFalta ? `✓ Se apuntará al cerrar (toca para quitarlo)` : `Traigo ${eurC(faltaC)} de casa`}</button>`);
   }
   if (piezas){
@@ -2627,10 +2628,11 @@ function renderCierre(){
   let h = `<section><div class="ticket"><p class="hint">La caja está cerrada. Ábrela en Caja para empezar el turno.</p><button type="button" class="btn" data-cgo="caja">Ir a Caja</button></div></section>`;
   if (c && numOk(c.aCasa)){
     const q = haveFrom(c.queda), piezas = piezasValor(q) > 0, v = piezas ? piezasValor(q) : cents(c.contado) - cents(c.aCasa);
+    const falta = Math.max(0, fc - cajonCerradoC());   // como en Saldos: cuenta lo ya traído de casa al cajón, se apunte donde se apunte
     h += `<section><div class="sec-h"><h2>Último cierre</h2><span class="count">${dmy(c.closedAt)} · ${hhmm(c.closedAt)}</span></div><div class="ticket">
       <p>Se quedaron <b>${eurC(v)}</b> en el cajón y fueron <b>${eurC(cents(c.aCasa))}</b> a casa.</p>
       ${piezas ? `<div class="reparto">${colHTML("cajon", "En el cajón", q, true)}${colHTML("casa", "A casa", sumaPiezas(haveFrom(c.desglose), q, -1), true)}</div>` : ""}
-      ${avisosFondoHTML(Math.max(0, fc - v), q, piezas, c)}</div></section>`;
+      ${avisosFondoHTML(falta, q, piezas, c, Math.max(0, fc - v) - falta)}</div></section>`;
   }
   $("#cierreCerrada").innerHTML = h;
 }
@@ -2690,10 +2692,12 @@ function syncSalForm(){
 }
 function renderSalCambio(){
   const el = $("#salCambio");
+  $("#salMov").hidden = $("#salBtn").hidden = false;
   if ($("#salAcc").value !== "cambio"){ setHTML(el, ""); return; }
   if (shift && shift.open){ setHTML(el, `<p class="hint">Con la caja abierta, lo que traigas de casa entra en el turno. El cambio de monedas se hace al cerrar, en Cierre.</p>`); return; }
   const c = lastClose(), pz = cajonPiezas(), falta = Math.max(0, fondoCierre() - cajonCerradoC());
   setHTML(el, avisosFondoHTML(falta, pz || {}, !!pz, c || {closedAt:null}) || `<p class="hint">El cajón tiene el fondo completo.</p>`);
+  $("#salMov").hidden = $("#salBtn").hidden = falta > 0;   // si falta para el fondo, se apunta con «Traigo X € de casa» (una sola forma)
 }
 function renderSaldos(){
   const s = saldos(), open = !!(shift && shift.open), pz = cajonPiezas(), ideal = fondoPiezas();
@@ -2713,8 +2717,11 @@ function renderSaldos(){
   $("#salHist").innerHTML = hist.length ? hist.map(m => `<div class="pend"><span class="mins">${dmy(m.t)}</span><span class="pname" style="font-weight:500">${esc(m.txt)}${salHf === "todo" ? ` <span class="mins">· ${SITIOS[m.l]}</span>` : ""}</span><b style="color:${m.c < 0 ? "var(--danger)" : "var(--ready)"}">${m.c < 0 ? "−" : "+"}${eurC(Math.abs(m.c))}</b></div>`).join("") : `<div class="empty">Sin movimientos.</div>`;
   syncSalForm();
 }
-$("#salAcc").addEventListener("change", syncSalForm);
-$("#salSitio").addEventListener("click", e => { const b = e.target.closest("[data-sitio]"); if (!b) return; salSitio = b.dataset.sitio; syncSalForm(); });
+// Cambiar la acción, el sitio o el importe tras el primer toque de «Apuntar» lo desarma: hay que confirmar lo nuevo
+function salDesarma(){ let n = 0; [...armed.keys()].forEach(k => { if (k.startsWith("sal|")){ armed.delete(k); n++; } }); if (n) $("#salBtn").textContent = "Apuntar"; }
+$("#salAcc").addEventListener("change", () => { salDesarma(); syncSalForm(); });
+$("#salAmt").addEventListener("input", salDesarma);
+$("#salSitio").addEventListener("click", e => { const b = e.target.closest("[data-sitio]"); if (!b) return; salDesarma(); salSitio = b.dataset.sitio; syncSalForm(); });
 $("#salFiltro").addEventListener("click", e => { const b = e.target.closest("[data-hf]"); if (!b) return; salHf = b.dataset.hf;
   $("#salFiltro").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderSaldos(); });
 $("#salIni").addEventListener("submit", async e => {
@@ -2746,7 +2753,7 @@ $("#salBtn").addEventListener("click", () => {
   if (lugar === "casa" && s.casa === null && acc !== "cuadre"){ toast("Primero cuenta lo que hay en casa"); return; }
   if ((acc === "ingreso" || lugar === "banco") && s.banco === null){ toast("Primero pon el saldo real del banco"); return; }
   const imp = Math.round(v*100)/100, btn = $("#salBtn");
-  confirmTap(btn, "sal", acc === "cuadre" ? `¿${SITIOS[lugar]} tiene ${eurC(cents(imp))}?` : `¿Apuntar ${eurC(cents(imp))}?`, async () => {
+  confirmTap(btn, ["sal", acc, lugar, imp].join("|"), acc === "cuadre" ? `¿${SITIOS[lugar]} tiene ${eurC(cents(imp))}?` : `¿Apuntar ${eurC(cents(imp))}?`, async () => {
     btn.textContent = "Apuntar";
     const now = Date.now(), col = lugar === "casa" ? "fuerte" : "dinero";
     try {

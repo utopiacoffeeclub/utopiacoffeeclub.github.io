@@ -198,6 +198,27 @@ module.exports = {
     assert.equal((await page.evaluate(() => __dinero.saldos())).cajon, 15000);
     assert.deepEqual(errors, []); await close();
   },
+  "lo traído de casa al cajón desde Saldos (sin cierreT) cuenta en Cierre: no vuelve a pedir traerlo": async (lib, assert) => {
+    const ct = Date.now() - H;
+    const cerrado = {col:"cierres", id:"c1", data:{openedAt:ct - 2*H, closedAt:ct, fondo:150, contado:110, esperado:110, diferencia:0, ventas:0, aCasa:0, queda:{"50":1, "20":3}, desglose:{"50":1, "20":3}}};
+    const traido = n => ({col:"fuerte", id:"s" + n, data:{t:ct + 60e3*n, tipo:"salida", de:"casa", a:"cajon", importe:n, concepto:"De casa al cajón"}});
+    // Traídos 20 de los 40: falta 20 y el botón propone 20
+    let {page, errors, close} = await lib.open({rows:datos(lib, {}, [cerrado, traido(20)], false), hash:"cierre"});
+    assert.match(await txt(page, "#cierreCerrada"), /Faltan 20,00 € para el fondo/);
+    assert.equal(await page.$eval("[data-cfalta]", b => b.dataset.cfalta), "2000");
+    await page.click("[data-cfalta]"); await page.waitForTimeout(300);
+    assert.equal((await page.evaluate(() => __dinero.saldos())).cajon, 15000);
+    assert.equal((await page.evaluate(() => __dinero.saldos())).casa, 20000 - 4000);
+    assert.equal(await page.$("[data-cfalta]"), null);
+    assert.deepEqual(errors, []); await close();
+    // Traídos los 40: ya no falta nada ni sale el botón
+    ({page, errors, close} = await lib.open({rows:datos(lib, {}, [cerrado, traido(40)], false), hash:"cierre"}));
+    const t = await txt(page, "#cierreCerrada");
+    assert.doesNotMatch(t, /Faltan/);
+    assert.match(t, /Traídos de casa 40,00 €/);
+    assert.equal(await page.$("[data-cfalta]"), null);
+    assert.deepEqual(errors, []); await close();
+  },
   "paso 4: el Bizum del turno entra en el banco": async (lib, assert) => {
     const ab = Date.now() - H;
     const rows = datos(lib, {}, [{col:"orders", id:"oa", data:{num:1, customer:"Pepe", items:[], total:4.5, pay:"bizum", status:"entregado", createdAt:ab + 60e3, day:lib.dayKey(ab)}}]);
