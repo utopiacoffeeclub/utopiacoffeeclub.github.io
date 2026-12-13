@@ -2512,7 +2512,8 @@ function renderArqueo(){
 /* ---------- CIERRE en pasos (con el nuevo dinero) ----------
    El contador de «Cerrar caja» (los mismos nodos, sin copiarlos) se mueve a la pestaña Cierre: 1 cuenta · 2 cuadre · 3 fondo · 4 Bizum y cerrar.
    Lo que se trae de casa o el cambio de monedas se apuntan en «fuerte» al cerrar (con t después del cierre, para que el cajón los sume). */
-let cierreOn = null, repManual = null, pendFalta = false, pendCambio = false;
+let cierreOn = null, repManual = null, pendFalta = false, pendCambio = false, pendTurno = null;   // pendTurno: openedAt del turno en que se marcaron
+const pendOk = () => { if (!(shift && shift.open) || pendTurno !== shift.openedAt){ pendFalta = pendCambio = false; pendTurno = null; } };
 function syncCierre(){
   const on = dineroOn(); if (on === cierreOn) return; cierreOn = on;
   const n = id => document.getElementById(id);
@@ -2566,6 +2567,7 @@ function avisosFondoHTML(faltaC, quedaC, piezas, cerrado){
   return out.length ? `<div class="sacar"><p class="h">Para el próximo día</p>${out.join("")}</div>` : "";
 }
 function renderCierrePasos(s, c){
+  pendOk();
   $("#cierreDetalle").innerHTML = `<div><span>Fondo al abrir</span><b>${eurC(s.fondo)}</b></div>
     <div><span>Efectivo vendido</span><b>${eurC(s.efectivo)}</b></div>
     <div><span>Propinas</span><b>${eurC(s.propTot)}</b></div>
@@ -2583,6 +2585,7 @@ function renderCierrePasos(s, c){
 function renderCierre(){
   const open = !!(shift && shift.open);
   $("#cierreSec").hidden = !open; $("#cierreCerrada").hidden = open || !gotShift;
+  pendOk();
   if (open){ $("#cierreDesde").textContent = "caja abierta desde las " + hhmm(shift.openedAt); renderArqueo(); return; }
   const c = lastClose(), fc = fondoCierre();
   let h = `<section><div class="ticket"><p class="hint">La caja está cerrada. Ábrela en Caja para empezar el turno.</p><button type="button" class="btn" data-cgo="caja">Ir a Caja</button></div></section>`;
@@ -2610,7 +2613,7 @@ $("#v-cierre").addEventListener("click", async e => {
     renderArqueo(); return;
   }
   if (!fa && !cm) return;
-  if (open){ if (fa) pendFalta = !pendFalta; else pendCambio = !pendCambio; renderArqueo(); return; }
+  if (open){ pendOk(); pendTurno = shift.openedAt; if (fa) pendFalta = !pendFalta; else pendCambio = !pendCambio; renderArqueo(); return; }
   const c = lastClose(); if (!db || !c) return;
   const b = fa || cm; b.disabled = true;
   try {
@@ -2628,6 +2631,8 @@ function lastClose(){ return closes.reduce((a,c) => (!a || (c.closedAt||0) > (a.
 function fondoAuto(){
   const c = lastClose();
   const hab = cfg("fondoHabitual", 150);
+  // Nuevo dinero: el cajón empieza con lo que se quedó al cerrar (más lo traído de casa y los cambios); lo demás ya fue a casa
+  if (dineroOn() && c && (numOk(c.aCasa) || (c.queda && typeof c.queda === "object"))) return {v:cajonCerradoC()/100, from:c, contado:Number(c.contado), nuevo:true};
   if (!(c && c.contado !== undefined && c.contado !== null && !isNaN(Number(c.contado)))) return {v:hab, from:null};
   const cont = Number(c.contado);
   // Con caja fuerte, el cajón empieza siempre con el fondo fijo: lo que sobra va a la caja fuerte y lo que falta sale de ella
@@ -2783,8 +2788,8 @@ function bancoMovs(){
   fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && movLugar(m, "banco")).forEach(m => list.push({t:m.t, c:movLugar(m, "banco") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
   return list.sort((a,b) => b.t - a.t);
 }
-function cajonMovs(){
-  const s = shiftSummary(), list = []; let desde, usados = new Set();
+function cajonMovs(sinTurno){
+  const s = sinTurno ? null : shiftSummary(), list = []; let desde, usados = new Set();
   if (s){ desde = shift.openedAt || 0; usados = new Set(s.movs.map(m => m.fuerteId).filter(Boolean)); list.push({t:desde, c:s.esperado, txt:"Debe haber con la caja abierta", k:"turno"}); }
   else {
     const c = lastClose(), hab = cents(cfg("fondoHabitual", 150)); desde = c ? (c.closedAt || 0) : 0;
@@ -2796,6 +2801,7 @@ function cajonMovs(){
   fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && !usados.has(m.id) && movLugar(m, "cajon")).forEach(m => list.push({t:m.t, c:movLugar(m, "cajon") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
   return list.sort((a,b) => b.t - a.t);
 }
+const cajonCerradoC = () => cajonMovs(true).reduce((a,m) => a + m.c, 0);   // lo que hay en el cajón con la caja cerrada
 function saldos(){
   const sum = l => l.reduce((a,m) => a + m.c, 0), sm = safeMovs(), bm = bancoMovs(), cm = cajonMovs();
   const casa = sm ? sum(sm) : null, banco = bm ? sum(bm) : null, cajon = sum(cm);   // null: ese sitio aún no se ha empezado a llevar
@@ -2827,7 +2833,9 @@ function renderCaja(){
     const fa = fondoAuto(), inp = $("#fondo");
     // Se rellena solo si no lo has cambiado tú
     if (document.activeElement !== inp && (inp.value === "" || inp.value === fondoPrefill)){ inp.value = fmtIn(fa.v); fondoPrefill = inp.value; }
-    $("#fondoHint").innerHTML = fa.from && fa.sacar
+    $("#fondoHint").innerHTML = fa.nuevo
+      ? `Al cerrar el ${dmy(fa.from.closedAt)} se quedaron en el cajón <b>${eur(fa.v)}</b> (con lo traído de casa y los cambios apuntados): empieza con eso, lo demás ya fue a casa.${fa.v < cfg("fondoHabitual", 150) ? ` Para llegar a los ${eur(cfg("fondoHabitual", 150))} de fondo faltan ${eur(cfg("fondoHabitual", 150) - fa.v)}: apúntalo en Cierre.` : ""}`
+      : fa.from && fa.sacar
       ? `Al cerrar el ${dmy(fa.from.closedAt)} contasteis <b>${eur(fa.contado)}</b>. Deja <b>${eur(fa.v)}</b> de fondo y ${config && config.cajaFuerte ? `pasa <b>${eur(fa.sacar)}</b> a la caja fuerte (ya está sumado allí).` : `saca <b>${eur(fa.sacar)}</b> del cajón.`}${fa.from.desglose && Object.keys(fa.from.desglose).length ? retiradaHTML(haveFrom(fa.from.desglose), Math.round(fa.sacar*100)) : `<br><span class="mins">Al cerrar no se contó billete a billete: la próxima vez cuenta por monedas y te diré cuáles sacar.</span>`}`
       : fa.from
       ? `Es lo que contasteis al cerrar el ${dmy(fa.from.closedAt)} a las ${hhmm(fa.from.closedAt)}: <b>${eur(fa.v)}</b>${fa.v < cfg("fondoHabitual", 150) ? `. Para llegar a los ${eur(cfg("fondoHabitual", 150))} de fondo faltan ${eur(cfg("fondoHabitual", 150) - fa.v)}` : ""}. Si sacasteis o metisteis dinero después, cámbialo antes de abrir.`
@@ -2965,6 +2973,7 @@ $("#closeBtn").addEventListener("click", e => {
   if (countedCents() === 0 && (shiftSummary()?.esperado || 0) > 0){ toast("Cuenta el cajón antes de cerrar"); (closeExpress ? $("#closeTotal") : $("#d-0")).focus(); return; }
   confirmTap(btn, "close", "¿Cerrar la caja? Toca otra vez", async () => {
     const s = shiftSummary(), c = countedCents(), now = Date.now();
+    pendOk();
     btn.disabled = true;
     try {
       const desglose = {}; DENOMS.forEach((d,i) => { if (counts[i]) desglose[String(d)] = counts[i]; });
@@ -2977,14 +2986,17 @@ $("#closeBtn").addEventListener("click", e => {
         movs:s.movs, desglose, productos:s.productos, horas:s.horas, vueltas:s.vueltas, espera:s.espera,
         propinas:s.propTot/100, ventasBizum:s.bizum/100, ventasDebe:s.debe/100, mins:s.mins, invit:s.invit, fidel:s.fidel, pares:s.pares, express: closeExpress});
       await db.doc("turno/actual").set({open:false, closedAt:now});
+      let msg = "Caja cerrada";
       if (nuevo){   // lo que hay que traer de casa y el cambio de monedas, justo después del cierre (el cajón empieza con lo que se quedó)
-        if (pendFalta && r.falta > 0) await db.collection("fuerte").add(fuerteFalta(r.falta, now, now + 1));
-        const cb = r.piezas ? cambioFondo(r.queda) : null;
-        if (pendCambio && cb && cb.okC && piezasValor(cb.traer)) await db.collection("fuerte").add(fuerteCambio(cb, now, now + 2));
+        try {
+          if (pendFalta && r.falta > 0) await db.collection("fuerte").add(fuerteFalta(r.falta, now, now + 1));
+          const cb = r.piezas ? cambioFondo(r.queda) : null;
+          if (pendCambio && cb && cb.okC && piezasValor(cb.traer)) await db.collection("fuerte").add(fuerteCambio(cb, now, now + 2));
+        } catch(err){ msg = "Caja cerrada; apunta lo traído de casa desde Cierre"; }
       }
-      repManual = null; pendFalta = pendCambio = false; $("#cierreNota").value = "";
+      repManual = null; pendFalta = pendCambio = false; pendTurno = null; $("#cierreNota").value = "";
       DENOMS.forEach((d,i) => { counts[i] = 0; $("#d-"+i).value = ""; $("#ds-"+i).textContent = eur(0); }); $("#closeTotal").value = "";
-      toast("Caja cerrada");
+      toast(msg);
     } catch(err){ toast("No se pudo cerrar. Revisa la conexión."); }
     finally { btn.disabled = false; btn.textContent = "Cerrar caja y guardar"; }
   });

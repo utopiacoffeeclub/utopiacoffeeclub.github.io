@@ -97,6 +97,62 @@ module.exports = {
     assert.equal(s.cajon, 15000); assert.equal(s.casa, 16000);
     assert.deepEqual(errors, []); await close();
   },
+  "tras tocar una pieza (170 € en el cajón), el turno siguiente abre con 170 € y el cajón no cambia": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"cierre"});
+    await cuenta(page, CAJON_29N);
+    await page.click('#cierreReparto [data-col=casa] [data-pz="2000"]');
+    await cerrar(page);
+    const antes = (await page.evaluate(() => __dinero.saldos())).cajon;
+    assert.equal(antes, 17000);
+    await page.evaluate(() => { location.hash = "caja"; }); await page.waitForTimeout(300);
+    assert.doesNotMatch(await txt(page, "#fondoHint"), /saca|pasa .* a la caja fuerte/i);
+    await page.click("#openBtn"); await page.waitForTimeout(400);
+    const t = (await docs(page, "turno"))[0];
+    assert.equal(t.open, true); assert.equal(t.fondo, 170);
+    assert.equal((await page.evaluate(() => __dinero.saldos())).cajon, antes);
+    assert.deepEqual(errors, []); await close();
+  },
+  "sin caja fuerte, «Faltan 40» con 110 € contados: al abrir, el fondo es 150 €": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib, {cajaFuerte:null}), hash:"cierre"});
+    await cuenta(page, {0:1, 1:3});
+    await page.click("[data-cfalta]");
+    await cerrar(page);
+    await page.evaluate(() => { location.hash = "caja"; }); await page.waitForTimeout(300);
+    await page.click("#openBtn"); await page.waitForTimeout(400);
+    assert.equal((await docs(page, "turno"))[0].fondo, 150);
+    assert.deepEqual(errors, []); await close();
+  },
+  "con el interruptor apagado, el fondo al abrir es el de siempre aunque el último cierre tenga aCasa": async (lib, assert) => {
+    const c = {col:"cierres", id:"c1", data:{openedAt:Date.now() - 3*H, closedAt:Date.now() - H, fondo:150, contado:206.1, esperado:206.1, diferencia:0, ventas:0, aCasa:36.1, queda:{"20":5}}};
+    const {page, errors, close} = await lib.open({rows:datos(lib, {nuevoDinero:false}, [c], false), hash:"caja"});
+    await page.click("#openBtn"); await page.waitForTimeout(400);
+    assert.equal((await docs(page, "turno"))[0].fondo, 150);
+    assert.deepEqual(errors, []); await close();
+  },
+  "si falla apuntar lo traído de casa, dice que la caja sí se cerró": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"cierre"});
+    await cuenta(page, {0:1, 1:3});
+    await page.click("[data-cfalta]");
+    // La base falsa rechaza lo que se escribe en «fuerte»
+    await page.evaluate(() => { const set = __rows.set.bind(__rows); __rows.set = (k, v) => { if (k.startsWith("fuerte|")) throw new Error("sin conexión"); return set(k, v); }; });
+    await cerrar(page);
+    assert.match(await page.$eval(".toast", e => e.textContent), /Caja cerrada; apunta lo traído de casa desde Cierre/);
+    assert.equal((await docs(page, "turno"))[0].open, false);
+    assert.equal((await docs(page, "cierres")).length, 1);
+    assert.deepEqual(errors, []); await close();
+  },
+  "lo marcado para apuntar al cerrar no pasa a otro turno si la caja se cierra en otro aparato": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"cierre"});
+    await cuenta(page, {0:1, 1:3});
+    await page.click("[data-cfalta]");
+    assert.equal(await page.$eval("[data-cfalta]", b => b.getAttribute("aria-pressed")), "true");
+    // Otro aparato cierra la caja y después se abre otro turno
+    const turno = d => page.evaluate(d => supabase.createClient().rpc("merge_doc", {p_col:"turno", p_id:"actual", p_patch:d}), d);
+    await turno({open:false, closedAt:Date.now()}); await page.waitForTimeout(300);
+    await turno({open:true, openedAt:Date.now(), fondo:150}); await page.waitForTimeout(300);
+    assert.equal(await page.$eval("[data-cfalta]", b => b.getAttribute("aria-pressed")), "false");
+    assert.deepEqual(errors, []); await close();
+  },
   "«Solo el total» con 200 €: van 50 € a casa y no hay piezas": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib), hash:"cierre"});
     await page.click('#closeMode [data-cm="express"]');
