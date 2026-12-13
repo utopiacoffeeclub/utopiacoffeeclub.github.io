@@ -7,11 +7,11 @@ module.exports = {
     assert.deepEqual(g, ["mostrador","cafetera","dinero","almacen","ajustes"]);
     sinErrores(assert, errors); await close();
   },
-  "Dinero enseña Caja, Cierre, Caja fuerte, Gastos y Datos": async (lib, assert) => {
+  "Dinero enseña Caja, Cierre, Saldos, Gastos y Datos": async (lib, assert) => {
     const {page, errors, close} = await lib.open();
     await page.click('.tabs [data-group="dinero"]'); await page.waitForTimeout(150);
     const subs = await page.$$eval("#subNav button:not([hidden])", b => b.map(x => x.textContent.trim()));
-    assert.deepEqual(subs, ["Caja","Cierre","Caja fuerte","Gastos","Datos"]);
+    assert.deepEqual(subs, ["Caja","Cierre","Saldos","Gastos","Datos"]);
     sinErrores(assert, errors); await close();
   },
   "con el nuevo dinero apagado, Dinero enseña Caja, Caja fuerte, Gastos y Datos": async (lib, assert) => {
@@ -38,7 +38,7 @@ module.exports = {
     rows.push(...lib.orders(rows, 40, {names:["María Fernanda de los Ángeles","Pablo","Belén Gutiérrez-Santamaría"], pend: i => i % 3 === 0}));
     rows.push({col:"turno", id:"actual", data:{open:true, openedAt:Date.now() - 3600e3, fondo:150, movs:[]}});
     const {page, errors, close} = await lib.open({width:360, rows});
-    for (const p of ["pedidos","tienda","barra","caja","fuerte","gastos","datos","carta","escandallos","inventario","compra","qr","equipo"]){
+    for (const p of ["pedidos","tienda","barra","caja","cierre","saldos","fuerte","gastos","datos","carta","escandallos","inventario","compra","qr","equipo"]){
       await page.evaluate(h => { location.hash = h; }, p); await page.waitForTimeout(150);
       await page.evaluate(() => document.querySelectorAll("main details").forEach(d => { d.open = true; }));
       const sub = await page.$eval("#sub", e => e.textContent); assert.ok(sub && !/undefined/.test(sub), `#${p} no cambió de pantalla`);

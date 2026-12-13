@@ -31,7 +31,9 @@ module.exports = {
     assert.deepEqual(errors, []); await close();
   },
   "en la pestaña Caja fuerte no sale el resumen": async (lib, assert) => {
-    const {page, errors, close} = await lib.open({rows:datos(lib).rows});
+    // la pestaña Caja fuerte solo está con el nuevo dinero apagado (encendido, la sustituye Saldos)
+    const rows = datos(lib).rows; rows.find(r => r.col === "config").data.nuevoDinero = false;
+    const {page, errors, close} = await lib.open({rows});
     await page.click('.tabs [data-group="dinero"]'); await page.click('#subNav [data-page="fuerte"]'); await page.waitForTimeout(200);
     assert.equal(await page.$eval("#cajaHoy", e => e.offsetHeight), 0);
     assert.deepEqual(errors, []); await close();

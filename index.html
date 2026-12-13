@@ -479,6 +479,14 @@ table.t tr:last-child td{border-bottom:0}
 .reparto .pz{display:flex;justify-content:space-between;gap:6px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 8px;font:inherit;font-size:.95rem;color:var(--ink);text-align:left}
 .reparto .pz b{font-variant-numeric:tabular-nums}
 .reparto .empty{font-size:.9rem;padding:6px 0}
+/* Saldos: la tarjeta del cajón y el total ocupan la fila entera; piezas del fondo, en rojo las que van cortas */
+.kpi.wide{grid-column:1/-1}
+.kpi .piezas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.kpi .pieza{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:.9rem;font-variant-numeric:tabular-nums;background:var(--bg)}
+.kpi .pieza.corta{border-color:var(--danger);color:var(--danger);font-weight:700}
+#v-saldos .warn{margin:0;color:var(--danger);font-size:.9rem;font-weight:700}
+#v-saldos .ticket{display:grid;gap:10px}
+#salKpis{grid-template-columns:1fr 1fr}
 .unpaidbox #unpaidTot{color:var(--danger);font-weight:700}
 .pend.who{cursor:pointer}
 .pend.who .n{color:var(--muted);font-size:.85rem;font-weight:600}
@@ -526,7 +534,8 @@ table.t tr:last-child td{border-bottom:0}
   <nav class="subnav" id="subNav" aria-label="Apartados" hidden>
     <button type="button" data-page="caja" data-g="dinero">Caja</button>
     <button type="button" data-page="cierre" data-g="dinero" data-dinero="1">Cierre</button>
-    <button type="button" data-page="fuerte" data-g="dinero">Caja fuerte</button>
+    <button type="button" data-page="saldos" data-g="dinero" data-dinero="1">Saldos</button>
+    <button type="button" data-page="fuerte" data-g="dinero" data-sindinero="1">Caja fuerte</button>
     <button type="button" data-page="gastos" data-g="dinero">Gastos</button>
     <button type="button" data-page="datos" data-g="dinero">Datos</button>
     <button type="button" data-page="tienda" data-g="dinero" data-pc="1">Tienda</button>
@@ -763,6 +772,29 @@ table.t tr:last-child td{border-bottom:0}
         <div class="field"><label for="cierreNota">Nota del cierre (opcional)</label><input type="text" id="cierreNota" maxlength="120" autocomplete="off" placeholder="Ej. Faltan 2 € de una vuelta mal dada"></div>
       </div></section>
     </div>
+  </div>
+
+  <!-- DINERO · SALDOS (con el nuevo dinero encendido; sustituye a «Caja fuerte») -->
+  <div id="v-saldos" hidden>
+    <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis" id="salKpis"></div><div id="salIni"></div></section>
+    <section><div class="sec-h"><h2>Mover dinero</h2></div><div class="ticket">
+      <div class="field"><label for="salAcc">Qué haces</label><select id="salAcc">
+        <option value="ingreso">Ingresar en el banco</option><option value="pago">Pagar a un proveedor</option><option value="cambio">Llevar cambio al cajón</option>
+        <option value="beneficio">Sacar beneficios</option><option value="entrada">Meter dinero</option><option value="cuadre">Cuadrar con el saldo real</option></select></div>
+      <div id="salSitioBox"><p class="hint" id="salSitioTxt"></p><div class="seg" id="salSitio"><button type="button" data-sitio="casa" aria-pressed="true">Casa</button><button type="button" data-sitio="banco" aria-pressed="false">Banco</button></div></div>
+      <div class="field" id="salCatBox" hidden><label for="salCat">Categoría del gasto</label><select id="salCat"></select></div>
+      <div class="movform">
+        <div class="field"><label for="salAmt" id="salAmtLbl">Importe (€)</label><input type="text" id="salAmt" inputmode="decimal" autocomplete="off" placeholder="20,00"></div>
+        <div class="field" id="salTxtBox"><label for="salTxt">Concepto</label><input type="text" id="salTxt" autocomplete="off" maxlength="60" placeholder="Opcional"></div>
+      </div>
+      <p class="warn" id="salAviso" hidden>Con la caja abierta: lo que sacas del cajón durante el turno ya va a Casa solo. No lo apuntes aquí otra vez.</p>
+      <div id="salCambio"></div>
+      <button type="button" class="btn primary" id="salBtn">Apuntar</button>
+    </div></section>
+    <section><div class="sec-h"><h2>Historial</h2></div>
+      <div class="seg" id="salFiltro"><button type="button" data-hf="todo" aria-pressed="true">Todo</button><button type="button" data-hf="cajon" aria-pressed="false">Cajón</button><button type="button" data-hf="casa" aria-pressed="false">Casa</button><button type="button" data-hf="banco" aria-pressed="false">Banco</button></div>
+      <div class="pending" id="salHist" style="margin-top:8px"></div>
+    </section>
   </div>
 
   <!-- OFICINA · GASTOS -->
@@ -1053,12 +1085,12 @@ function parseMoney(v){
 }
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
-const VIEWS = ["pedidos","barra","tienda","caja","cierre","carta","gastos","datos","ajustes"];
-const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", qr:"Ajustes · QR y pagos", equipo:"Ajustes · equipo y este aparato"};
+const VIEWS = ["pedidos","barra","tienda","caja","cierre","saldos","carta","gastos","datos","ajustes"];
+const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", qr:"Ajustes · QR y pagos", equipo:"Ajustes · equipo y este aparato"};
 // Cada apartado: qué pantalla enseña (v) y en qué botón de arriba vive (g)
 const PAGES = {
   pedidos:{v:"pedidos", g:"mostrador"}, tienda:{v:"tienda", g:"mostrador"}, barra:{v:"barra", g:"cafetera"},
-  caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"},
+  caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, saldos:{v:"saldos", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"},
   carta:{v:"carta", g:"almacen"}, escandallos:{v:"ajustes", g:"almacen", aj:"suministros", sup:"esc"}, inventario:{v:"ajustes", g:"almacen", aj:"suministros", sup:"inv"}, compra:{v:"ajustes", g:"almacen", aj:"compra"},
   qr:{v:"ajustes", g:"ajustes", aj:"qr"}, equipo:{v:"ajustes", g:"ajustes", aj:"equipo"}
 };
@@ -1131,6 +1163,8 @@ function setView(p){
   // (la carta sí: se abre desde «Editar carta y precios» de la Cafetera)
   if (ipadBarra() && p !== "carta" && ["mostrador","dinero","almacen"].includes(groupOf(p))) p = "barra";
   if (p === "cierre" && !dineroOn()) p = "caja";   // con el cierre de siempre, se cierra en Caja
+  if (p === "saldos" && !dineroOn()) p = "fuerte";  // y la caja fuerte sigue donde estaba
+  else if (p === "fuerte" && dineroOn()) p = "saldos";
   const P = PAGES[p], g = groupOf(p);
   page = p; view = P.v;
   lsSet("vista2", p); lsSet("g-"+g, p);
@@ -1152,7 +1186,7 @@ function syncSubNav(){
   const p = page, g = groupOf(p);
   let n = 0;
   document.querySelectorAll("#subNav [data-page]").forEach(b => {
-    const on = b.dataset.g === g && (!b.dataset.pc || pcOffice()) && (!b.dataset.dinero || dineroOn()) && !(ipadBarra() && g === "almacen");
+    const on = b.dataset.g === g && (!b.dataset.pc || pcOffice()) && (!b.dataset.dinero || dineroOn()) && (!b.dataset.sindinero || !dineroOn()) && !(ipadBarra() && g === "almacen");
     b.hidden = !on; if (on) n++;
     b.setAttribute("aria-pressed", String(b.dataset.page === p));
     if (on && b.dataset.page === p) b.scrollIntoView({block:"nearest", inline:"nearest"});
@@ -2523,6 +2557,8 @@ function syncCierre(){
   $("#f-close").closest("section").hidden = on;
   syncSubNav();
   if (!on && page === "cierre") goView("caja");
+  if (!on && page === "saldos") goView("fuerte");
+  if (on && page === "fuerte") goView("saldos");
 }
 const fondoCierre = () => cents(cfg("fondoHabitual", 150));
 const piezasEur = p => { const r = {}; Object.keys(p||{}).map(Number).sort((a,b) => b-a).forEach(d => { if (p[d] > 0) r[String(d/100)] = p[d]; }); return r; };
@@ -2626,6 +2662,112 @@ const catOptions = sel => `${CATS.map(c => `<option${c === sel ? " selected" : "
 $("#movCat").innerHTML = catOptions("Leche y bebidas vegetales");
 $("#gCat").innerHTML = catOptions("Café y matcha");
 $("#fCat").innerHTML = catOptions("Alquiler");
+/* ---------- SALDOS (con el nuevo dinero) ----------
+   Tarjetas de Cajón, Casa y Banco, acciones para mover dinero entre ellos e historial. Lo que toca Casa se guarda en «fuerte», lo demás en «dinero»;
+   los pagos a proveedores son gastos con «desde». Con la caja abierta, traer dinero de casa al cajón es una entrada del turno. */
+$("#salCat").innerHTML = catOptions("Café y matcha");
+let salSitio = "casa", salHf = "todo";
+// Piezas que hay en el cajón con la caja cerrada: las que se quedaron en el último cierre más los cambios de monedas posteriores
+function cajonPiezas(){
+  const c = lastClose(); if (!c || !c.queda || typeof c.queda !== "object") return null;
+  let p = haveFrom(c.queda);
+  fuerte.concat(dineroCol).filter(m => m.tipo === "cambio" && m.a === "cajon" && m.piezas && (m.t||0) > (c.closedAt||0)).sort((a,b) => a.t - b.t)
+    .forEach(m => { p = sumaPiezas(sumaPiezas(p, haveFrom(m.piezas.traer)), haveFrom(m.piezas.llevar), -1); });
+  return p;
+}
+const setHTML = (el, h) => { if (el._h !== h){ el._h = h; el.innerHTML = h; } };   // sin repintar si no cambia (no se pierde lo que se está escribiendo)
+const SITIOS = {cajon:"Cajón", casa:"Casa", banco:"Banco"};
+function syncSalForm(){
+  const acc = $("#salAcc").value, open = !!(shift && shift.open), conSitio = !["ingreso","cambio"].includes(acc);
+  $("#salSitioBox").hidden = !conSitio;
+  $("#salSitioTxt").textContent = ({pago:"Se paga desde", beneficio:"Sale de", entrada:"Entra en", cuadre:"Qué has contado"})[acc] || "";
+  $("#salSitio").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sitio === salSitio)));
+  $("#salCatBox").hidden = acc !== "pago";
+  $("#salAmtLbl").textContent = acc === "cuadre" ? "Hay de verdad (€)" : acc === "cambio" ? "Traigo de casa (€)" : "Importe (€)";
+  $("#salTxtBox").hidden = acc === "cuadre";
+  $("#salAviso").hidden = !(open && (acc === "ingreso" || (["pago","beneficio","entrada"].includes(acc) && salSitio === "casa")));
+  renderSalCambio();
+}
+function renderSalCambio(){
+  const el = $("#salCambio");
+  if ($("#salAcc").value !== "cambio"){ setHTML(el, ""); return; }
+  if (shift && shift.open){ setHTML(el, `<p class="hint">Con la caja abierta, lo que traigas de casa entra en el turno. El cambio de monedas se hace al cerrar, en Cierre.</p>`); return; }
+  const c = lastClose(), pz = cajonPiezas(), falta = Math.max(0, fondoCierre() - cajonCerradoC());
+  setHTML(el, avisosFondoHTML(falta, pz || {}, !!pz, c || {closedAt:null}) || `<p class="hint">El cajón tiene el fondo completo.</p>`);
+}
+function renderSaldos(){
+  const s = saldos(), open = !!(shift && shift.open), pz = cajonPiezas(), ideal = fondoPiezas();
+  const k = (id, v, lbl, extra = "", cls = "") => `<div class="kpi ${cls}${v !== null && v < 0 ? " neg" : ""}" data-sal="${id}"><b>${v === null ? "—" : eurC(v)}</b><span>${lbl}</span>${extra}</div>`;
+  const ds = [...new Set([...Object.keys(ideal), ...Object.keys(pz || {})].map(Number))].filter(d => (pz && pz[d]) || ideal[d]).sort((a,b) => b-a);
+  const piezas = pz ? `<div class="piezas">${ds.map(d => { const n = pz[d]||0, i = ideal[d]||0;
+      return `<span class="pieza${n < i ? " corta" : ""}" data-pieza="${d}">${n} × ${nombrePieza(d)}${n < i ? ` · faltan ${i - n}` : ""}</span>`; }).join("")}</div>
+      <span>${open ? "Piezas del último cierre: con la caja abierta van cambiando." : `En rojo, lo que falta para el fondo de ${eurC(piezasValor(ideal))}.`}</span>`
+    : `<span><br>El último cierre no guardó las piezas.</span>`;
+  $("#salKpis").innerHTML = k("cajon", s.cajon, open ? "en el cajón · caja abierta, lo que debe haber" : "en el cajón", piezas, "wide")
+    + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco")
+    + k("total", s.total, "en total", "", "key wide");
+  setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
+    + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
+      <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>` : ""));
+  const hist = (salHf === "todo" ? ["cajon","casa","banco"] : [salHf]).flatMap(l => s.movs[l].map(m => ({...m, l}))).sort((a,b) => b.t - a.t).slice(0, 60);
+  $("#salHist").innerHTML = hist.length ? hist.map(m => `<div class="pend"><span class="mins">${dmy(m.t)}</span><span class="pname" style="font-weight:500">${esc(m.txt)}${salHf === "todo" ? ` <span class="mins">· ${SITIOS[m.l]}</span>` : ""}</span><b style="color:${m.c < 0 ? "var(--danger)" : "var(--ready)"}">${m.c < 0 ? "−" : "+"}${eurC(Math.abs(m.c))}</b></div>`).join("") : `<div class="empty">Sin movimientos.</div>`;
+  syncSalForm();
+}
+$("#salAcc").addEventListener("change", syncSalForm);
+$("#salSitio").addEventListener("click", e => { const b = e.target.closest("[data-sitio]"); if (!b) return; salSitio = b.dataset.sitio; syncSalForm(); });
+$("#salFiltro").addEventListener("click", e => { const b = e.target.closest("[data-hf]"); if (!b) return; salHf = b.dataset.hf;
+  $("#salFiltro").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderSaldos(); });
+$("#salIni").addEventListener("submit", async e => {
+  e.preventDefault(); if (!db) return;
+  const f = e.target, l = f.dataset.ini, inp = f.querySelector("input"), v = parseMoney(inp.value);
+  if (isNaN(v) || v < 0){ toast("Escribe cuánto hay"); inp.focus(); return; }
+  const now = Date.now(); inp.blur();
+  if (l === "casa") await setCfg({cajaFuerte:{saldo:Math.round(v*100)/100, desde:now}}, "Casa: saldo guardado");
+  else await setCfg({dinero:{...((config && config.dinero) || {inicio:now}), banco:Math.round(v*100)/100, bancoDesde:now, bancoAntes:bizumPendiente()/100}}, "Banco: saldo guardado");
+  renderSaldos();
+});
+$("#salCambio").addEventListener("click", e => {
+  const fa = e.target.closest("[data-cfalta]"), cm = e.target.closest("[data-ccambio]"), b = fa || cm;
+  if (!b || !db || (shift && shift.open)) return;
+  confirmTap(b, "salc" + (fa ? "f" : "c"), "¿Seguro? Toca otra vez", async () => {
+    const c = lastClose(), ct = c ? c.closedAt : null; b.disabled = true;
+    try {
+      if (fa) await db.collection("fuerte").add(fuerteFalta(Number(fa.dataset.cfalta), ct, Date.now()));
+      else { const cb = cambioFondo(cajonPiezas() || {}); if (cb.okC) await db.collection("fuerte").add(fuerteCambio(cb, ct, Date.now())); }
+      toast("Apuntado"); renderSaldos();
+    } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); b.disabled = false; }
+  });
+});
+$("#salBtn").addEventListener("click", () => {
+  if (!db) return;
+  const acc = $("#salAcc").value, v = parseMoney($("#salAmt").value), txt = $("#salTxt").value.trim(), s = saldos(), open = !!(shift && shift.open);
+  const lugar = (acc === "ingreso" || acc === "cambio") ? "casa" : salSitio;
+  if (isNaN(v) || v < 0 || (v === 0 && acc !== "cuadre")){ toast(acc === "cuadre" ? "Escribe cuánto hay" : "Escribe un importe mayor que 0"); $("#salAmt").focus(); return; }
+  if (lugar === "casa" && s.casa === null && acc !== "cuadre"){ toast("Primero cuenta lo que hay en casa"); return; }
+  if ((acc === "ingreso" || lugar === "banco") && s.banco === null){ toast("Primero pon el saldo real del banco"); return; }
+  const imp = Math.round(v*100)/100, btn = $("#salBtn");
+  confirmTap(btn, "sal", acc === "cuadre" ? `¿${SITIOS[lugar]} tiene ${eurC(cents(imp))}?` : `¿Apuntar ${eurC(cents(imp))}?`, async () => {
+    btn.textContent = "Apuntar";
+    const now = Date.now(), col = lugar === "casa" ? "fuerte" : "dinero";
+    try {
+      if (acc === "ingreso") await db.collection("fuerte").add({t:now, tipo:"ingreso", de:"casa", a:"banco", importe:imp, concepto:txt || "Ingreso en el banco"});
+      else if (acc === "pago") await db.collection("gastos").add({fecha:dayKey(now), concepto:txt || "Pago a proveedor", categoria:$("#salCat").value, importe:imp, origen:"manual", desde:lugar, t:now});
+      else if (acc === "cambio"){
+        if (open) await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:imp, concepto:txt || "De casa al cajón"}]});
+        else await db.collection("fuerte").add({t:now, tipo:"salida", de:"casa", a:"cajon", importe:imp, concepto:txt || "De casa al cajón"});
+      }
+      else if (acc === "beneficio") await db.collection(col).add({t:now, tipo:"beneficio", de:lugar, a:"fuera", importe:imp, concepto:txt || "Sacamos beneficios"});
+      else if (acc === "entrada") await db.collection(col).add({t:now, tipo:"entrada", de:"fuera", a:lugar, importe:imp, concepto:txt || "Metemos dinero"});
+      else if (acc === "cuadre"){
+        if (lugar === "casa" && s.casa === null) await setCfg({cajaFuerte:{saldo:imp, desde:now}});
+        else if (lugar === "casa") await db.collection("fuerte").add({t:now, tipo:"cuadre", a:"casa", importe:imp, concepto:"Casa contada"});
+        else await db.collection("dinero").add({t:now, tipo:"cuadre", a:"banco", importe:imp, antes:bizumPendiente()/100, concepto:"Saldo real del banco"});
+      }
+      $("#salAmt").value = ""; $("#salTxt").value = ""; document.activeElement && document.activeElement.blur();
+      toast("Apuntado"); renderSaldos();
+    } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
+  });
+});
 // Fondo automático: lo que se contó en el cajón al cerrar el último turno
 function lastClose(){ return closes.reduce((a,c) => (!a || (c.closedAt||0) > (a.closedAt||0)) ? c : a, null); }
 function fondoAuto(){
@@ -2781,13 +2923,37 @@ function bizumMovs(){
 }
 function bancoMovs(){
   const d = config && config.dinero; if (!d || !numOk(d.banco)) return null;   // sin saldo de partida: banco sin empezar
-  let desde = Number(d.inicio) || 0, list = [{t:desde, c:cents(d.banco), txt:"Saldo de partida", k:"saldo"}];
-  const cq = cuadreDe("banco", desde); if (cq){ desde = cq.t; list = [{t:desde, c:cents(cq.importe), txt:cq.concepto || "Saldo real del banco", k:"saldo"}]; }
-  bizumMovs().filter(m => !cq || m.t > desde).forEach(m => list.push(m));
+  let desde = Number(d.inicio) || 0, corte = null;
+  if (Number(d.bancoDesde) > 0){ desde = Number(d.bancoDesde); corte = {t:desde, antes:cents(d.bancoAntes)}; }   // empezado con «Saldo real del banco hoy»
+  let list = [{t:desde, c:cents(d.banco), txt:"Saldo de partida", k:"saldo"}];
+  const cq = cuadreDe("banco", desde); if (cq){ desde = cq.t; corte = {t:cq.t, antes:cents(cq.antes)}; list = [{t:desde, c:cents(cq.importe), txt:cq.concepto || "Saldo real del banco", k:"saldo"}]; }
+  bizumTras(corte).forEach(m => list.push(m));
   gastos.filter(g => g.desde === "banco" && (g.t||0) > desde).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto"}));
   fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && movLugar(m, "banco")).forEach(m => list.push({t:m.t, c:movLugar(m, "banco") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
   return list.sort((a,b) => b.t - a.t);
 }
+// Bizum que cuentan después de un corte del banco (saldo de partida puesto a mano o cuadre): solo los cobrados después.
+// De la caja abierta, sus pedidos por Bizum cobrados tras el corte; del primer cierre posterior se descuenta «antes»
+// (el Bizum que ya había en la caja abierta y los sueltos aún sin cierre cuando se cuadró: ese cierre los vuelve a traer)
+function bizumTras(corte){
+  const l = bizumMovs(); if (!corte) return l;
+  const prox = closes.filter(c => (c.closedAt||0) > corte.t).reduce((a,c) => !a || c.closedAt < a.closedAt ? c : a, null);
+  let resta = corte.antes || 0; const out = [];
+  l.forEach(m => {
+    if (m.k === "turno"){
+      if ((shift.openedAt||0) >= corte.t){ out.push(m); return; }
+      const c = shiftOrders().filter(o => ACTIVE(o) && o.pay === "bizum" && (o.paidAt || o.createdAt || 0) > corte.t).reduce((a,o) => a + cents(o.total), 0);
+      if (c) out.push({...m, c}); return;
+    }
+    if (!(m.t > corte.t)) return;
+    if (prox && m.k === "cierre" && m.t === prox.closedAt && resta > 0){ const q = Math.min(resta, m.c); resta -= q; if (m.c > q) out.push({...m, c:m.c - q}); return; }
+    out.push(m);
+  });
+  return out;
+}
+// Bizum ya cobrado que un cierre futuro apuntará (caja abierta y sueltos sin cierre): se guarda al cuadrar el banco como «antes»
+const bizumPendiente = () => { const ab = shift && shift.open && !closes.some(c => c.openedAt === shift.openedAt) ? ((shiftSummary()||{}).bizum || 0) : 0;
+  return ab + (dineroIni() !== null ? bizumFueraCierre(Date.now()).c : 0); };
 function cajonMovs(sinTurno){
   const s = sinTurno ? null : shiftSummary(), list = []; let desde, usados = new Set();
   if (s){ desde = shift.openedAt || 0; usados = new Set(s.movs.map(m => m.fuerteId).filter(Boolean)); list.push({t:desde, c:s.esperado, txt:"Debe haber con la caja abierta", k:"turno"}); }
@@ -4101,6 +4267,7 @@ function renderAll(){
   else if (view === "tienda") renderTienda();
   else if (view === "caja"){ renderClaude(); renderSafe(); renderCaja(); renderDebts(); }
   else if (view === "cierre") renderCierre();
+  else if (view === "saldos") renderSaldos();
   else if (view === "gastos"){ renderGastos(); renderPrices(); }
   else if (view === "datos"){ renderDatos(); renderBox(); renderDur(); renderSlow(); renderCombos(); }
   else renderAjustes();
@@ -4542,14 +4709,14 @@ async function boot(){
     softRender();
   }, err => setNotice("No se pudo cargar la caja.", true));
   db.collection("cierres").orderBy("closedAt", "desc").limit(400).onSnapshot(snap => { closes = snap.docs.map(d => ({id:d.id, ...d.data()})); softRender(); }, err => {});
-  db.collection("gastos").orderBy("fecha", "desc").limit(800).onSnapshot(snap => { gastos = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "gastos") renderGastos(); if (view === "caja") renderSafe(); }, err => {});
+  db.collection("gastos").orderBy("fecha", "desc").limit(800).onSnapshot(snap => { gastos = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "gastos") renderGastos(); if (view === "caja") renderSafe(); if (view === "saldos") renderSaldos(); }, err => {});
   db.collection("fijos").onSnapshot(snap => { fijos = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "gastos") renderGastos(); }, err => {});
   db.collection("insumos").onSnapshot(snap => { insumos = snap.docs.map(d => ({id:d.id, ...d.data()})); softRender(); }, err => {});
   setTimeout(flushOutbox, 3000);
   db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "datos") renderBox(); }, err => {});
   db.collection("claude").onSnapshot(snap => { const d = snap.docs.find(x => x.id === "semana"); claudeDoc = d ? d.data() : null; renderClaude(); }, err => {});
-  db.collection("dinero").onSnapshot(snap => { dineroCol = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } }, err => {});
-  db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "cierre") renderCierre(); }, err => {});   // con la caja cerrada se repinta Caja: el fondo al abrir depende de fuerte y dinero
+  db.collection("dinero").onSnapshot(snap => { dineroCol = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "saldos") renderSaldos(); }, err => {});
+  db.collection("fuerte").onSnapshot(snap => { fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "cierre") renderCierre(); if (view === "saldos") renderSaldos(); }, err => {});   // con la caja cerrada se repinta Caja: el fondo al abrir depende de fuerte y dinero
   db.collection("tienda_pedidos").onSnapshot(snap => {
     tPedidos = snap.docs.map(d => ({id:d.id, ...d.data()}));
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));
