@@ -16,3 +16,9 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [ ] 🔒 Datos legales (titular, NIF, dirección) en Ajustes → QR y pagos: los tiene que poner Mario.
 - [ ] 🔒 Borrar a los 90 días el contacto de los pedidos de la tienda: es un cambio en Supabase.
 - [ ] 🔒 Contabilidad (meta, reunido y lo que falta) dentro de Dinero: decidir con Mario qué quiere ver.
+- [ ] Dinero: contar la caja fuerte por monedas y billetes en Saldos, con diferencia y aviso en Cierre si en casa faltan monedas para el cambio (tarea 4b del plan de gestión del dinero).
+- [ ] Dinero: corregir cierres anteriores con historial de ediciones (tarea 5 del plan).
+- [ ] Dinero: «Pagado desde» (cajón, casa o banco) en Gastos y aviso si el fondo de Ajustes no coincide con el reparto de 150 € (tarea 6 del plan).
+- [ ] Dinero → Saldos: botón «Quitar» en el historial para borrar un apunte equivocado.
+- [ ] Dinero → Saldos: las piezas de la tarjeta Cajón no cuentan el dinero traído de casa sin desglose.
+- [ ] Dinero: tras cuadrar el banco, si se borra un Bizum suelto antes del siguiente cierre, el banco puede quedar algo por debajo hasta el próximo cuadre.
