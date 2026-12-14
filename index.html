@@ -485,7 +485,7 @@ table.t tr:last-child td{border-bottom:0}
 .kpi .pieza{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:.9rem;font-variant-numeric:tabular-nums;background:var(--bg)}
 .kpi .pieza.corta{border-color:var(--danger);color:var(--danger);font-weight:700}
 #v-saldos .warn{margin:0;color:var(--danger);font-size:.9rem;font-weight:700}
-#v-saldos .ticket{display:grid;gap:10px}
+#v-saldos .ticket,#casaConteo{display:grid;gap:10px}
 #salKpis{grid-template-columns:1fr 1fr}
 .unpaidbox #unpaidTot{color:var(--danger);font-weight:700}
 .pend.who{cursor:pointer}
@@ -777,6 +777,16 @@ table.t tr:last-child td{border-bottom:0}
   <!-- DINERO · SALDOS (con el nuevo dinero encendido; sustituye a «Caja fuerte») -->
   <div id="v-saldos" hidden>
     <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis" id="salKpis"></div><div id="salIni"></div></section>
+    <section><div class="ticket">
+      <button type="button" class="btn" id="casaContar" aria-expanded="false">Contar la caja fuerte</button>
+      <div id="casaConteo" hidden>
+        <p class="hint">Cuenta lo que hay en casa, billete a billete y moneda a moneda.</p>
+        <p class="warn" id="casaAviso" hidden>Caja abierta: cuenta solo la caja fuerte, no el cajón.</p>
+        <div class="denoms" id="casaDenoms"></div>
+        <div class="arqueo" id="casaArqueo"></div>
+        <button type="button" class="btn primary" id="casaGuardar">Guardar conteo</button>
+      </div>
+    </div></section>
     <section><div class="sec-h"><h2>Mover dinero</h2></div><div class="ticket">
       <div class="field"><label for="salAcc">Qué haces</label><select id="salAcc">
         <option value="ingreso">Ingresar en el banco</option><option value="pago">Pagar a un proveedor</option><option value="cambio">Llevar cambio al cajón</option>
@@ -1017,7 +1027,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 87</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 88</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -2715,8 +2725,52 @@ function renderSaldos(){
       <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>` : ""));
   const hist = (salHf === "todo" ? ["cajon","casa","banco"] : [salHf]).flatMap(l => s.movs[l].map(m => ({...m, l}))).sort((a,b) => b.t - a.t).slice(0, 60);
   $("#salHist").innerHTML = hist.length ? hist.map(m => `<div class="pend"><span class="mins">${dmy(m.t)}</span><span class="pname" style="font-weight:500">${esc(m.txt)}${salHf === "todo" ? ` <span class="mins">· ${SITIOS[m.l]}</span>` : ""}</span><b style="color:${m.c < 0 ? "var(--danger)" : "var(--ready)"}">${m.c < 0 ? "−" : "+"}${eurC(Math.abs(m.c))}</b></div>`).join("") : `<div class="empty">Sin movimientos.</div>`;
-  syncSalForm();
+  syncSalForm(); renderCasaConteo();
 }
+/* Contar la caja fuerte por piezas: contador propio (no comparte nodos ni estado con el del cierre).
+   «Guardar conteo» apunta en «fuerte» un cuadre de casa con las piezas (claves en euros, como «desglose»). */
+const casaCounts = DENOMS.map(() => 0);
+const casaContadoC = () => DENOMS_C.reduce((s,d,i) => s + casaCounts[i]*d, 0);
+$("#casaDenoms").innerHTML = DENOMS.map((d,i) => `<div class="denom">
+  <label for="cd-${i}">${d >= 1 ? d + " €" : Math.round(d*100) + " c"}</label>
+  <input type="number" id="cd-${i}" data-cd="${d}" data-i="${i}" min="0" step="1" inputmode="numeric" placeholder="0">
+  <small id="cs-${i}">${eur(0)}</small></div>`).join("");
+function renderCasaConteo(){
+  $("#casaAviso").hidden = !(shift && shift.open);
+  if ($("#casaConteo").hidden) return;
+  const c = casaContadoC(), s = saldos(), deb = s.casa, diff = deb === null ? null : c - deb;
+  const txt = diff === null ? "" : diff === 0 ? "Cuadra" : (diff > 0 ? "Sobran " : "Faltan ") + eurC(Math.abs(diff));
+  setHTML($("#casaArqueo"), `<div><span>Contado</span><b>${eurC(c)}</b></div>`
+    + (deb === null ? `<div><span>Debe haber</span><b>sin empezar</b></div>`
+      : `<div><span>Debe haber</span><b>${eurC(deb)}</b></div><div><span>Diferencia</span><span class="diff ${diff === 0 ? "ok" : "bad"}">${txt}</span></div>`));
+}
+$("#casaContar").addEventListener("click", () => {
+  const box = $("#casaConteo"); box.hidden = !box.hidden;
+  $("#casaContar").setAttribute("aria-expanded", String(!box.hidden)); renderCasaConteo();
+});
+$("#casaDenoms").addEventListener("input", e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  casaCounts[i] = Math.max(0, parseInt(e.target.value, 10) || 0);
+  $("#cs-"+i).textContent = eurC(casaCounts[i]*DENOMS_C[i]);
+  [...armed.keys()].forEach(k => { if (k.startsWith("casa|")) armed.delete(k); }); $("#casaGuardar").textContent = "Guardar conteo";
+  renderCasaConteo();
+});
+$("#casaGuardar").addEventListener("click", () => {
+  if (!db) return;
+  const c = casaContadoC(), btn = $("#casaGuardar");
+  if (!(c > 0)){ toast("Cuenta al menos una moneda o billete"); return; }
+  confirmTap(btn, "casa|" + c, `¿Hay ${eurC(c)} en casa?`, async () => {
+    btn.textContent = "Guardar conteo";
+    const now = Date.now(), imp = c/100, have = {}; DENOMS_C.forEach((d,i) => { if (casaCounts[i] > 0) have[d] = casaCounts[i]; });
+    try {
+      if (saldos().casa === null) await setCfg({cajaFuerte:{saldo:imp, desde:now - 1}});
+      await db.collection("fuerte").add({t:now, tipo:"cuadre", a:"casa", importe:imp, piezas:piezasEur(have), concepto:"Caja fuerte contada"});
+      casaCounts.fill(0); $("#casaDenoms").querySelectorAll("input").forEach(x => x.value = ""); $("#casaDenoms").querySelectorAll("small").forEach(x => x.textContent = eur(0));
+      $("#casaConteo").hidden = true; $("#casaContar").setAttribute("aria-expanded", "false");
+      toast("Conteo guardado"); renderSaldos();
+    } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
+  });
+});
 // Cambiar la acción, el sitio o el importe tras el primer toque de «Apuntar» lo desarma: hay que confirmar lo nuevo
 function salDesarma(){ let n = 0; [...armed.keys()].forEach(k => { if (k.startsWith("sal|")){ armed.delete(k); n++; } }); if (n) $("#salBtn").textContent = "Apuntar"; }
 $("#salAcc").addEventListener("change", () => { salDesarma(); syncSalForm(); });

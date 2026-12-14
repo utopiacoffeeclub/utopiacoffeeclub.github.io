@@ -23,3 +23,8 @@ Formato:
 - En Mostrador → Entregar, si tocas «Entregado» en un pedido con la etiqueta SIN COBRAR, el aviso de abajo dice «Entregado · queda sin cobrar 5,00 €» (y «Todo entregado · queda sin cobrar …» si era el último). Así no se te escapa cobrarlo al dar la bebida. No cambia el cobro: el pedido sigue en «Sin cobrar» como antes y no hay pasos de más. No quedaba ninguna línea libre sin 🔒; la elegí tras revisar las pantallas. Preferí un aviso y no un «toca otra vez» para no frenar a quien paga luego a propósito.
 - Pruebas: `node tests/run.js` → 86 bien, 0 mal (2 nuevas en `tests/entregarSinCobrar.test.js`).
 - Sin probar en el móvil: si el aviso (dura 2 s) se lee bien en el S26 con prisa; quizá haga falta que dure más.
+
+## 2026-12-14 · Dinero → Saldos: contar la caja fuerte por monedas y billetes
+- En Dinero → Saldos hay un botón «Contar la caja fuerte». Abre un contador como el del cierre (50 € … 1 c), con el total en vivo, lo que debería haber en Casa y si sobra, falta o cuadra. «Guardar conteo» (dos toques) deja Casa en lo contado y guarda las piezas. Es su propio contador: no toca el del cierre. Con la caja abierta avisa de contar solo la caja fuerte. Toca la caja fuerte (Casa), pero solo añade el conteo: no cambia cobros, importes ni el cierre. El aviso en Cierre si en casa faltan monedas para el cambio queda apuntado en pendientes para otro día.
+- Pruebas: `node tests/run.js` → 174 bien, 0 mal (8 nuevas en `tests/dineroCasa.test.js`).
+- Sin probar en el móvil: teclear 12 casillas en el S26 (si el teclado numérico tapa el total) y cómo queda en el iPad.
