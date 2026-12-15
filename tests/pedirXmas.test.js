@@ -31,4 +31,16 @@ module.exports = {
     assert.ok((await page.textContent("#dItems")).includes("Carbón del bueno"));
     assert.deepEqual(errors, []); await close();
   },
+  "en las cajas con café se elige la molienda y se manda esa variación": async (lib, assert) => {
+    const {page, errors, close} = await abrir(lib, {hash:"tienda", xmas:true, xmasMolienda:true});
+    await page.click('[data-prod="-104"]'); await page.waitForSelector(".psheet");
+    const ms = await page.$$eval(".psheet [data-m]", bs => bs.map(b => [b.textContent, b.getAttribute("aria-pressed")]));
+    assert.deepEqual(ms, [["En grano","true"],["Molido fino","false"],["Molido grueso","false"]]);
+    await page.click('.psheet [data-m="Molido grueso"]'); await page.click("#pAdd");
+    assert.ok((await page.textContent("#shopLines")).includes("Molido grueso"));
+    await page.fill("#sName", "Lucía Pérez"); await page.fill("#sMail", "lucia@example.com"); await page.check("#sOk");
+    await page.click("#shopOrder"); await page.waitForSelector("#shopDone:not([hidden])");
+    assert.deepEqual((await page.evaluate(() => window.__fake.pedidos.at(-1))).p_items, [{v:-24, q:1}]);
+    assert.deepEqual(errors, []); await close();
+  },
 };

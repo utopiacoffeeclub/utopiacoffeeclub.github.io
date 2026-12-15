@@ -76,3 +76,12 @@ begin
     'status', 'nuevo', 'pagado', false, 'createdAt', v_now, 'token', v_token, 'aceptaPrivacidad', v_now), now());
   return jsonb_build_object('id', v_id, 'token', v_token, 'num', v_num, 'total', round(v_total, 2));
 end $function$;
+
+-- 15/12/2026: en las cajas con café se elige la molienda (en grano, molido fino o molido grueso), mismo precio.
+update public.docs set updated_at = now(), data = jsonb_set(data, '{productos}', (
+  select jsonb_agg(case when (e->>'id')::int in (-101,-102,-104,-105,-106) and jsonb_array_length(e->'v') = 1 then jsonb_set(e, '{v}', jsonb_build_array(
+    jsonb_build_object('id', (e->'v'->0->>'id')::int,      'f', '', 'm', 'En grano',      'p', (e->'v'->0->>'p')::int),
+    jsonb_build_object('id', (e->'v'->0->>'id')::int - 10, 'f', '', 'm', 'Molido fino',   'p', (e->'v'->0->>'p')::int),
+    jsonb_build_object('id', (e->'v'->0->>'id')::int - 20, 'f', '', 'm', 'Molido grueso', 'p', (e->'v'->0->>'p')::int)))
+  else e end order by o) from jsonb_array_elements(data->'productos') with ordinality t(e, o)))
+where col = 'tienda' and id = 'cajas';

@@ -13,6 +13,8 @@ function fake(o){
   if (o.xmas) tienda.push({id:-101, cat:"xmas", grupo:"UTOPÍA XMAS BOX", nombre:"Carbón del bueno", sub:"Si te has portado mal, que sea con buen cacao.",
     desc:"Café Brasil Boa Vista, chocolate rallado Venezuela 55% y tableta Filipinas 75%. Incluye pegatina de Bimbo navideño y pegatina holográfica.",
     img:"img/xmas/carbon.webp", v:[{id:-1, f:"", m:"", p:3090}]});
+  if (o.xmasMolienda) tienda.push({id:-104, cat:"xmas", grupo:"UTOPÍA XMAS BOX", nombre:"Te has portado bien", sub:"", desc:"", img:"img/xmas/buenos.webp",
+    v:[{id:-4, f:"", m:"En grano", p:4490}, {id:-14, f:"", m:"Molido fino", p:4490}, {id:-24, f:"", m:"Molido grueso", p:4490}]});
   const st = window.__fake = {falla:{...(o.falla || {})}, llamadas:[], pedidos:[]};
   const fallo = fn => { if (st.falla[fn] > 0){ st.falla[fn]--; return true; } return false; };
   window.__rpc = {
