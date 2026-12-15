@@ -43,4 +43,21 @@ module.exports = {
     assert.deepEqual((await page.evaluate(() => window.__fake.pedidos.at(-1))).p_items, [{v:-24, q:1}]);
     assert.deepEqual(errors, []); await close();
   },
+  "Xmas Box lleva su cabecera navideña con luces, y el botón su gorro": async (lib, assert) => {
+    const {page, errors, close} = await abrir(lib, {hash:"tienda", xmas:true});
+    await page.waitForSelector(".xmasban");
+    assert.ok((await page.textContent(".xmasban")).includes("Utopía Xmas Box"));
+    assert.ok(await page.$$eval(".xmasban .bulbs i", x => x.length) >= 10, "faltan las luces");
+    assert.equal(await page.$$eval('#shopCats [data-cat="xmas"] svg', x => x.length), 1, "el botón no lleva gorro");
+    await page.click('#shopCats [data-cat="cafe"]');
+    assert.equal(await page.$$eval(".xmasban", x => x.length), 0, "la cabecera sale también en Café");
+    assert.deepEqual(errors, []); await close();
+  },
+  "con «reducir movimiento» las luces no parpadean": async (lib, assert) => {
+    const {page, errors, close} = await abrir(lib, {hash:"tienda", xmas:true});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.waitForSelector(".xmasban .bulbs i");
+    assert.equal(await page.$eval(".xmasban .bulbs i", i => getComputedStyle(i).animationName), "none");
+    assert.deepEqual(errors, []); await close();
+  },
 };

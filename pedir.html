@@ -123,7 +123,22 @@ body:not(.shop) #secShop, body:not(.shop) #shopBar{display:none!important}
 .prod:last-child{border-bottom:0}
 .prod img{width:92px;height:118px;object-fit:cover;border-radius:10px;background:var(--surface)}
 .prod img.fit,.psheet img.fit{object-fit:contain;background:none}
-.xmasnote{margin:4px 0 8px}
+/* Xmas Box: cabecera navideña con luces y destellos (sin animación si el móvil pide reducir movimiento) */
+.cats button.xmas{position:relative;padding-right:20px}
+.cats button.xmas svg{position:absolute;right:-7px;top:-11px;width:26px;height:22px;transform:rotate(18deg);pointer-events:none}
+.xmasban{position:relative;overflow:hidden;background:#5e0f1c;color:#f6ecdc;border-radius:18px;padding:40px 16px 16px;margin:8px 0 6px;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;align-items:end;box-shadow:0 6px 0 #3b0a12}
+.xmasban .wire{position:absolute;left:0;top:0;width:100%;height:34px}
+.xmasban .bulbs{position:absolute;left:4%;right:4%;top:0;height:34px;display:flex;justify-content:space-between;pointer-events:none}
+.xmasban .bulbs i{width:9px;height:13px;margin-top:var(--y);border-radius:45% 45% 50% 50%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:xtw 1.8s ease-in-out infinite;animation-delay:var(--d)}
+.xmasban .bulbs i::before{content:"";display:block;width:5px;height:4px;margin:-3px auto 0;background:#2b3b2a;border-radius:1px}
+.xmasban .sp{position:absolute;width:14px;height:14px;fill:#f2d27a;animation:xsp 2.6s ease-in-out infinite}
+.xmasban h3{margin:0;font-family:var(--display);font-weight:400;font-size:2.3rem;line-height:.9;letter-spacing:.04em}
+.xmasban p{margin:6px 0 0;font-size:.95rem;line-height:1.3}
+.xmasban p b{color:#f2d27a}
+.xmasban img{width:104px;height:auto;transform:rotate(6deg);margin-bottom:-4px}
+@keyframes xtw{50%{opacity:.3;box-shadow:0 0 2px 0 var(--c)}}
+@keyframes xsp{0%,100%{opacity:.15;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.xmasban .bulbs i,.xmasban .sp{animation:none}}
 .prod .n{display:block;font-weight:700;font-size:1.2rem;letter-spacing:.02em;color:var(--text);overflow-wrap:anywhere}
 .prod .s{display:block;color:var(--muted);font-size:.98rem}
 .prod .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:.92rem;font-style:italic;margin-top:2px}
@@ -473,7 +488,17 @@ const ls = {get:k => { try { return localStorage.getItem(k); } catch(e){ return 
 const sb = window.utopiaSb;
 const CATS = [["xmas","Xmas Box"],["cafe","Café"],["chocolate","Chocolate"],["cremas","Cremas"]];
 const GORDER = ["UTOPÍA XMAS BOX","EVERYDAY ESPRESSO","SPECIAL ESPRESSO","EVERYDAY FILTER","SPECIAL FILTER","COMPETICIÓN","DECAF","CAFÉ","TABLETAS","CHOCOLATE A LA TAZA","GOTAS","BATONS","BLOQUE","NIBS","CHOCOLATE","CREMAS"];
-const GNAME = {"CAFÉ":"Otros cafés", "CHOCOLATE":"Otros chocolates"};
+const GNAME = {"CAFÉ":"Otros cafés", "CHOCOLATE":"Otros chocolates", "UTOPÍA XMAS BOX":"Elige tu caja"};
+const HAT = `<svg viewBox="0 0 26 22" aria-hidden="true"><path d="M3 17 C6 7 13 1 21 4 C19 7 18 11 19 15 Z" fill="#c0262e"/><rect x="1" y="15" width="20" height="5" rx="2.5" fill="#fff" stroke="#e7dccb" stroke-width=".6"/><circle cx="22" cy="5" r="3" fill="#fff" stroke="#e7dccb" stroke-width=".6"/></svg>`;
+const XMASBAN = (() => {
+  const cols = ["#ffd36b","#ff5a5f","#7ee081","#9fd8ff","#fff3c4"], n = 13;
+  const bulbs = Array.from({length:n}, (_, i) => `<i style="--c:${cols[i % cols.length]};--y:${(8 + 9 * Math.sin(i / (n - 1) * Math.PI * 3)).toFixed(1)}px;--d:-${(i * .37 % 1.8).toFixed(2)}s"></i>`).join("");
+  const star = (x, y, d) => `<svg class="sp" viewBox="0 0 20 20" style="left:${x};top:${y};animation-delay:-${d}s" aria-hidden="true"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>`;
+  return `<div class="xmasban"><svg class="wire" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q 8 22 16.7 8 T 33.3 8 T 50 8 T 66.7 8 T 83.3 8 T 100 8" fill="none" stroke="#2b3b2a" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="bulbs">${bulbs}</div>${star("58%","44px",.4)}${star("8%","70%",1.3)}${star("66%","78%",2.1)}
+    <div><h3>Utopía Xmas Box</h3><p>Cajas regalo con café y chocolate de Puchero. Cada una lleva <b>una pegatina de Bimbo navideño y una holográfica exclusivas</b>. Hasta fin de existencias.</p></div>
+    <img src="img/xmas/amigo.webp" alt="" width="104" height="125"></div>`;
+})();
 let cat = [], byVar = new Map(), cur = "xmas", loaded = false, recogida = "";
 let cart = new Map();   // id de variación → cantidad
 try { (JSON.parse(ls.get("utopia_tienda_cesta") || "[]") || []).forEach(([v, q]) => cart.set(Number(v), Number(q))); } catch(e){}
@@ -516,11 +541,11 @@ async function load(){
 $("#shopRetry").addEventListener("click", () => { $("#shopRetry").hidden = true; $("#shopLoading").textContent = "Cargando la tienda…"; load(); });
 addEventListener("online", () => { if (!$("#shopRetry").hidden) $("#shopRetry").click(); });
 function render(){
-  $("#shopCats").innerHTML = CATS.filter(([k]) => cat.some(p => p.cat === k)).map(([k, n]) => `<button type="button" data-cat="${k}" aria-pressed="${k === cur}">${n}</button>`).join("");
+  $("#shopCats").innerHTML = CATS.filter(([k]) => cat.some(p => p.cat === k)).map(([k, n]) => `<button type="button" data-cat="${k}" aria-pressed="${k === cur}"${k === "xmas" ? ` class="xmas"` : ""}>${n}${k === "xmas" ? HAT : ""}</button>`).join("");
   const groups = new Map();
   cat.filter(p => p.cat === cur).forEach(p => { const g = p.grupo || ""; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); });
   const ord = g => { const i = GORDER.indexOf(g); return i < 0 ? 99 : i; };
-  $("#shopList").innerHTML = (cur === "xmas" ? `<p class="note xmasnote">Cajas regalo de Utopía con café y chocolate de Puchero. Cada caja lleva una pegatina de Bimbo navideño y una holográfica exclusivas. Hasta fin de existencias.</p>` : "") + [...groups].sort((a, b) => ord(a[0]) - ord(b[0]) || a[0].localeCompare(b[0])).map(([g, list]) =>
+  $("#shopList").innerHTML = (cur === "xmas" ? XMASBAN : "") + [...groups].sort((a, b) => ord(a[0]) - ord(b[0]) || a[0].localeCompare(b[0])).map(([g, list]) =>
     `<h2>${esc(GNAME[g] || g)}</h2>` + list.map(p => { const q = inCart(p), many = p.v.length > 1;
       return `<button type="button" class="prod" data-prod="${p.id}">
         <img src="${esc(p.img)}" alt=""${p.cat === "xmas" ? ' class="fit"' : ""} loading="lazy" decoding="async" referrerpolicy="no-referrer" width="92" height="118">
