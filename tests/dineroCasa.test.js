@@ -85,4 +85,37 @@ module.exports = {
     assert.equal(await page.$eval("#casaContar", e => e.offsetParent === null), true);
     assert.deepEqual(errors, []); await close();
   },
+  "casaPiezas(): último conteo, menos lo traído al cajón y más lo que fue a casa en cierres posteriores": async (lib, assert) => {
+    const conteo = {col:"fuerte", id:"c1", data:{t:T0 + H, tipo:"cuadre", a:"casa", importe:70, piezas:{"20":2, "1":30}, concepto:"Caja fuerte contada"}};
+    const cambio = {col:"fuerte", id:"c2", data:{t:T0 + 2*H, tipo:"cambio", de:"casa", a:"cajon", importe:0, piezas:{traer:{"1":20}, llevar:{"20":1}}}};
+    const cierre = {col:"cierres", id:"k1", data:{openedAt:T0 + 2.5*H, closedAt:T0 + 3*H, contado:45, fondo:150, esperado:45, diferencia:0, ventas:0, pedidos:0, aCasa:40, desglose:{"20":4, "1":5}, queda:{"20":2, "1":5}}};
+    let r = await lib.open({rows:datos(lib), hash:"saldos"});
+    assert.equal(await r.page.evaluate(() => __dinero.casaPiezas()), null, "sin conteo no se saben las piezas");
+    await r.close();
+    r = await lib.open({rows:datos(lib, {}, [conteo, cambio]), hash:"saldos"});
+    assert.deepEqual(await r.page.evaluate(() => __dinero.casaPiezas()), {100:10, 2000:3});
+    await r.close();
+    r = await lib.open({rows:datos(lib, {}, [conteo, cambio, cierre]), hash:"saldos"});
+    assert.deepEqual(await r.page.evaluate(() => __dinero.casaPiezas()), {100:10, 2000:5});
+    await r.close();
+    const soloTotal = {col:"cierres", id:"k2", data:{openedAt:T0 + 3.5*H, closedAt:T0 + 4*H, contado:200, fondo:150, esperado:200, diferencia:0, ventas:0, pedidos:0, aCasa:50}};
+    r = await lib.open({rows:datos(lib, {}, [conteo, cierre, soloTotal]), hash:"saldos"});
+    assert.equal(await r.page.evaluate(() => __dinero.casaPiezas()), null, "un cierre sin piezas después del conteo: ya no se saben");
+    assert.deepEqual(r.errors, []); await r.close();
+  },
+  "Cierre paso 3: si en casa no hay las monedas del cambio, avisa «En casa solo hay…»": async (lib, assert) => {
+    const CAJON_29N = {1:6, 3:10, 4:6, 5:7, 6:13, 7:36, 8:34};
+    const conteo = piezas => ({col:"fuerte", id:"c1", data:{t:T0 + H, tipo:"cuadre", a:"casa", importe:200, piezas, concepto:"Caja fuerte contada"}});
+    const paso3 = async extra => {
+      const {page, errors, close} = await lib.open({rows:datos(lib, {}, [abierta(), ...extra]), hash:"cierre"});
+      for (const [i, n] of Object.entries(CAJON_29N)) await page.fill("#d-" + i, String(n));
+      await page.waitForTimeout(150);
+      const t = await txt(page, "#cierreReparto"); assert.deepEqual(errors, []); await close(); return t;
+    };
+    // en casa hay 3 de 1 € y este cierre manda otra a casa: 4, y para el fondo hay que traer 20
+    assert.match(await paso3([conteo({"50":2, "1":3})]), /En casa solo hay 4 monedas de 1 € \(hacen falta 20\)/);
+    assert.match(await paso3([conteo({"50":2, "1":3})]), /Trae de casa/, "sigue diciendo qué traer: es un aviso, no bloquea");
+    assert.doesNotMatch(await paso3([]), /En casa/, "sin conteo de casa no se avisa");
+    assert.doesNotMatch(await paso3([conteo({"2":50, "1":50, "0.5":50, "0.2":100, "0.1":100})]), /En casa/, "con monedas de sobra no se avisa");
+  },
 };

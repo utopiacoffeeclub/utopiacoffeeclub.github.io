@@ -17,9 +17,10 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [ ] 🔒 Borrar a los 90 días el contacto de los pedidos de la tienda: es un cambio en Supabase.
 - [ ] 🔒 Contabilidad (meta, reunido y lo que falta) dentro de Dinero: decidir con Mario qué quiere ver.
 - [x] Dinero: contar la caja fuerte por monedas y billetes en Saldos, con diferencia (tarea 4b del plan de gestión del dinero).
-- [ ] Dinero: `casaPiezas()` (piezas de casa: último conteo ± cambios casa↔cajón y cierres posteriores) y aviso en Cierre paso 3 «En casa solo hay N de X €» si faltan monedas para el cambio (resto de la tarea 4b; separado el 14/12 para no hacer dos cosas en un día).
+- [x] Dinero: `casaPiezas()` (piezas de casa: último conteo ± cambios casa↔cajón y cierres posteriores) y aviso en Cierre paso 3 «En casa solo hay N de X €» si faltan monedas para el cambio (resto de la tarea 4b; separado el 14/12 para no hacer dos cosas en un día).
 - [ ] Dinero: corregir cierres anteriores con historial de ediciones (tarea 5 del plan).
 - [ ] Dinero: «Pagado desde» (cajón, casa o banco) en Gastos y aviso si el fondo de Ajustes no coincide con el reparto de 150 € (tarea 6 del plan).
 - [ ] Dinero → Saldos: botón «Quitar» en el historial para borrar un apunte equivocado.
 - [ ] Dinero → Saldos: las piezas de la tarjeta Cajón no cuentan el dinero traído de casa sin desglose.
 - [ ] Dinero: tras cuadrar el banco, si se borra un Bizum suelto antes del siguiente cierre, el banco puede quedar algo por debajo hasta el próximo cuadre.
+- [ ] Dinero: `casaPiezas()` no descuenta las piezas de otras salidas de casa (traer dinero al cajón para completar el fondo, ingresos al banco, pagos) porque no se apuntan por piezas. Si el aviso «En casa solo hay…» falla por eso, apuntar piezas en esas salidas.

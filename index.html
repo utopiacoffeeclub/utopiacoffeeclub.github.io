@@ -1027,7 +1027,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 88</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 89</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -2595,7 +2595,7 @@ const listaPiezas = (p, paquetes) => { const ds = Object.keys(p||{}).map(Number)
   return t.length > 1 ? t.slice(0, -1).join(", ") + " y " + t[t.length-1] : (t[0] || ""); };
 // Avisos para el próximo día: lo que falta para el fondo y el cambio de monedas. cerrado: el cierre ya guardado (los botones apuntan al momento)
 // Con la caja cerrada, faltaC sale de cajonCerradoC(): ya descuenta lo traído de casa después del cierre (traidoC), venga de Cierre o de Saldos
-function avisosFondoHTML(faltaC, quedaC, piezas, cerrado, traidoC = 0){
+function avisosFondoHTML(faltaC, quedaC, piezas, cerrado, traidoC = 0, vaCasa = null){
   const hecho = tipo => cerrado && fuerte.some(m => m.cierreT === cerrado.closedAt && m.tipo === tipo);
   const out = [];
   if (traidoC > 0 && faltaC <= 0) out.push(`<p>Traídos de casa ${eurC(traidoC)} para completar el fondo.</p>`);
@@ -2607,9 +2607,9 @@ function avisosFondoHTML(faltaC, quedaC, piezas, cerrado, traidoC = 0){
     const cb = cambioFondo(quedaC);
     if (!piezasValor(cb.traer)) out.push(`<p>Las monedas del fondo están completas.</p>`);
     else if (hecho("cambio")) out.push(`<p>Cambio de monedas hecho.</p>`);
-    else if (cb.okC) out.push(`<p>Trae de casa ${listaPiezas(cb.traer, true)} y pasa a casa ${listaPiezas(cb.llevar)}.</p>
+    else if (cb.okC) out.push(`<p>Trae de casa ${listaPiezas(cb.traer, true)} y pasa a casa ${listaPiezas(cb.llevar)}.</p>${faltanEnCasaHTML(cb.traer, vaCasa)}
       <button type="button" class="btn small" data-ccambio="1" aria-pressed="${!cerrado && pendCambio}">${!cerrado && pendCambio ? `✓ Se apuntará al cerrar (toca para quitarlo)` : "Hecho"}</button>`);
-    else out.push(`<p>Trae de casa ${listaPiezas(cb.traer, true)}. No sobran billetes para cambiarlas justo: deja en casa lo mismo en billetes.</p>`);
+    else out.push(`<p>Trae de casa ${listaPiezas(cb.traer, true)}. No sobran billetes para cambiarlas justo: deja en casa lo mismo en billetes.</p>${faltanEnCasaHTML(cb.traer, vaCasa)}`);
   }
   return out.length ? `<div class="sacar"><p class="h">Para el próximo día</p>${out.join("")}</div>` : "";
 }
@@ -2625,7 +2625,7 @@ function renderCierrePasos(s, c){
     ? `<p class="hint">Toca una pieza para pasarla al otro lado.</p><div class="reparto">${colHTML("cajon", "Se queda en el cajón", r.queda)}${colHTML("casa", "Va a casa", r.aCasa)}</div>`
     : `<div class="sacar"><div><span>Se queda en el cajón</span><b>${eurC(Math.min(c, fc))}</b></div><div><span>Va a casa</span><b>${eurC(r.aCasaC)}</b></div>
        <p class="hint">Con «Solo el total» no hay piezas: cuenta billete a billete para saber qué monedas dejar.</p></div>`)
-    + avisosFondoHTML(r.falta, r.queda, r.piezas, null);
+    + avisosFondoHTML(r.falta, r.queda, r.piezas, null, 0, r.piezas ? r.aCasa : null);
   const fuera = bizumFueraCierre(Date.now());
   $("#cierreBizum").innerHTML = `<p>Entran en el banco <b>${eurC(s.bizum)}</b> de Bizum de los pedidos del turno.</p>${fuera.c ? `<p class="hint">Y ${eurC(fuera.c)} de Bizum cobrados aparte (deudas, tienda o pedidos de otro día): se apuntan con este cierre.</p>` : ""}`;
 }
@@ -2686,6 +2686,26 @@ function cajonPiezas(){
   fuerte.concat(dineroCol).filter(m => m.tipo === "cambio" && m.a === "cajon" && m.piezas && (m.t||0) > (c.closedAt||0)).sort((a,b) => a.t - b.t)
     .forEach(m => { p = sumaPiezas(sumaPiezas(p, haveFrom(m.piezas.traer)), haveFrom(m.piezas.llevar), -1); });
   return p;
+}
+/* Piezas que hay en casa: el último conteo de la caja fuerte, menos/más los cambios casa↔cajón y más lo que fue a casa en los cierres posteriores.
+   null si no se ha contado o si un cierre posterior no se contó por piezas. Otras salidas de casa (banco, pagos) no llevan piezas: no se descuentan. */
+function casaPiezas(){
+  const k = fuerte.filter(m => m.tipo === "cuadre" && m.a === "casa" && m.piezas).sort((a,b) => b.t - a.t)[0]; if (!k) return null;
+  let p = haveFrom(k.piezas);
+  const cs = closes.filter(c => (c.closedAt||0) > k.t);
+  if (cs.some(c => !c.queda || typeof c.queda !== "object" || !c.desglose)) return null;
+  cs.forEach(c => { p = sumaPiezas(p, sumaPiezas(haveFrom(c.desglose), haveFrom(c.queda), -1)); });
+  fuerte.concat(dineroCol).filter(m => m.tipo === "cambio" && m.de === "casa" && m.piezas && (m.t||0) > k.t)
+    .forEach(m => { p = sumaPiezas(sumaPiezas(p, haveFrom(m.piezas.traer), -1), haveFrom(m.piezas.llevar)); });
+  return p;
+}
+// Aviso si en casa no hay las monedas que pide el cambio (solo con la caja fuerte contada por piezas). vaCasa: lo que este cierre manda a casa
+function faltanEnCasaHTML(traer, vaCasa){
+  const cp = casaPiezas(); if (!cp) return "";
+  const casa = sumaPiezas(cp, vaCasa || {});
+  const t = Object.keys(traer).map(Number).filter(d => traer[d] > (casa[d]||0)).sort((a,b) => b-a)
+    .map(d => casa[d] ? `En casa solo hay ${listaPiezas({[d]:casa[d]})} (hacen falta ${traer[d]}).` : `En casa no quedan monedas de ${nombrePieza(d)} (hacen falta ${traer[d]}).`);
+  return t.length ? `<p class="warn">${t.join(" ")} Consigue cambio antes del próximo día.</p>` : "";
 }
 const setHTML = (el, h) => { if (el._h !== h){ el._h = h; el.innerHTML = h; } };   // sin repintar si no cambia (no se pierde lo que se está escribiendo)
 const SITIOS = {cajon:"Cajón", casa:"Casa", banco:"Banco"};
@@ -3040,7 +3060,7 @@ function migraDinero(){
   if (dineroMigrado || !db || readOnly || !dineroOn() || !config || !config.cajaFuerte || config.dinero) return;
   dineroMigrado = true; setCfg({dinero:{inicio:Date.now()}});
 }
-window.__dinero = {dineroOn, saldos, bizumMovs, safeMovs};
+window.__dinero = {dineroOn, saldos, bizumMovs, safeMovs, casaPiezas};
 let fondoPrefill = null;
 /* Resumen del día arriba de Caja: lo vendido hoy, lo que queda sin cobrar y la caja fuerte */
 function renderHoy(){
