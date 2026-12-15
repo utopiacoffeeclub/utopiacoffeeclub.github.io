@@ -10,6 +10,9 @@ function fake(o){
     {id:1, cat:"cafe", grupo:"EVERYDAY ESPRESSO", nombre:"Brasil Cerrado", sub:"Chocolate y nuez", desc:"Para espresso", img:"icons/icon-192.png",
       v:[{id:11, f:"250 g", m:"En grano", p:1150}, {id:12, f:"250 g", m:"Molido", p:1150}, {id:13, f:"1 kg", m:"En grano", p:3990}]},
   ];
+  if (o.xmas) tienda.push({id:-101, cat:"xmas", grupo:"UTOPÍA XMAS BOX", nombre:"Carbón del bueno", sub:"Si te has portado mal, que sea con buen cacao.",
+    desc:"Café Brasil Boa Vista, chocolate rallado Venezuela 55% y tableta Filipinas 75%. Incluye pegatina de Bimbo navideño y pegatina holográfica.",
+    img:"img/xmas/carbon.webp", v:[{id:-1, f:"", m:"", p:3090}]});
   const st = window.__fake = {falla:{...(o.falla || {})}, llamadas:[], pedidos:[]};
   const fallo = fn => { if (st.falla[fn] > 0){ st.falla[fn]--; return true; } return false; };
   window.__rpc = {
@@ -24,6 +27,7 @@ function fake(o){
     tienda_publica(){ st.llamadas.push("tienda_publica"); if (fallo("tienda_publica")) return Promise.reject(new TypeError("Failed to fetch"));
       return {data:{abierta:true, recogida:"Recógelo en Utopía.", productos:tienda}, error:null}; },
     estado_tienda(){ return {data:null, error:null}; },
+    pedido_tienda_correo(a){ st.pedidos.push(a); return {data:{id:"t1", token:"tk", num:3, total:30.9}, error:null}; },
   };
 }
 const abrir = (lib, o = {}) => lib.open({file:"pedir.html", width:o.width || 412, hash:o.hash || "", dark:o.dark, init:[fake, o]});

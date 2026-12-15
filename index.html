@@ -681,7 +681,7 @@ table.t tr:last-child td{border-bottom:0}
           <label class="lbl" for="tPick">Texto de recogida que ve el cliente</label>
           <div class="row"><input type="text" id="tPick" maxlength="140" style="flex:1;min-width:200px" placeholder="Recogida y pago en Utopía Coffee Club, los fines de semana que abrimos."><button type="button" class="btn" id="tPickSave">Guardar</button></div>
         </div>
-        <p class="hint" style="margin-top:12px">Los productos, precios y fotos se copian solos de somospuchero.com. Aquí solo puedes esconder alguno que no queráis vender en Utopía.</p>
+        <p class="hint" style="margin-top:12px">Los productos, precios y fotos se copian solos de somospuchero.com. Aquí solo puedes esconder alguno que no queráis vender en Utopía. Las Xmas Box son vuestras: no se tocan al actualizar desde Puchero.</p>
         <div id="tCat"></div>
       </div></details>
     </section>
@@ -1027,7 +1027,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 89</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 90</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -3438,7 +3438,7 @@ $("#wbCopy").addEventListener("click", async () => {
 });
 $("#wbDrag").addEventListener("click", e => { e.preventDefault(); toast("Arrástralo a la barra de marcadores; se usa con WodBuster abierto"); });
 /* ---------- TIENDA: pedidos de café en grano y chocolate de Puchero ---------- */
-let tPedidos = [], tCatalogo = null, tEstado = null, tAjustes = {}, tSeen = null;
+let tPedidos = [], tCatalogo = null, tCajas = null, tEstado = null, tAjustes = {}, tSeen = null;
 const tItemTxt = i => [i.nombre, i.f, i.m].filter(Boolean).join(" · ");
 const tNum = o => "nº " + String(o.num || 0).padStart(3, "0");
 // Aviso al cliente: por correo si lo dejó; los pedidos antiguos con teléfono siguen yendo por WhatsApp
@@ -3527,7 +3527,7 @@ function renderTienda(){
   const abierta = tAjustes.abierta !== false;
   $("#tOpen").setAttribute("aria-pressed", String(abierta)); $("#tOpen").textContent = abierta ? "Tienda abierta · tocar para cerrarla" : "Tienda cerrada · tocar para abrirla";
   if (document.activeElement !== $("#tPick")) $("#tPick").value = tAjustes.recogida || "";
-  $("#tCat").innerHTML = prods.map(p => { const off = ocultos.includes(p.id), min = Math.min(...p.v.map(v => v.p));
+  $("#tCat").innerHTML = [...((tCajas && tCajas.productos) || []), ...prods].map(p => { const off = ocultos.includes(p.id), min = Math.min(...p.v.map(v => v.p));
     return `<div class="tcat ${off ? "off" : ""}"><img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(p.nombre)}</b><small>${esc(p.sub || "")} · ${p.v.length} ${p.v.length === 1 ? "formato" : "formatos"} · ${p.v.length > 1 ? "desde " : ""}${eurC(min)}</small></span>
       <button type="button" class="btn small" data-thide="${p.id}">${off ? "Mostrar" : "Esconder"}</button></div>`; }).join("");
 }
@@ -4807,7 +4807,7 @@ async function boot(){
   }, err => {});
   db.collection("tienda").onSnapshot(snap => {
     const g = id => { const d = snap.docs.find(x => x.id === id); return d ? d.data() : null; };
-    tCatalogo = g("catalogo"); tEstado = g("estado"); tAjustes = g("ajustes") || {};
+    tCatalogo = g("catalogo"); tCajas = g("cajas"); tEstado = g("estado"); tAjustes = g("ajustes") || {};
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); renderDebts(); renderHoy(); if (view === "pedidos") renderCart(); }, err => {});
