@@ -757,7 +757,7 @@ table.t tr:last-child td{border-bottom:0}
     </div>
 
     <section><details class="fold" id="f-cajasugs"><summary class="sec-h"><h2>Sugerencias de caja</h2><span class="count" id="cajaSugCount"></span></summary><div class="foldbody"><div class="sugs" id="cajaSugs"></div></div></details></section>
-    <section><details class="fold" id="f-closes"><summary class="sec-h"><h2>Cierres anteriores</h2></summary><div class="foldbody"><div id="closesList"></div></div></details></section>
+    <section><details class="fold" id="f-closes"><summary class="sec-h"><h2>Cierres anteriores</h2></summary><div class="foldbody"><div id="closesList"></div><div id="corBox"></div></div></details></section>
   </div>
 
   <!-- DINERO · CIERRE (con el nuevo dinero encendido: el contador de «Cerrar caja» se mueve aquí) -->
@@ -1027,7 +1027,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 91</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 92</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -3115,9 +3115,58 @@ function renderCaja(){
   $("#closesList").innerHTML = list.length ? list.map(c => {
     const d = cents(c.diferencia);
     return `<div class="list-row"><b>${dmy(c.closedAt)} · ${hhmm(c.openedAt)}–${hhmm(c.closedAt)}</b><b>${eur(c.ventas)}</b>
-      <span class="meta">${c.pedidos} pedidos · fondo ${eur(c.fondo)} · contado ${eur(c.contado)} · <span class="${d === 0 ? "ok" : "bad"}">${d === 0 ? "cuadró" : (d > 0 ? "sobraron " : "faltaron ") + eurC(Math.abs(d))}</span></span></div>`;
+      <span class="meta">${c.pedidos} pedidos · fondo ${eur(c.fondo)} · contado ${eur(c.contado)} · <span class="${d === 0 ? "ok" : "bad"}">${d === 0 ? "cuadró" : (d > 0 ? "sobraron " : "faltaron ") + eurC(Math.abs(d))}</span>${Array.isArray(c.ediciones) && c.ediciones.length ? ` · corregido el ${dmy(c.ediciones[c.ediciones.length-1].t)}` : ""}${c.nota ? ` · ${esc(c.nota)}` : ""}</span>${dineroOn() && c.id ? `<button type="button" class="btn ghost small" data-corrige="${esc(c.id)}" style="grid-column:1/-1;justify-self:start">Corregir</button>` : ""}</div>`;
   }).join("") : `<div class="empty">Aquí aparecerá cada cierre de caja con sus ventas y si cuadró.</div>`;
+  renderCor();
 }
+/* Corregir un cierre ya guardado: total contado, Bizum y nota. Guarda en «ediciones» lo que había antes (solo lo que cambia) */
+let corId = null;
+const in2 = v => (Number(v)||0).toFixed(2).replace(".", ",");
+function renderCor(){
+  const box = $("#corBox"); if (!box) return;
+  const c = corId && dineroOn() ? closes.find(x => x.id === corId) : null;
+  if (!c){ if (box.dataset.id){ box.innerHTML = ""; box.dataset.id = ""; } corId = null; return; }
+  if (box.dataset.id === c.id) return;   // ya abierto: no se borra lo que se está escribiendo
+  box.dataset.id = c.id;
+  const ultimo = lastClose() === c;
+  box.innerHTML = `<div class="ticket" id="corEditor"><h3 style="margin:0 0 6px">Corregir el cierre del ${dmy(c.closedAt)}</h3>
+    ${ultimo ? "" : `<p class="warn" style="color:var(--danger);margin:0 0 8px">No es el último cierre. El cajón del día siguiente empezó con lo que había entonces: esto solo corrige lo que se apuntó y lo que fue a casa o al banco.</p>`}
+    <div class="field"><label for="corContado">Total contado en el cajón (€)</label><input type="text" id="corContado" inputmode="decimal" autocomplete="off" value="${in2(c.contado)}"></div>
+    <div class="field"><label for="corBizum">Bizum del turno (€)</label><input type="text" id="corBizum" inputmode="decimal" autocomplete="off" value="${in2(c.ventasBizum)}"></div>
+    <div class="field"><label for="corNota">Nota</label><input type="text" id="corNota" maxlength="80" autocomplete="off" value="${esc(c.nota || "")}" placeholder="Ej. Me equivoqué al contar las monedas"></div>
+    <div class="row"><button type="button" class="btn primary" id="corGuardar">Guardar corrección</button><button type="button" class="btn ghost" id="corCancelar">Cancelar</button></div></div>`;
+}
+$("#closesList").addEventListener("click", e => {
+  const b = e.target.closest("[data-corrige]"); if (!b) return;
+  corId = b.dataset.corrige; $("#corBox").dataset.id = ""; renderCor();
+  const ed = $("#corEditor"); if (ed) ed.scrollIntoView({block:"center"});
+});
+$("#corBox").addEventListener("click", e => {
+  if (e.target.closest("#corCancelar")){ corId = null; renderCor(); return; }
+  const g = e.target.closest("#corGuardar"); if (!g || !db) return;
+  const c = closes.find(x => x.id === corId); if (!c) return;
+  const contado = parseMoney($("#corContado").value), bizum = $("#corBizum").value.trim() ? parseMoney($("#corBizum").value) : 0, nota = $("#corNota").value.trim();
+  if (isNaN(contado) || contado < 0 || isNaN(bizum) || bizum < 0){ toast("Escribe importes válidos"); return; }
+  const patch = {}, antes = {}, dC = cents(contado) - cents(c.contado);
+  if (dC){
+    patch.contado = cents(contado)/100; patch.diferencia = (cents(contado) - cents(c.esperado))/100;
+    antes.contado = c.contado; antes.diferencia = c.diferencia;
+    if (numOk(c.aCasa)){
+      const a = cents(c.aCasa) + dC;
+      if (a < 0){ toast(`Con ${eur(contado)} no llega para lo que se quedó en el cajón: corrige el cajón en Saldos`); return; }
+      patch.aCasa = a/100; antes.aCasa = c.aCasa;
+    }
+    if (c.desglose){ patch.desglose = null; antes.desglose = c.desglose; }   // las piezas ya no suman el total nuevo
+  }
+  if (cents(bizum) !== cents(c.ventasBizum)){ patch.ventasBizum = cents(bizum)/100; antes.ventasBizum = c.ventasBizum ?? null; }
+  if (nota !== (c.nota || "")){ patch.nota = nota; antes.nota = c.nota ?? null; }
+  if (!Object.keys(patch).length){ toast("No has cambiado nada"); return; }
+  confirmTap(g, "cor" + c.id, "¿Guardar? Toca otra vez", async () => {
+    patch.ediciones = [...(Array.isArray(c.ediciones) ? c.ediciones : []), {t:Date.now(), antes}];
+    try { await db.collection("cierres").doc(c.id).update(patch); corId = null; renderCor(); toast("Cierre corregido"); }
+    catch(err){ toast("No se pudo guardar la corrección."); }
+  });
+});
 /* ---------- sugerencias semanales de Claude (doc claude/semana) ---------- */
 let claudeDoc = null;
 const CL_ICON = {tiempo:"☁️", carta:"🍪", precio:"€", compras:"🛒", caja:"💶", otro:"💡"};
