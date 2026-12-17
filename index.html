@@ -1027,7 +1027,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 92</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 93</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -3132,6 +3132,8 @@ function renderCor(){
   box.innerHTML = `<div class="ticket" id="corEditor"><h3 style="margin:0 0 6px">Corregir el cierre del ${dmy(c.closedAt)}</h3>
     ${ultimo ? "" : `<p class="warn" style="color:var(--danger);margin:0 0 8px">No es el último cierre. El cajón del día siguiente empezó con lo que había entonces: esto solo corrige lo que se apuntó y lo que fue a casa o al banco.</p>`}
     <div class="field"><label for="corContado">Total contado en el cajón (€)</label><input type="text" id="corContado" inputmode="decimal" autocomplete="off" value="${in2(c.contado)}"></div>
+    ${c.desglose ? `<details class="fold" id="corPiezas"><summary>Contar otra vez por monedas y billetes</summary><p class="hint" style="margin:6px 0">El total sigue a las piezas. Lo que se quedó en el cajón no cambia: la diferencia va o sale de casa.</p>
+      <div class="denoms">${DENOMS.map((d,i) => { const n = haveFrom(c.desglose)[DENOMS_C[i]] || 0; return `<div class="denom"><label for="cor-pz-${i}">${d >= 1 ? d + " €" : DENOMS_C[i] + " c"}</label><input type="number" id="cor-pz-${i}" data-cpz="${i}" min="0" step="1" inputmode="numeric" placeholder="0" value="${n || ""}"></div>`; }).join("")}</div></details>` : ""}
     <div class="field"><label for="corBizum">Bizum del turno (€)</label><input type="text" id="corBizum" inputmode="decimal" autocomplete="off" value="${in2(c.ventasBizum)}"></div>
     <div class="field"><label for="corNota">Nota</label><input type="text" id="corNota" maxlength="80" autocomplete="off" value="${esc(c.nota || "")}" placeholder="Ej. Me equivoqué al contar las monedas"></div>
     <div class="row"><button type="button" class="btn primary" id="corGuardar">Guardar corrección</button><button type="button" class="btn ghost" id="corCancelar">Cancelar</button></div></div>`;
@@ -3140,6 +3142,12 @@ $("#closesList").addEventListener("click", e => {
   const b = e.target.closest("[data-corrige]"); if (!b) return;
   corId = b.dataset.corrige; $("#corBox").dataset.id = ""; renderCor();
   const ed = $("#corEditor"); if (ed) ed.scrollIntoView({block:"center"});
+});
+// Piezas del recuento (en céntimos) o null si no se ha tocado el contador
+const corPiezas = () => { const h = {}; let toc = false; document.querySelectorAll("#corBox [data-cpz]").forEach(x => { const n = Math.max(0, parseInt(x.value, 10) || 0); if (n) h[DENOMS_C[x.dataset.cpz]] = n; if (x.dataset.tocado) toc = true; }); return toc ? h : null; };
+$("#corBox").addEventListener("input", e => {
+  if (e.target.dataset.cpz === undefined) return;
+  e.target.dataset.tocado = "1"; $("#corContado").value = in2(piezasValor(corPiezas())/100);
 });
 $("#corBox").addEventListener("click", e => {
   if (e.target.closest("#corCancelar")){ corId = null; renderCor(); return; }
@@ -3157,6 +3165,15 @@ $("#corBox").addEventListener("click", e => {
       patch.aCasa = a/100; antes.aCasa = c.aCasa;
     }
     if (c.desglose){ patch.desglose = null; antes.desglose = c.desglose; }   // las piezas ya no suman el total nuevo
+  }
+  const pz = c.desglose ? corPiezas() : null;
+  if (pz && piezasValor(pz) === cents(contado)){   // recontado por piezas: se guardan si suman el total
+    const q = c.queda && typeof c.queda === "object" ? haveFrom(c.queda) : {};
+    const corta = Object.keys(q).map(Number).sort((a,b) => b-a).find(d => (pz[d]||0) < q[d]);
+    if (corta){ toast(`En el cajón se quedaron ${q[corta]} de ${nombrePieza(corta)}: no puede haber menos`); return; }
+    const nuevo = piezasEur(pz);
+    if (JSON.stringify(nuevo) !== JSON.stringify(piezasEur(haveFrom(c.desglose)))){ patch.desglose = nuevo; antes.desglose = c.desglose; }
+    else if (patch.desglose === null){ delete patch.desglose; delete antes.desglose; }
   }
   if (cents(bizum) !== cents(c.ventasBizum)){ patch.ventasBizum = cents(bizum)/100; antes.ventasBizum = c.ventasBizum ?? null; }
   if (nota !== (c.nota || "")){ patch.nota = nota; antes.nota = c.nota ?? null; }

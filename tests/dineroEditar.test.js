@@ -81,6 +81,38 @@ module.exports = {
     assert.match(await page.$eval(".toast", e => e.textContent), /no llega/);
     assert.deepEqual(errors, []); await close();
   },
+  "recontar por piezas: el contador sale cargado y el total sigue a las piezas": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"caja"});
+    await abre(page, "c1"); await page.click("#corPiezas summary");
+    assert.equal(await page.$eval("#cor-pz-1", e => e.value), "6", "6 billetes de 20 €");
+    assert.equal(await page.$eval("#cor-pz-11", e => e.value), "", "sin monedas de 1 c");
+    await page.fill("#cor-pz-1", "5");
+    assert.equal(await page.$eval("#corContado", e => e.value), "186,10");
+    await guarda(page);
+    const c = await doc(page, "c1");
+    assert.equal(c.contado, 186.1); assert.equal(c.aCasa, 36.1); assert.equal(c.diferencia, -20);
+    assert.equal(c.desglose["20"], 5, "las piezas nuevas se guardan");
+    assert.equal(c.desglose["5"], 10);
+    assert.equal(c.queda["20"], 5, "lo que se quedó en el cajón no cambia");
+    assert.equal(c.ediciones[0].antes.desglose["20"], 6, "las piezas de antes quedan en el historial");
+    assert.deepEqual(errors, []); await close();
+  },
+  "recontar por piezas: si faltan piezas de las que se quedaron en el cajón, no guarda y lo dice": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"caja"});
+    await abre(page, "c1"); await page.click("#corPiezas summary");
+    await page.fill("#cor-pz-3", "5");   // en el cajón se quedaron 6 de 5 €
+    await guarda(page);
+    const c = await doc(page, "c1");
+    assert.equal(c.contado, 206.1); assert.equal(c.desglose["5"], 10);
+    assert.match(await page.$eval(".toast", e => e.textContent), /cajón/);
+    assert.deepEqual(errors, []); await close();
+  },
+  "un cierre sin piezas no enseña el contador": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib, {}, [cierre("c1", 3, {desglose:null, queda:null})]), hash:"caja"});
+    await abre(page, "c1");
+    assert.equal(await page.$("#cor-pz-0"), null);
+    assert.deepEqual(errors, []); await close();
+  },
   "con el interruptor apagado no sale «Corregir»": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, {nuevoDinero:false}), hash:"caja"});
     await page.evaluate(() => { document.querySelector("#f-closes").open = true; });
