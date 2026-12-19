@@ -35,4 +35,19 @@ module.exports = {
     assert.equal(await page.$$eval("#tNew .lleva", u => u.length), 1);
     assert.deepEqual(errors, []); await close();
   },
+  "se tacha cada cosa al tocarla, se guarda y al terminar dice caja montada": async (lib, assert) => {
+    const items = [{nombre:"Amigo invisible", cat:"xmas", pid:-101, vid:-1, f:"", m:"En grano", qty:1, price:20.9}];
+    const {page, errors, close} = await lib.open({rows:datos(lib, items), hash:"tienda"});
+    await page.waitForSelector('[data-tmonta="tp1"]', {timeout:3000});
+    await page.click('[data-tmonta="tp1"][data-k="0:0"]'); await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(() => window.__rows.get("tienda_pedidos|tp1").data.montado), ["0:0"]);
+    assert.equal(await page.$eval('[data-tmonta="tp1"][data-k="0:0"]', b => b.getAttribute("aria-pressed")), "true");
+    assert.ok(!(await page.textContent("#tNew")).includes("Caja montada"));
+    await page.click('[data-tmonta="tp1"][data-k="0:1"]'); await page.waitForTimeout(200);
+    await page.click('[data-tmonta="tp1"][data-k="0:2"]'); await page.waitForTimeout(300);
+    assert.ok((await page.textContent("#tNew")).includes("Caja montada"));
+    await page.click('[data-tmonta="tp1"][data-k="0:0"]'); await page.waitForTimeout(300);
+    assert.deepEqual((await page.evaluate(() => window.__rows.get("tienda_pedidos|tp1").data.montado)).sort(), ["0:1", "0:2"]);
+    assert.deepEqual(errors, []); await close();
+  },
 };

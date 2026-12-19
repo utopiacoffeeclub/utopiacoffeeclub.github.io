@@ -110,8 +110,13 @@ button{cursor:pointer}
 .tp li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline}
 .tp li small{color:var(--muted)}
 .tp ul.lleva{grid-column:1/-1;margin:0 0 6px 26px;padding:6px 10px;border-left:3px solid var(--accent);background:rgba(94,15,28,.05);gap:2px}
-.tp ul.lleva li{display:block;font-size:.95rem;color:var(--ink)}
-.tp ul.lleva li::before{content:"☐ ";color:var(--accent)}
+.tp ul.lleva li{display:block}
+.tp ul.lleva .chk{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 2px;font-size:1rem;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tp ul.lleva .chk::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--accent);border-radius:5px;background:#fff}
+.tp ul.lleva .chk[aria-pressed="true"]{text-decoration:line-through;color:var(--muted)}
+.tp ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;line-height:1}
+.tp ul.lleva.todo{border-left-color:#2e7d4f}
+.tp ul.lleva .fin{color:#2e7d4f;font-weight:700;padding:4px 2px}
 .tp .h .tot{font-family:var(--display);font-size:1.6rem;color:var(--ink);letter-spacing:.04em}
 .tpay{font-weight:700;letter-spacing:.04em;font-size:.9rem;color:var(--danger)}
 .tpay.ok{color:var(--ready)}
@@ -1031,7 +1036,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 95</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 96</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -3556,13 +3561,16 @@ const XMAS_LLEVA = {
   "-105": [{t:"Café Kenia Nyota 250 g", c:1}, {t:"Crema de pistacho 100% 200 g"}, {t:"Tableta Pistacho & Fresa 50%"}, {t:"Tableta Colombia 55%"}],
   "-106": [{t:"Café Nicaragua Bethania 250 g", c:1}, {t:"Café Guatemala Huehuetenango 250 g", c:1}, {t:"Crema de pistacho 100% 200 g"}, {t:"Tableta Piñón 50%"}, {t:"Tableta Croissant 48%"}, {t:"Tableta Sal 70%"}],
 };
-function tLleva(i){
+function tLleva(i, o, ix){
   const caja = i.cat === "xmas" && ((tCajas && tCajas.productos) || []).find(p => p.id === i.pid);
   const base = XMAS_LLEVA[String(i.pid)];
   if (!base && !caja) return "";
   const n = i.qty > 1 ? `${i.qty}× ` : "";
   const lineas = base ? [...base.map(x => x.t + (x.c && i.m ? ` · ${i.m}` : "")), "Pegatina Bimbo navideño + pegatina holográfica"] : [caja.desc || ""];
-  return `<ul class="lleva">${lineas.filter(Boolean).map(t => `<li>${esc(n + t)}</li>`).join("")}</ul>`;
+  const hechos = Array.isArray(o && o.montado) ? o.montado : [], ls = lineas.filter(Boolean);
+  const todo = ls.every((_, j) => hechos.includes(`${ix}:${j}`));
+  return `<ul class="lleva ${todo ? "todo" : ""}">${ls.map((t, j) => { const k = `${ix}:${j}`, ok = hechos.includes(k);
+    return `<li><button type="button" class="chk" data-tmonta="${o.id}" data-k="${k}" aria-pressed="${ok}">${esc(n + t)}</button></li>`; }).join("")}${todo ? `<li class="fin">✓ Caja montada</li>` : ""}</ul>`;
 }
 function tCard(o){
   const nuevo = o.status === "nuevo", listo = o.status === "preparado", abierto = nuevo || listo, av = abierto ? tAviso(o, listo) : null;
@@ -3570,7 +3578,7 @@ function tCard(o){
   const contacto = o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : o.tel ? `<a href="tel:${esc(o.tel)}">${esc(o.tel)}</a>` : "";
   return `<div class="card tp ${nuevo ? "new" : listo ? "rdy" : ""}">
     <div class="h"><b>${esc(o.cliente || "Sin nombre")}</b><span>${tNum(o)} · ${dmy(o.createdAt)} ${hhmm(o.createdAt)}</span></div>
-    <ul>${(o.items || []).map(i => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i)}`).join("")}</ul>
+    <ul>${(o.items || []).map((i, ix) => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i, o, ix)}`).join("")}</ul>
     ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
     <div class="h"><span class="tot">${eur(o.total)}</span><span>${debe ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${contacto || "sin contacto"}` : o.status === "entregado" ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${tPago(o)}` : o.status === "cancelado" ? "Cancelado" : contacto}</span></div>
     ${abierto ? `<div class="tpay ${o.pagado ? "ok" : ""}">${o.pagado ? `PAGADO · ${tPago(o)} · falta entregarlo` : "Sin pagar"}</div>` : ""}
@@ -3633,6 +3641,8 @@ $("#v-tienda").addEventListener("click", async e => {
   try {
     if (b.dataset.tready){ await upd(b.dataset.tready, {status:"preparado", readyAt:Date.now()}); toast("Marcado como preparado: avisa al cliente"); }
     else if (b.dataset.tback){ await upd(b.dataset.tback, {status:"nuevo"}); }
+    else if (b.dataset.tmonta){ const o = find(b.dataset.tmonta); if (!o) return; const k = b.dataset.k, h = Array.isArray(o.montado) ? o.montado : [];
+      const nuevo = h.includes(k) ? h.filter(x => x !== k) : [...h, k]; o.montado = nuevo; renderTienda(); await upd(o.id, {montado:nuevo}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { await upd(b.dataset.tcancel, {status:"cancelado", cancelledAt:Date.now()}); toast("Pedido cancelado"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
