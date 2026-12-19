@@ -109,6 +109,9 @@ button{cursor:pointer}
 .tp ul{margin:0;padding:0;list-style:none;display:grid;gap:3px}
 .tp li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline}
 .tp li small{color:var(--muted)}
+.tp ul.lleva{grid-column:1/-1;margin:0 0 6px 26px;padding:6px 10px;border-left:3px solid var(--accent);background:rgba(94,15,28,.05);gap:2px}
+.tp ul.lleva li{display:block;font-size:.95rem;color:var(--ink)}
+.tp ul.lleva li::before{content:"☐ ";color:var(--accent)}
 .tp .h .tot{font-family:var(--display);font-size:1.6rem;color:var(--ink);letter-spacing:.04em}
 .tpay{font-weight:700;letter-spacing:.04em;font-size:.9rem;color:var(--danger)}
 .tpay.ok{color:var(--ready)}
@@ -1028,7 +1031,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 94</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 95</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -3544,13 +3547,30 @@ async function tCobrar(o, m){
   if (m === "efectivo") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:o.total, concepto:`Tienda Puchero ${tNum(o)}: ${o.cliente}`, tienda:true, tiendaId:o.id}]});
   toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${m === "efectivo" ? " · entra en la caja" : " por Bizum"}${o.status === "entregado" ? "" : " · falta entregarlo"}`);
 }
+// Qué lleva cada Utopía Xmas Box, para montarla en casa. c:1 = café (se le pone la molienda del pedido)
+const XMAS_LLEVA = {
+  "-101": [{t:"Café Brasil Fazenda Boa Vista 250 g", c:1}, {t:"Tableta Croissant 48%"}],
+  "-102": [{t:"Café Brasil Fazenda Boa Vista 250 g", c:1}, {t:"Chocolate rallado Venezuela 55% 250 g"}, {t:"Tableta Filipinas 75% con nibs"}],
+  "-103": [{t:"Chocolate rallado Tanzania 85% 250 g"}, {t:"Chocolate rallado Madagascar 70% 250 g"}, {t:"Tableta Piñón 50%"}],
+  "-104": [{t:"Café Guatemala Huehuetenango 250 g", c:1}, {t:"Crema de avellanas y chocolate 200 g"}, {t:"Tableta Sal 70%"}, {t:"Tableta Mantequilla 55%"}],
+  "-105": [{t:"Café Kenia Nyota 250 g", c:1}, {t:"Crema de pistacho 100% 200 g"}, {t:"Tableta Pistacho & Fresa 50%"}, {t:"Tableta Colombia 55%"}],
+  "-106": [{t:"Café Nicaragua Bethania 250 g", c:1}, {t:"Café Guatemala Huehuetenango 250 g", c:1}, {t:"Crema de pistacho 100% 200 g"}, {t:"Tableta Piñón 50%"}, {t:"Tableta Croissant 48%"}, {t:"Tableta Sal 70%"}],
+};
+function tLleva(i){
+  const caja = i.cat === "xmas" && ((tCajas && tCajas.productos) || []).find(p => p.id === i.pid);
+  const base = XMAS_LLEVA[String(i.pid)];
+  if (!base && !caja) return "";
+  const n = i.qty > 1 ? `${i.qty}× ` : "";
+  const lineas = base ? [...base.map(x => x.t + (x.c && i.m ? ` · ${i.m}` : "")), "Pegatina Bimbo navideño + pegatina holográfica"] : [caja.desc || ""];
+  return `<ul class="lleva">${lineas.filter(Boolean).map(t => `<li>${esc(n + t)}</li>`).join("")}</ul>`;
+}
 function tCard(o){
   const nuevo = o.status === "nuevo", listo = o.status === "preparado", abierto = nuevo || listo, av = abierto ? tAviso(o, listo) : null;
   const debe = o.status === "entregado" && !o.pagado; // entregado sin cobrar: se cobra otro día
   const contacto = o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : o.tel ? `<a href="tel:${esc(o.tel)}">${esc(o.tel)}</a>` : "";
   return `<div class="card tp ${nuevo ? "new" : listo ? "rdy" : ""}">
     <div class="h"><b>${esc(o.cliente || "Sin nombre")}</b><span>${tNum(o)} · ${dmy(o.createdAt)} ${hhmm(o.createdAt)}</span></div>
-    <ul>${(o.items || []).map(i => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>`).join("")}</ul>
+    <ul>${(o.items || []).map(i => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i)}`).join("")}</ul>
     ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
     <div class="h"><span class="tot">${eur(o.total)}</span><span>${debe ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${contacto || "sin contacto"}` : o.status === "entregado" ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${tPago(o)}` : o.status === "cancelado" ? "Cancelado" : contacto}</span></div>
     ${abierto ? `<div class="tpay ${o.pagado ? "ok" : ""}">${o.pagado ? `PAGADO · ${tPago(o)} · falta entregarlo` : "Sin pagar"}</div>` : ""}
