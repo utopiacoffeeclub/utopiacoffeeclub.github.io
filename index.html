@@ -445,6 +445,14 @@ table.t tr:last-child td{border-bottom:0}
 .mbadge.hot{background:var(--ready);color:var(--ready-ink);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.mbadge.hot{animation:none}}
+#v-pedidos.soloing > :not(#soloPanel){display:none!important}
+.solop .btk{max-width:640px;margin:0 auto}
+.solop .who .name{font-size:1.6rem}
+.solop .bitem{min-height:64px;font-size:1.15rem}
+.solop .acts{display:grid;gap:10px;margin-top:14px}
+.solop .acts .btn{padding:16px;font-size:1.15rem}
+.solop .paytag{font-weight:700;letter-spacing:.04em;color:var(--ready)}
+.solop .paytag.no{color:var(--danger)}
 #v-pedidos[data-mode="cobrar"] .m-entregar,#v-pedidos[data-mode="entregar"] .m-cobrar{display:none!important}
 #v-pedidos section{margin-top:14px}
 .donebox summary{cursor:pointer;color:var(--muted);font-weight:700}
@@ -577,6 +585,7 @@ table.t tr:last-child td{border-bottom:0}
   </div>
   <!-- MOSTRADOR (Mario) -->
   <div id="v-pedidos" hidden>
+    <section id="soloPanel" class="solop" hidden></section>
     <div class="banner row" id="shiftBanner" hidden><span id="bannerTxt" style="flex:1;min-width:200px"></span><button type="button" class="btn small" id="bannerBtn"></button></div>
     <div class="banner off" id="outboxBanner" role="status" hidden></div>
 
@@ -1032,6 +1041,8 @@ table.t tr:last-child td{border-bottom:0}
         </form></section></div>
     <div data-ajp="equipo" hidden><section><div class="card" style="display:grid;gap:12px">
         <p class="hint" id="roleTxt"></p>
+        <div class="toggles"><button type="button" class="sw" id="soloToggle" aria-pressed="false">Trabajo solo: al cobrar, preparo y entrego cada pedido</button></div>
+        <p class="hint">Solo en este dispositivo. Al cobrar se abre el pedido en grande para tachar las bebidas y darle a «Entregado»; luego vuelves a pedido nuevo. Los demás dispositivos siguen igual.</p>
         <div class="toggles"><button type="button" class="sw" id="cupsToggle" aria-pressed="true">Preparo los vasos en el mostrador mientras cobro</button></div>
         <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
         <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
@@ -1045,7 +1056,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 97</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 98</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1984,6 +1995,7 @@ function renderPending(){
     return `<div class="pend wrap ${mins(o.createdAt) >= 5 ? "late" : ""}">
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}</span>
       <span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span>
+      ${soloOn() ? `<button type="button" class="btn primary small" data-soloopen="${o.id}">Preparar</button>` : ""}
       <button type="button" class="btn ghost danger" data-cancel="${o.id}">Anular</button>
       <ul class="lines inorder">${(o.items||[]).map((it,i) => itemLine(o, it, i)).join("")}</ul>
       ${cups && bar.length ? `<ul class="cups">${bar.map(i => `<li><b>Vaso para ${esc(i.name)}</b> <span>${esc(cupPrep(i))}</span></li>`).join("")}</ul>
@@ -1991,8 +2003,32 @@ function renderPending(){
     </div>`; }).join("")
     : `<div class="empty">No hay pedidos esperando a la cafetera.</div>`;
   updateModeBadge();
-  renderUnpaid(); renderFinished();
+  renderUnpaid(); renderFinished(); renderSolo();
 }
+// «Trabajo solo»: el pedido recién cobrado, en grande, para prepararlo y entregarlo
+let soloId = null;
+const soloOn = () => lsGet("solo") === "1";
+function renderSolo(){
+  const o = soloId && orders.find(x => x.id === soloId), box = $("#soloPanel");
+  if (!o || !soloOn() || !["nuevo", "listo"].includes(o.status)){ soloId = null; box.hidden = true; box.innerHTML = ""; $("#v-pedidos").classList.remove("soloing"); return; }
+  const pend = o.pay === "pendiente";
+  box.hidden = false; $("#v-pedidos").classList.add("soloing");
+  box.innerHTML = `<div class="sec-h"><h2>Prepara y entrega</h2></div><article class="btk">
+    <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="paytag ${pend ? "no" : ""}">${pend ? "SIN COBRAR " + eur(o.total) : "Cobrado " + eur(o.total)}</span></div>
+    ${(o.items||[]).map((it, i) => { const k = o.id + ":" + i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k) ? "done" : ""}" data-solotick="${k}" aria-pressed="${ticks.has(k)}">
+      <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? `<span class="bnote">${notaHtml(it.note)}</span>` : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
+    <div class="acts"><button type="button" class="btn primary" data-solodone="${o.id}">Entregado · siguiente pedido</button>
+    <button type="button" class="btn ghost" data-soloclose>Lo preparo luego</button></div></article>`;
+}
+$("#soloPanel").addEventListener("click", e => {
+  const t = e.target.closest("[data-solotick]"), d = e.target.closest("[data-solodone]"), c = e.target.closest("[data-soloclose]");
+  if (t){ const k = t.dataset.solotick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); renderSolo(); }
+  else if (d && db){ const o = orders.find(x => x.id === d.dataset.solodone); if (!o) return; d.disabled = true; const now = Date.now();
+    soloId = null; renderSolo(); window.scrollTo({top:0});
+    upd(o.id, {status:"entregado", readyAt:o.readyAt || now, deliveredAt:now}, `#${pad(o.num)} ${o.customer} · entregado${o.pay === "pendiente" ? " · queda sin cobrar " + eur(o.total) : ""}`); }
+  else if (c){ soloId = null; renderSolo(); window.scrollTo({top:0}); }
+});
+$("#v-pedidos").addEventListener("click", e => { const b = e.target.closest("[data-soloopen]"); if (!b) return; soloId = b.dataset.soloopen; renderSolo(); window.scrollTo({top:0}); });
 $("#menuGrid").addEventListener("click", e => {
   const b = e.target.closest("[data-add]"); if (!b) return;
   const id = b.dataset.add, c = cart.get(id) || {qty:0, note:""}; c.qty++; cart.set(id, c);
@@ -2215,9 +2251,11 @@ async function sendOrder(unpaid){
     const fields = {num, customer:name, items, total, pay: pm, metodo: pm, received: debe || unpaid ? 0 : rc/100, change:(rc-tc-tip)/100, propina:tip/100, invitacion:invMode||null,
       status: st, readyAt: hasBar ? null : now, deliveredAt: st === "entregado" ? now : null, entregados:[]};
     // Un pedido del móvil se cobra ahora: cuenta desde este momento (para la caja y la espera en barra)
+    const oid = webO ? webO.id : db.collection("orders").doc().id;
     const res = webO
-      ? await writeOrQueue({k:"update", col:"orders", id:webO.id, data:{...fields, createdAt:now, day:dayKey(now), pedidoEn:webO.createdAt}})
-      : await writeOrQueue({k:"set", col:"orders", id:db.collection("orders").doc().id, data:{...fields, createdAt:now, day:dayKey(now)}});
+      ? await writeOrQueue({k:"update", col:"orders", id:oid, data:{...fields, createdAt:now, day:dayKey(now), pedidoEn:webO.createdAt}})
+      : await writeOrQueue({k:"set", col:"orders", id:oid, data:{...fields, createdAt:now, day:dayKey(now)}});
+    if (soloOn() && st !== "entregado") soloId = oid;
     webOrderId = null;
     if (debe) addDebt({nombre:name, importe:total, concepto: items.map(i => `${i.qty > 1 ? i.qty + "× " : ""}${i.name}`).join(", "), t:now}).catch(() => toast("Ojo: no se pudo apuntar la deuda, apúntala a mano en Caja"));
     if (!useNumber && invMode !== "casa") saveRegular(name, items, now);
@@ -2225,7 +2263,7 @@ async function sendOrder(unpaid){
     useNumber = false; $("#useNum").setAttribute("aria-pressed","false"); renderRegular();
     renderMenuGrid(); renderCart();
     window.scrollTo({top:0, behavior:"smooth"});
-    toast(res === "queued" ? `#${pad(num)} ${name} · sin conexión: guardado, se envía solo al volver` : `#${pad(num)} ${name} · ${hasBar ? "enviado a cafetera" : st === "listo" ? "prepáralo y entrégalo" : "entregado"}${unpaid ? " · SIN COBRAR" : ""}${tip ? " · propina " + eurC(tip) : ""}${shift && shift.open ? "" : " · ¡abre la caja!"}`);
+    toast(res === "queued" ? `#${pad(num)} ${name} · sin conexión: guardado, se envía solo al volver` : `#${pad(num)} ${name} · ${hasBar ? (soloOn() ? "a preparar" : "enviado a cafetera") : st === "listo" ? "prepáralo y entrégalo" : "entregado"}${unpaid ? " · SIN COBRAR" : ""}${tip ? " · propina " + eurC(tip) : ""}${shift && shift.open ? "" : " · ¡abre la caja!"}`);
   } catch(err){
     showErr(saveErrMsg(err, "No se pudo enviar. Revisa la conexión y vuelve a intentarlo."));
   } finally { btn.disabled = false; }
@@ -4510,6 +4548,7 @@ function updateBanner(){
   $("#bannerTxt").textContent = txt; $("#bannerBtn").textContent = btn;
   const ROLES = {caja:"el Mostrador (pedidos, cobro y entrega)", barra:"la Cafetera (preparar bebidas)", ambos:"todo: Mostrador y Cafetera", oficina:"la gestión desde casa: Dinero y Almacén (sin avisos sonoros)"};
   $("#cupsToggle").setAttribute("aria-pressed", String(vasosCaja()));
+  $("#soloToggle").setAttribute("aria-pressed", String(soloOn()));
   $("#autoToggle").setAttribute("aria-pressed", String(autoReady()));
   if (document.activeElement !== $("#jugG")) $("#jugG").value = jugCap().g;
   const sea = (config && config.temporada) || "todo";
@@ -4791,6 +4830,8 @@ $("#autoToggle").addEventListener("click", async () => {
   const nc = {...(config||{}), autoListo: !autoReady()};
   try { await db.doc("config/app").set(nc); config = nc; updateBanner(); toast(nc.autoListo ? "Se avisa solo al tachar todo" : "Hay que pulsar Listo"); } catch(e){ toast(saveErrMsg(e, "No se pudo guardar.")); }
 });
+$("#soloToggle").addEventListener("click", e => { const on = !soloOn(); lsSet("solo", on ? "1" : "0"); if (!on){ soloId = null; renderSolo(); }
+  e.target.setAttribute("aria-pressed", String(on)); toast(on ? "Trabajo solo: al cobrar se abre el pedido para prepararlo" : "Trabajo solo desactivado"); });
 $("#cupsToggle").addEventListener("click", async () => {
   if (!db) return;
   const nc = {...(config||{}), vasosCaja: !vasosCaja()};
