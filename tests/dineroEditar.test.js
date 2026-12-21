@@ -107,6 +107,49 @@ module.exports = {
     assert.match(await page.$eval(".toast", e => e.textContent), /cajón/);
     assert.deepEqual(errors, []); await close();
   },
+  "recontar por piezas: enseña qué se quedó en el cajón y qué fue a casa": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"caja"});
+    await abre(page, "c1"); await page.click("#corPiezas summary");
+    const t = await page.$eval("#corReparto", e => e.innerText);
+    assert.match(t, /Se queda en el cajón/i); assert.match(t, /Va a casa/i);
+    assert.match(await page.$eval('#corReparto [data-col="cajon"]', e => e.innerText), /5 × 20 €/);
+    assert.match(await page.$eval('#corReparto [data-col="casa"]', e => e.innerText), /1 × 20 €/);
+    assert.deepEqual(errors, []); await close();
+  },
+  "mover un billete del cajón a casa: queda y a casa cambian, el total no, y Casa sube 20 €": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"caja"});
+    const antes = await saldo(page, "casa");
+    await abre(page, "c1"); await page.click("#corPiezas summary");
+    await page.click('#corReparto [data-col="cajon"] [data-pz="2000"]');
+    assert.match(await page.$eval('#corReparto [data-col="casa"]', e => e.innerText), /2 × 20 €/);
+    await guarda(page);
+    const c = await doc(page, "c1");
+    assert.equal(c.contado, 206.1); assert.equal(c.queda["20"], 4); assert.equal(c.aCasa, 76.1);
+    assert.equal(c.desglose["20"], 6, "las piezas contadas no cambian");
+    assert.equal(c.ediciones[0].antes.queda["20"], 5); assert.equal(c.ediciones[0].antes.aCasa, 56.1);
+    assert.equal(await saldo(page, "casa") - antes, 2000);
+    assert.deepEqual(errors, []); await close();
+  },
+  "mover de casa al cajón: Casa baja": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"caja"});
+    await abre(page, "c1"); await page.click("#corPiezas summary");
+    await page.click('#corReparto [data-col="casa"] [data-pz="500"]');
+    await guarda(page);
+    const c = await doc(page, "c1");
+    assert.equal(c.queda["5"], 7); assert.equal(c.aCasa, 51.1);
+    assert.deepEqual(errors, []); await close();
+  },
+  "recontar con menos piezas de las que se quedaron: pasándolas a casa sí guarda": async (lib, assert) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"caja"});
+    await abre(page, "c1"); await page.click("#corPiezas summary");
+    await page.fill("#cor-pz-3", "5");   // 5 de 5 € (había 10) y en el cajón se quedaron 6
+    await page.click('#corReparto [data-col="cajon"] [data-pz="500"]');
+    await guarda(page);
+    const c = await doc(page, "c1");
+    assert.equal(c.contado, 181.1); assert.equal(c.desglose["5"], 5); assert.equal(c.queda["5"], 5);
+    assert.equal(c.aCasa, 36.1, "−25 € contados y −5 € en el cajón: a casa 20 € menos");
+    assert.deepEqual(errors, []); await close();
+  },
   "un cierre sin piezas no enseña el contador": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, {}, [cierre("c1", 3, {desglose:null, queda:null})]), hash:"caja"});
     await abre(page, "c1");

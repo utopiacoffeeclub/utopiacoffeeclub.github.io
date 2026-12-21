@@ -20,7 +20,7 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Dinero: `casaPiezas()` (piezas de casa: último conteo ± cambios casa↔cajón y cierres posteriores) y aviso en Cierre paso 3 «En casa solo hay N de X €» si faltan monedas para el cambio (resto de la tarea 4b; separado el 14/12 para no hacer dos cosas en un día).
 - [x] Dinero: corregir cierres anteriores con historial de ediciones (tarea 5 del plan; hecho el 16/12 con total, Bizum y nota).
 - [x] Dinero → Corregir cierre: contar otra vez por piezas (contador cargado del `desglose`). Hecho el 17/12: lo que se quedó en el cajón (`queda`) no cambia; la diferencia va o sale de casa.
-- [ ] Dinero → Corregir cierre: mover piezas entre «se queda en el cajón» y «va a casa» (`queda`). Separado el 17/12 para no hacer dos cosas en un día. Hoy, si el recuento tiene menos piezas de las que se quedaron en el cajón, no deja guardar.
+- [x] Dinero → Corregir cierre: mover piezas entre «se queda en el cajón» y «va a casa» (`queda`). Separado el 17/12 para no hacer dos cosas en un día. Hecho el 21/12: si el recuento tiene menos piezas de las que se quedaron, se pasan a casa tocándolas y ya guarda.
 - [ ] Dinero → Corregir cierre: si el total nuevo no llega para lo que se quedó en el cajón, ahora no deja guardar. Decidir con Mario qué hacer (bajar también lo del cajón).
 - [ ] Dinero: «Pagado desde» (cajón, casa o banco) en Gastos y aviso si el fondo de Ajustes no coincide con el reparto de 150 € (tarea 6 del plan).
 - [ ] Dinero → Saldos: botón «Quitar» en el historial para borrar un apunte equivocado.

@@ -1056,7 +1056,7 @@ table.t tr:last-child td{border-bottom:0}
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 98</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 99</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -3176,7 +3176,7 @@ function renderCaja(){
   renderCor();
 }
 /* Corregir un cierre ya guardado: total contado, Bizum y nota. Guarda en «ediciones» lo que había antes (solo lo que cambia) */
-let corId = null;
+let corId = null, corQueda = null;   // corQueda: piezas que se quedaron en el cajón (en céntimos), mientras se corrige
 const in2 = v => (Number(v)||0).toFixed(2).replace(".", ",");
 function renderCor(){
   const box = $("#corBox"); if (!box) return;
@@ -3185,14 +3185,23 @@ function renderCor(){
   if (box.dataset.id === c.id) return;   // ya abierto: no se borra lo que se está escribiendo
   box.dataset.id = c.id;
   const ultimo = lastClose() === c;
+  corQueda = c.desglose && c.queda && typeof c.queda === "object" ? haveFrom(c.queda) : null;
   box.innerHTML = `<div class="ticket" id="corEditor"><h3 style="margin:0 0 6px">Corregir el cierre del ${dmy(c.closedAt)}</h3>
     ${ultimo ? "" : `<p class="warn" style="color:var(--danger);margin:0 0 8px">No es el último cierre. El cajón del día siguiente empezó con lo que había entonces: esto solo corrige lo que se apuntó y lo que fue a casa o al banco.</p>`}
     <div class="field"><label for="corContado">Total contado en el cajón (€)</label><input type="text" id="corContado" inputmode="decimal" autocomplete="off" value="${in2(c.contado)}"></div>
-    ${c.desglose ? `<details class="fold" id="corPiezas"><summary>Contar otra vez por monedas y billetes</summary><p class="hint" style="margin:6px 0">El total sigue a las piezas. Lo que se quedó en el cajón no cambia: la diferencia va o sale de casa.</p>
-      <div class="denoms">${DENOMS.map((d,i) => { const n = haveFrom(c.desglose)[DENOMS_C[i]] || 0; return `<div class="denom"><label for="cor-pz-${i}">${d >= 1 ? d + " €" : DENOMS_C[i] + " c"}</label><input type="number" id="cor-pz-${i}" data-cpz="${i}" min="0" step="1" inputmode="numeric" placeholder="0" value="${n || ""}"></div>`; }).join("")}</div></details>` : ""}
+    ${c.desglose ? `<details class="fold" id="corPiezas"><summary>Contar otra vez por monedas y billetes</summary><p class="hint" style="margin:6px 0">El total sigue a las piezas. Si no tocas el reparto de abajo, lo que se quedó en el cajón no cambia y la diferencia va o sale de casa. Toca una pieza para pasarla al otro lado.</p>
+      <div class="denoms">${DENOMS.map((d,i) => { const n = haveFrom(c.desglose)[DENOMS_C[i]] || 0; return `<div class="denom"><label for="cor-pz-${i}">${d >= 1 ? d + " €" : DENOMS_C[i] + " c"}</label><input type="number" id="cor-pz-${i}" data-cpz="${i}" min="0" step="1" inputmode="numeric" placeholder="0" value="${n || ""}"></div>`; }).join("")}</div>
+      ${corQueda ? `<div class="reparto" id="corReparto" style="margin-top:8px"></div>` : ""}</details>` : ""}
     <div class="field"><label for="corBizum">Bizum del turno (€)</label><input type="text" id="corBizum" inputmode="decimal" autocomplete="off" value="${in2(c.ventasBizum)}"></div>
     <div class="field"><label for="corNota">Nota</label><input type="text" id="corNota" maxlength="80" autocomplete="off" value="${esc(c.nota || "")}" placeholder="Ej. Me equivoqué al contar las monedas"></div>
     <div class="row"><button type="button" class="btn primary" id="corGuardar">Guardar corrección</button><button type="button" class="btn ghost" id="corCancelar">Cancelar</button></div></div>`;
+  renderCorReparto();
+}
+// Reparto del cierre que se corrige: en el cajón lo de corQueda; a casa, lo contado menos eso
+function renderCorReparto(){
+  const el = $("#corReparto"), c = closes.find(x => x.id === corId); if (!el || !corQueda || !c) return;
+  const pz = corPiezas() || haveFrom(c.desglose);
+  el.innerHTML = colHTML("cajon", "Se queda en el cajón", corQueda) + colHTML("casa", "Va a casa", sumaPiezas(pz, corQueda, -1));
 }
 $("#closesList").addEventListener("click", e => {
   const b = e.target.closest("[data-corrige]"); if (!b) return;
@@ -3203,33 +3212,49 @@ $("#closesList").addEventListener("click", e => {
 const corPiezas = () => { const h = {}; let toc = false; document.querySelectorAll("#corBox [data-cpz]").forEach(x => { const n = Math.max(0, parseInt(x.value, 10) || 0); if (n) h[DENOMS_C[x.dataset.cpz]] = n; if (x.dataset.tocado) toc = true; }); return toc ? h : null; };
 $("#corBox").addEventListener("input", e => {
   if (e.target.dataset.cpz === undefined) return;
-  e.target.dataset.tocado = "1"; $("#corContado").value = in2(piezasValor(corPiezas())/100);
+  e.target.dataset.tocado = "1"; $("#corContado").value = in2(piezasValor(corPiezas())/100); renderCorReparto();
 });
 $("#corBox").addEventListener("click", e => {
   if (e.target.closest("#corCancelar")){ corId = null; renderCor(); return; }
+  const mv = e.target.closest("#corReparto [data-pz]");
+  if (mv && corQueda){   // pasar una pieza de lado: del cajón a casa o de casa al cajón
+    const d = Number(mv.dataset.pz);
+    if (mv.closest("[data-col]").dataset.col === "cajon"){ corQueda[d]--; if (!corQueda[d]) delete corQueda[d]; }
+    else corQueda[d] = (corQueda[d]||0) + 1;
+    renderCorReparto(); return;
+  }
   const g = e.target.closest("#corGuardar"); if (!g || !db) return;
   const c = closes.find(x => x.id === corId); if (!c) return;
   const contado = parseMoney($("#corContado").value), bizum = $("#corBizum").value.trim() ? parseMoney($("#corBizum").value) : 0, nota = $("#corNota").value.trim();
   if (isNaN(contado) || contado < 0 || isNaN(bizum) || bizum < 0){ toast("Escribe importes válidos"); return; }
   const patch = {}, antes = {}, dC = cents(contado) - cents(c.contado);
+  const qAntes = c.queda && typeof c.queda === "object" ? haveFrom(c.queda) : {};
+  const qCambia = !!corQueda && JSON.stringify(piezasEur(corQueda)) !== JSON.stringify(piezasEur(qAntes));
+  const dQ = qCambia ? piezasValor(qAntes) - piezasValor(corQueda) : 0;   // lo que deja de quedarse en el cajón va a casa
   if (dC){
     patch.contado = cents(contado)/100; patch.diferencia = (cents(contado) - cents(c.esperado))/100;
     antes.contado = c.contado; antes.diferencia = c.diferencia;
-    if (numOk(c.aCasa)){
-      const a = cents(c.aCasa) + dC;
-      if (a < 0){ toast(`Con ${eur(contado)} no llega para lo que se quedó en el cajón: corrige el cajón en Saldos`); return; }
-      patch.aCasa = a/100; antes.aCasa = c.aCasa;
-    }
     if (c.desglose){ patch.desglose = null; antes.desglose = c.desglose; }   // las piezas ya no suman el total nuevo
+  }
+  if ((dC || dQ) && numOk(c.aCasa)){
+    const a = cents(c.aCasa) + dC + dQ;
+    if (a < 0){ toast(`Con ${eur(contado)} no llega para lo que se quedó en el cajón: corrige el cajón en Saldos`); return; }
+    patch.aCasa = a/100; antes.aCasa = c.aCasa;
   }
   const pz = c.desglose ? corPiezas() : null;
   if (pz && piezasValor(pz) === cents(contado)){   // recontado por piezas: se guardan si suman el total
-    const q = c.queda && typeof c.queda === "object" ? haveFrom(c.queda) : {};
+    const q = corQueda || qAntes;
     const corta = Object.keys(q).map(Number).sort((a,b) => b-a).find(d => (pz[d]||0) < q[d]);
     if (corta){ toast(`En el cajón se quedaron ${q[corta]} de ${nombrePieza(corta)}: no puede haber menos`); return; }
     const nuevo = piezasEur(pz);
     if (JSON.stringify(nuevo) !== JSON.stringify(piezasEur(haveFrom(c.desglose)))){ patch.desglose = nuevo; antes.desglose = c.desglose; }
     else if (patch.desglose === null){ delete patch.desglose; delete antes.desglose; }
+  }
+  if (qCambia){
+    if (patch.desglose === null){ toast("Para mover piezas entre cajón y casa, el total tiene que cuadrar con las piezas"); return; }
+    const pzF = pz || haveFrom(c.desglose), corta = Object.keys(corQueda).map(Number).find(d => (pzF[d]||0) < corQueda[d]);
+    if (corta){ toast(`En el cajón no pueden quedarse más ${nombrePieza(corta)} de las contadas`); return; }
+    patch.queda = piezasEur(corQueda); antes.queda = c.queda ?? null;
   }
   if (cents(bizum) !== cents(c.ventasBizum)){ patch.ventasBizum = cents(bizum)/100; antes.ventasBizum = c.ventasBizum ?? null; }
   if (nota !== (c.nota || "")){ patch.nota = nota; antes.nota = c.nota ?? null; }
