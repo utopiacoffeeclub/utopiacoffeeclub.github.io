@@ -31,7 +31,7 @@ module.exports = {
     const o = await page.evaluate(() => [...window.__rows.values()].find(r => r.col === "orders" && r.data.customer === "Pablo"));
     assert.equal(o.data.status, "nuevo");
     await page.click('#modeBar [data-mode="entregar"]'); await page.waitForTimeout(200);
-    await page.click(`[data-soloopen="${o.id}"]`); await page.waitForTimeout(300);
+    await page.click(`#pendList [data-soloopen="${o.id}"]`); await page.waitForTimeout(300);
     assert.equal(await page.isVisible("#soloPanel"), true);
     assert.deepEqual(errors, []); await close();
   },
@@ -43,6 +43,21 @@ module.exports = {
     await page.$eval("#soloToggle", b => b.click()); await page.waitForTimeout(200);
     assert.equal(await page.evaluate(() => localStorage.getItem("solo")), "1");
     assert.equal(await page.$eval("#soloToggle", b => b.getAttribute("aria-pressed")), "true");
+    assert.deepEqual(errors, []); await close();
+  },
+  "con cola: al entregar se abre solo el siguiente que espera, y se puede saltar de uno a otro": async (lib, assert) => {
+    const rows = lib.seedBase(), now = Date.now(), m = latte(rows);
+    [["q1","Ana",9],["q2","Luis",5]].forEach(([id, customer, min], i) => rows.push({col:"orders", id, data:{num:i+1, customer, items:[{id:m.id, name:m.data.name, qty:1, price:2.2, station:"barra"}], total:2.2, pay:"efectivo", status:"nuevo", createdAt:now - min*60e3, day:lib.dayKey()}}));
+    const {page, errors, close} = await lib.open({rows, init:soloInit});
+    assert.match(await page.textContent("#soloCola"), /2 esperando/);
+    await page.click("#soloCola [data-soloopen]"); await page.waitForTimeout(200);
+    assert.equal(await page.$eval("#soloPanel .name", e => e.textContent), "Ana", "primero el que más espera");
+    await page.click('#soloPanel [data-soloopen="q2"]'); await page.waitForTimeout(200);
+    assert.equal(await page.$eval("#soloPanel .name", e => e.textContent), "Luis");
+    await page.click("#soloPanel [data-solodone]"); await page.waitForTimeout(500);
+    assert.equal(await page.$eval("#soloPanel .name", e => e.textContent), "Ana");
+    await page.click("#soloPanel [data-solodone]"); await page.waitForTimeout(500);
+    assert.equal(await page.isVisible("#soloPanel"), false); assert.equal(await page.isVisible("#menuGrid"), true);
     assert.deepEqual(errors, []); await close();
   },
 };

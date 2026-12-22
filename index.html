@@ -233,7 +233,13 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 .cartbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);color:var(--bg);
   padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   display:flex;align-items:center;gap:12px}
+.cartbar{flex-wrap:wrap}
 .cartbar .sum{margin-right:auto;font-weight:700}
+.cartbar .rapido{flex-basis:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.cartbar .rapido:empty{display:none}
+.cartbar .rapido button.arm{background:var(--ready);color:#fff}
+.cartbar .rapido button{background:var(--bg);color:var(--ink);min-height:48px;padding:6px 4px;font-size:1rem;line-height:1.15}
+body.concobro main{padding-bottom:130px}
 .cartbar button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font-weight:700}
 
 .pending{display:grid;gap:6px}
@@ -445,6 +451,10 @@ table.t tr:last-child td{border-bottom:0}
 .mbadge.hot{background:var(--ready);color:var(--ready-ink);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.mbadge.hot{animation:none}}
+body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,body.limpia #v-barra > section:has(#f-stock),body.limpia #v-barra > section:has(#goCarta),body.limpia #barWait,body.limpia #barGrid .bitem ~ .foodnote{display:none!important}
+.solocola{margin:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--surface);border:2px solid var(--ink);border-radius:12px;padding:10px 12px}
+.solocola span{flex:1;min-width:140px}
+.solop .luego{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 #v-pedidos.soloing > :not(#soloPanel){display:none!important}
 .solop .btk{max-width:640px;margin:0 auto}
 .solop .who .name{font-size:1.6rem}
@@ -521,6 +531,8 @@ table.t tr:last-child td{border-bottom:0}
 .upay label.ord span{flex:1;min-width:0;overflow-wrap:anywhere}
 .upay label.ord b{font-family:var(--display);font-weight:400;font-size:1.2rem;color:var(--ink)}
 .upay .change b{font-size:2.1rem}
+.upay label.ord b.otro{font-family:inherit;font-size:inherit;font-weight:700}
+#repaso > div{display:grid;gap:8px}
 .pend .amt{font-family:var(--display);font-size:1.35rem;color:var(--ink);letter-spacing:.03em}
 .pend .acts{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%}
 .pend .acts .btn{flex:1}
@@ -586,6 +598,7 @@ table.t tr:last-child td{border-bottom:0}
   <!-- MOSTRADOR (Mario) -->
   <div id="v-pedidos" hidden>
     <section id="soloPanel" class="solop" hidden></section>
+    <div class="solocola m-cobrar" id="soloCola" hidden></div>
     <div class="banner row" id="shiftBanner" hidden><span id="bannerTxt" style="flex:1;min-width:200px"></span><button type="button" class="btn small" id="bannerBtn"></button></div>
     <div class="banner off" id="outboxBanner" role="status" hidden></div>
 
@@ -676,6 +689,7 @@ table.t tr:last-child td{border-bottom:0}
       <button type="button" class="btn" id="goCarta">Editar carta y precios</button>
       <button type="button" class="btn ghost" data-printmenu>Carta A4 para imprimir</button>
     </div></section>
+    <button type="button" class="btn ghost" id="limpiaBtn">Ver solo los pedidos</button>
   </div>
 
   <!-- OFICINA · CAJA -->
@@ -791,6 +805,7 @@ table.t tr:last-child td{border-bottom:0}
   <div id="v-cierre" hidden>
     <div id="cierreCerrada" hidden></div>
     <div id="cierreSec" hidden>
+      <section><div class="sec-h"><h2>Antes de contar</h2></div><div class="ticket" id="repaso"></div></section>
       <section><div class="sec-h"><h2>1 · Cuenta el cajón</h2><span class="count" id="cierreDesde"></span></div><div class="ticket" id="cierreP1"></div></section>
       <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div></div></section>
       <section><div class="sec-h"><h2>3 · Fondo para el próximo día</h2></div><div class="ticket" id="cierreP3"><div id="cierreReparto"></div></div></section>
@@ -1043,6 +1058,8 @@ table.t tr:last-child td{border-bottom:0}
         <p class="hint" id="roleTxt"></p>
         <div class="toggles"><button type="button" class="sw" id="soloToggle" aria-pressed="false">Trabajo solo: al cobrar, preparo y entrego cada pedido</button></div>
         <p class="hint">Solo en este dispositivo. Al cobrar se abre el pedido en grande para tachar las bebidas y darle a «Entregado»; luego vuelves a pedido nuevo. Los demás dispositivos siguen igual.</p>
+        <div class="toggles"><button type="button" class="sw" id="limpiaToggle" aria-pressed="false">Cafetera: vista limpia, solo los pedidos</button></div>
+        <p class="hint">Solo en este dispositivo. Quita «Ahora toca», los consejos, los agotados y los botones de la carta. Abajo del todo queda «Mostrar todo» por si hace falta algo.</p>
         <div class="toggles"><button type="button" class="sw" id="cupsToggle" aria-pressed="true">Preparo los vasos en el mostrador mientras cobro</button></div>
         <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
         <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
@@ -1071,6 +1088,7 @@ table.t tr:last-child td{border-bottom:0}
 <div class="cartbar" id="cartBar" hidden>
   <span class="sum" id="cartSum"></span>
   <button type="button" id="toTicket">Ver comanda</button>
+  <div class="rapido" id="rapido" aria-label="Cobrar en efectivo ya"></div>
 </div>
 
 
@@ -1854,8 +1872,31 @@ function renderCart(){
   $("#bizumArea").innerHTML = biz ? `Bizum de <b>${eur(t)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrado cuando te llegue la notificación del banco.` : "";
   $("#cartSum").textContent = `${n} ${n===1?"artículo":"artículos"} · ${eur(t)}`;
   $("#cartBar").hidden = !(view === "pedidos" && pedMode === "cobrar" && n > 0);
-  renderCash();
+  renderRapido(); renderCash();
 }
+// Cobro rápido en la barra de abajo: un toque enseña las vueltas y el segundo cobra en efectivo y envía
+function renderRapido(){
+  const box = $("#rapido"), tc = cents(cartTotal().t), n = cartTotal().n;
+  document.body.classList.toggle("concobro", !$("#cartBar").hidden);
+  if (invMode || !(tc > 0)){ setHTML(box, ""); return; }
+  const op = [500, 1000, 2000, 5000].filter(v => v > tc).slice(0, 3);
+  setHTML(box, `<!--${n}-${tc}--><button type="button" data-rap="exact">Justo</button>` + op.map(v => `<button type="button" data-rap="${v}">${v/100} €</button>`).join(""));
+}
+$("#rapido").addEventListener("click", e => {
+  const b = e.target.closest("[data-rap]"); if (!b) return;
+  const {t, n} = cartTotal(), tc = cents(t), v = b.dataset.rap, ch = v === "exact" ? 0 : Number(v) - tc;
+  if (ch < 0) return;
+  $("#rapido").querySelectorAll("[data-rap]").forEach(x => { if (x !== b) x.textContent = x.dataset.rap === "exact" ? "Justo" : Number(x.dataset.rap)/100 + " €"; x.classList.toggle("arm", x === b); });
+  setTimeout(() => { if (!armed.size) b.classList.remove("arm"); }, 3050);
+  [...armed.keys()].forEach(k => { if (k.startsWith("rap|") && k !== ["rap", v, tc, n].join("|")) armed.delete(k); });
+  confirmTap(b, ["rap", v, tc, n].join("|"), ch ? `Vueltas ${eurC(ch)} · cobrar` : "¿Justo? Cobrar", async () => {
+    payMethod = "efectivo"; $("#tipChk").checked = false; $("#recv").value = v === "exact" ? "" : (Number(v)/100).toFixed(2).replace(".", ",");
+    if (!$("#cust").value.trim()) useNumber = true;
+    await sendOrder(false);
+    if (cart.size) $("#ticketSec").scrollIntoView({behavior:"smooth", block:"end"});   // no se ha podido: se ve el motivo
+    $("#rapido")._h = null; renderRapido();
+  });
+});
 function receivedCents(){ const v = parseMoney($("#recv").value); return isNaN(v) ? cents(cartTotal().t) : cents(v); }
 function renderCash(){
   const tc = cents(cartTotal().t), typed = $("#recv").value.trim() !== "", r = receivedCents();
@@ -1885,37 +1926,61 @@ const ST_TXT = {nuevo:"en cafetera", listo:"para entregar", entregado:"entregado
 const whoKey = n => String(n||"").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") || "?";
 let upOpen = null, upPay = "efectivo", upRecv = "";
 const upOff = new Set();   // pedidos desmarcados (no se cobran ahora)
+const upOn = new Set();    // de los que salen sin marcar (tienda sin entregar), los que sí se cobran ahora
+const upJoin = new Set();  // otros nombres de la misma persona que se cobran a la vez
+const tDeben = () => tPedidos.filter(o => o.status === "entregado" && !o.pagado);
+const upFecha = t => dayKey(t) === dayKey() ? "hoy " + hhmm(t) : dmy(t);
+const upTienda = (o, opt) => ({id:o.id, tipo:"tienda", who:o.cliente || "Sin nombre", c:cents(o.total), t:o.deliveredAt || o.createdAt || 0, opt,
+  lbl:`Tienda ${tNum(o)} · ${upFecha(o.deliveredAt || o.createdAt || 0)} · ${opt ? "sin entregar" : "entregado"}`, det:(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${tItemTxt(i)}`).join(", "), o});
+// Todo lo que nos deben: pedidos de la cafetería sin cobrar, tienda ya entregada sin cobrar y deudas apuntadas a mano
+function debeItems(){
+  return [...unpaidOrders().map(o => ({id:o.id, tipo:"pedido", who:o.customer, c:cents(o.total), t:o.createdAt || 0, lbl:`#${pad(o.num)} · ${upFecha(o.createdAt)} · ${ST_TXT[o.status] || ""}`, det:(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${i.name}`).join(", "), o})),
+    ...tDeben().map(o => upTienda(o, false)),
+    ...pendientes().map(d => ({id:d.id, tipo:"deuda", who:d.nombre, c:cents(d.importe), t:d.t || 0, lbl:`Deuda apuntada · ${upFecha(d.t || 0)}`, det:d.concepto || "", o:d}))].sort((a,b) => a.t - b.t);
+}
 function unpaidGroups(){
   const g = new Map();
-  unpaidOrders().forEach(o => { const k = whoKey(o.customer); if (!g.has(k)) g.set(k, {k, name:o.customer, list:[]}); g.get(k).list.push(o); });
-  return [...g.values()].map(x => ({...x, tc: x.list.reduce((a,o) => a + cents(o.total), 0)})).sort((a,b) => b.tc - a.tc);
+  debeItems().forEach(x => { const k = whoKey(x.who); if (!g.has(k)) g.set(k, {k, name:x.who, list:[]}); g.get(k).list.push(x); });
+  const l = [...g.values()].map(x => ({...x, tc: x.list.reduce((a,o) => a + o.c, 0)})).sort((a,b) => b.tc - a.tc);
+  // Si además tiene algo de la tienda sin entregar, sale sin marcar por si lo paga también ahora
+  tPedidos.filter(o => (o.status === "nuevo" || o.status === "preparado") && !o.pagado).forEach(o => { const x = g.get(whoKey(o.cliente)); if (x) x.list.push(upTienda(o, true)); });
+  return l;
 }
-function upSelected(gr){ return gr.list.filter(o => !upOff.has(o.id)); }
+// El grupo abierto, con los otros nombres que se hayan juntado
+function upGrupo(k){
+  const gs = unpaidGroups(), g = gs.find(x => x.k === k); if (!g) return null;
+  return {...g, list:[...g.list, ...gs.filter(x => x.k !== k && upJoin.has(x.k)).flatMap(x => x.list)]};
+}
+function upSelected(gr){ return gr.list.filter(x => x.opt ? upOn.has(x.id) : !upOff.has(x.id)); }
+function upReset(k = null){ upOpen = k; upRecv = ""; upPay = "efectivo"; upOff.clear(); upOn.clear(); upJoin.clear(); }
 function renderUnpaid(){
   const el = $("#unpaidList"), a = document.activeElement;
-  const groups = unpaidGroups(), list = unpaidOrders();
-  $("#unpaidSec").hidden = !list.length;
+  const groups = unpaidGroups();
+  $("#unpaidSec").hidden = !groups.length;
   $("#unpaidCount").textContent = groups.length ? `${groups.length} ${groups.length === 1 ? "persona" : "personas"}` : "";
-  $("#unpaidTot").textContent = list.length ? eurC(list.reduce((s,o) => s + cents(o.total), 0)) : "";
-  if (upOpen && !groups.some(g => g.k === upOpen)) upOpen = null;
+  $("#unpaidTot").textContent = groups.length ? eurC(groups.reduce((s,g) => s + g.tc, 0)) : "";
+  if (upOpen && !groups.some(g => g.k === upOpen)) upReset();
+  [...upJoin].forEach(k => { if (!groups.some(g => g.k === k)) upJoin.delete(k); });
   if (a && a.tagName === "INPUT" && a.type !== "checkbox" && el.contains(a)) return; // está tecleando lo que le dan
   if (!bizumNum() && upPay === "bizum") upPay = "efectivo";
-  el.innerHTML = groups.map(g => {
-    const open = upOpen === g.k, sel = upSelected(g), tc = sel.reduce((s,o) => s + cents(o.total), 0);
-    const last = g.list[g.list.length - 1];
-    return `<div class="pend wrap unpaid who" data-who="${esc(g.k)}">
-      <span class="pname">${esc(g.name)} <span class="n">· ${g.list.length} ${g.list.length === 1 ? "pedido" : "pedidos"}</span></span>
-      <span class="mins">${last.day === dayKey() ? hhmm(last.createdAt) : dmy(last.createdAt)}</span><span class="amt">${eurC(g.tc)}</span>
+  el.innerHTML = groups.map(g0 => {
+    const open = upOpen === g0.k, g = open ? upGrupo(g0.k) : g0, sel = open ? upSelected(g) : [], tc = sel.reduce((s,x) => s + x.c, 0);
+    const n = g0.list.filter(x => !x.opt).length, last = g0.list.filter(x => !x.opt)[n - 1], tienda = g0.list.some(x => !x.opt && x.tipo === "tienda");
+    const otros = groups.filter(x => x.k !== g0.k && !upJoin.has(x.k));
+    return `<div class="pend wrap unpaid who" data-who="${esc(g0.k)}">
+      <span class="pname">${esc(g0.name)} <span class="n">· ${n} ${n === 1 ? "pedido" : "pedidos"}${tienda ? " · con tienda" : ""}</span></span>
+      <span class="mins">${dayKey(last.t) === dayKey() ? hhmm(last.t) : dmy(last.t)}</span><span class="amt">${eurC(g0.tc)}</span>
       ${open ? `<div class="upay">
-        <div class="ol">${g.list.map(o => `<label class="ord"><input type="checkbox" data-upsel="${o.id}" ${upOff.has(o.id) ? "" : "checked"}>
-          <span>#${pad(o.num)} · ${o.day === dayKey() ? "hoy " + hhmm(o.createdAt) : dmy(o.createdAt)} · ${ST_TXT[o.status] || ""}<br><span class="mins">${(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${esc(i.name)}`).join(", ")}</span></span><b>${eur(o.total)}</b></label>`).join("")}</div>
+        <div class="ol">${g.list.map(x => `<label class="ord"><input type="checkbox" data-upsel="${x.id}" ${x.opt ? "data-opt=\"1\"" : ""} ${sel.includes(x) ? "checked" : ""}>
+          <span>${esc(x.lbl)}${whoKey(x.who) !== g0.k ? ` · <b class="otro">${esc(x.who)}</b>` : ""}<br><span class="mins">${esc(x.det)}</span></span><b>${eurC(x.c)}</b></label>`).join("")}</div>
+        ${otros.length || upJoin.size ? `<div class="row"><select data-upjoin aria-label="Juntar con otro nombre" style="flex:1;min-width:180px"><option value="">¿Es la misma persona que…?</option>${otros.map(x => `<option value="${esc(x.k)}">${esc(x.name)} · ${eurC(x.tc)}</option>`).join("")}</select>${upJoin.size ? `<button type="button" class="btn small" data-upunjoin="1">Separar</button>` : ""}</div>` : ""}
         <div class="seg" data-uppay>${`<button type="button" data-upm="efectivo" aria-pressed="${upPay === "efectivo"}">Efectivo</button>`}${bizumNum() ? `<button type="button" data-upm="bizum" aria-pressed="${upPay === "bizum"}">Bizum</button>` : ""}</div>
         ${upPay === "efectivo" ? `<div class="field"><label for="upRecv">Te da (efectivo)</label>
           <input type="text" id="upRecv" inputmode="decimal" autocomplete="off" placeholder="Importe exacto" value="${esc(upRecv)}">
           <div class="quick" id="upQuick"></div></div>
           <div class="change" id="upChange"><span>Vueltas</span><b>0,00 €</b></div>`
         : `<div class="bizumbox">Bizum de <b>${eurC(tc)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrar cuando te llegue la notificación del banco.</div>`}
-        <button type="button" class="btn primary" data-upcharge="${esc(g.k)}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
+        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
       </div>` : ""}
     </div>`;
   }).join("");
@@ -1923,8 +1988,8 @@ function renderUnpaid(){
 }
 // Calculadora: vueltas al momento, sin repintar la lista
 function upCash(){
-  const g = unpaidGroups().find(x => x.k === upOpen); if (!g || upPay !== "efectivo" || !$("#upChange")) return;
-  const tc = upSelected(g).reduce((s,o) => s + cents(o.total), 0), v = parseMoney(upRecv), typed = upRecv.trim() !== "";
+  const g = upGrupo(upOpen); if (!g || upPay !== "efectivo" || !$("#upChange")) return;
+  const tc = upSelected(g).reduce((s,x) => s + x.c, 0), v = parseMoney(upRecv), typed = upRecv.trim() !== "";
   const r = isNaN(v) ? tc : cents(v), opts = [];
   if (tc > 0) [100, 500, 1000, 2000, 5000].forEach(step => { const x = Math.ceil(tc/step)*step; if (x > tc && !opts.includes(x)) opts.push(x); });
   $("#upQuick").innerHTML = tc > 0 ? `<button type="button" data-upcash="exact" aria-pressed="${!typed}">Justo</button>` + opts.map(x => `<button type="button" data-upcash="${x}" aria-pressed="${typed && r === x}">${eurC(x)}</button>`).join("") : "";
@@ -1934,33 +1999,45 @@ function upCash(){
   box.lastElementChild.textContent = eurC(Math.abs(ch));
 }
 $("#unpaidList").addEventListener("input", e => { if (e.target.id === "upRecv"){ upRecv = e.target.value; upCash(); } });
-$("#unpaidList").addEventListener("change", e => { const c = e.target.closest("[data-upsel]"); if (!c) return; c.checked ? upOff.delete(c.dataset.upsel) : upOff.add(c.dataset.upsel); renderUnpaid(); });
+$("#unpaidList").addEventListener("change", e => {
+  const j = e.target.closest("[data-upjoin]"); if (j){ if (j.value){ upJoin.add(j.value); renderUnpaid(); } return; }
+  const c = e.target.closest("[data-upsel]"); if (!c) return; const id = c.dataset.upsel;
+  if (c.dataset.opt) c.checked ? upOn.add(id) : upOn.delete(id); else c.checked ? upOff.delete(id) : upOff.add(id);
+  renderUnpaid(); });
 $("#unpaidList").addEventListener("click", e => {
   if (e.target.closest("label.ord, input")) return;
   const m = e.target.closest("[data-upm]"), q = e.target.closest("[data-upcash]"), go = e.target.closest("[data-upcharge]"), w = e.target.closest("[data-who]");
   if (m){ upPay = m.dataset.upm; renderUnpaid(); return; }
   if (q){ upRecv = q.dataset.upcash === "exact" ? "" : (Number(q.dataset.upcash)/100).toFixed(2).replace(".", ","); const i = $("#upRecv"); if (i) i.value = upRecv; upCash(); return; }
-  if (go){ const g = unpaidGroups().find(x => x.k === go.dataset.upcharge); if (g) chargeGroup(g, go); return; }
+  if (go){ const g = upGrupo(go.dataset.upcharge); if (g) chargeGroup(g, go); return; }
+  if (e.target.closest("[data-upunjoin]")){ upJoin.clear(); renderUnpaid(); return; }
   if (e.target.closest(".upay")) return;
-  if (w){ upOpen = upOpen === w.dataset.who ? null : w.dataset.who; upRecv = ""; upPay = "efectivo"; upOff.clear(); renderUnpaid(); if (upOpen) setTimeout(() => $(`[data-who="${CSS.escape(upOpen)}"]`)?.scrollIntoView({behavior:"smooth", block:"nearest"}), 30); }
+  if (w){ upReset(upOpen === w.dataset.who ? null : w.dataset.who); renderUnpaid(); if (upOpen) setTimeout(() => $(`[data-who="${CSS.escape(upOpen)}"]`)?.scrollIntoView({behavior:"smooth", block:"nearest"}), 30); }
 });
 async function chargeGroup(g, btn){
   const sel = upSelected(g); if (!sel.length) return;
-  const m = upPay, tc = sel.reduce((s,o) => s + cents(o.total), 0);
+  const m = upPay, tc = sel.reduce((s,x) => s + x.c, 0), de = t => sel.filter(x => x.tipo === t);
   if (m === "efectivo"){
     if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
     const v = parseMoney(upRecv); if (upRecv.trim() && !isNaN(v) && cents(v) < tc){ toast(`Faltan ${eurC(tc - cents(v))}`); return; }
   }
   btn.disabled = true;
-  const now = Date.now(), outShift = m === "efectivo" ? sel.filter(o => !((o.createdAt||0) >= shift.openedAt)) : [];
+  const now = Date.now(), outShift = m === "efectivo" ? de("pedido").map(x => x.o).filter(o => !((o.createdAt||0) >= shift.openedAt)) : [];
   try {
-    for (const o of sel) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{pay:m, metodo:m, received:o.total, change:0, paidAt:now}});
-    // Lo de cajas ya cerradas entra hoy como una sola entrada, para que el cajón cuadre
-    if (outShift.length){ const imp = outShift.reduce((s,o) => s + cents(o.total), 0)/100;
-      await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:imp, concepto:`Cobro pendiente de ${g.name}: ${outShift.map(o => "#" + pad(o.num)).join(", ")}`, cobro:true}]}); }
+    for (const x of de("pedido")) await writeOrQueue({k:"update", col:"orders", id:x.id, data:{pay:m, metodo:m, received:x.o.total, change:0, paidAt:now}});
+    for (const x of de("tienda")) await db.collection("tienda_pedidos").doc(x.id).update({pagado:true, pago:m, paidAt:now});
+    for (const x of de("deuda")) await db.collection("deudas").doc(x.id).update({pagado:true, pagadoT:now, metodoPago:m});
+    if (m === "efectivo"){
+      // Lo de cajas ya cerradas entra hoy como una sola entrada, para que el cajón cuadre; la tienda y las deudas, igual que al cobrarlas en su sitio
+      const movs = [];
+      if (outShift.length) movs.push({t:now, tipo:"entrada", importe:outShift.reduce((s,o) => s + cents(o.total), 0)/100, concepto:`Cobro pendiente de ${g.name}: ${outShift.map(o => "#" + pad(o.num)).join(", ")}`, cobro:true});
+      de("tienda").forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Tienda Puchero ${tNum(x.o)}: ${x.who}`, tienda:true, tiendaId:x.id}));
+      const deu = de("deuda"); if (deu.length) movs.push({t:now + movs.length, tipo:"entrada", importe:deu.reduce((s,x) => s + x.c, 0)/100, concepto:`Paga lo que debía: ${g.name}`, deuda:true});
+      if (movs.length) await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), ...movs]});
+    }
     const ch = m === "efectivo" && upRecv.trim() ? cents(parseMoney(upRecv)) - tc : 0;
     toast(`Cobrado a ${g.name} · ${eurC(tc)}${m === "bizum" ? " por Bizum" : ch > 0 ? ` · vueltas ${eurC(ch)}` : ""}`);
-    upOpen = null; upRecv = ""; upOff.clear(); renderUnpaid();
+    upReset(); renderUnpaid();
   } catch(err){ btn.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); }
 }
 /* Pedidos finalizados de hoy (y de la caja abierta): para corregir un cobro, deshacer una entrega o anular */
@@ -2008,8 +2085,11 @@ function renderPending(){
 // «Trabajo solo»: el pedido recién cobrado, en grande, para prepararlo y entregarlo
 let soloId = null;
 const soloOn = () => lsGet("solo") === "1";
+const soloCola = sin => [...abiertos("nuevo"), ...abiertos("listo")].filter(o => o.id !== sin).sort((a,b) => a.createdAt - b.createdAt);
 function renderSolo(){
-  const o = soloId && orders.find(x => x.id === soloId), box = $("#soloPanel");
+  const o = soloId && orders.find(x => x.id === soloId), box = $("#soloPanel"), cola = soloOn() ? soloCola(soloId) : [], cb = $("#soloCola");
+  cb.hidden = !cola.length;
+  setHTML(cb, cola.length ? `<span><b>${cola.length} esperando</b> · ${esc(cola.slice(0, 3).map(x => x.customer).join(", "))}${cola.length > 3 ? "…" : ""}</span><button type="button" class="btn primary" data-soloopen="${cola[0].id}">Preparar a ${esc(cola[0].customer)}</button>` : "");
   if (!o || !soloOn() || !["nuevo", "listo"].includes(o.status)){ soloId = null; box.hidden = true; box.innerHTML = ""; $("#v-pedidos").classList.remove("soloing"); return; }
   const pend = o.pay === "pendiente";
   box.hidden = false; $("#v-pedidos").classList.add("soloing");
@@ -2017,14 +2097,15 @@ function renderSolo(){
     <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="paytag ${pend ? "no" : ""}">${pend ? "SIN COBRAR " + eur(o.total) : "Cobrado " + eur(o.total)}</span></div>
     ${(o.items||[]).map((it, i) => { const k = o.id + ":" + i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k) ? "done" : ""}" data-solotick="${k}" aria-pressed="${ticks.has(k)}">
       <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? `<span class="bnote">${notaHtml(it.note)}</span>` : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
-    <div class="acts"><button type="button" class="btn primary" data-solodone="${o.id}">Entregado · siguiente pedido</button>
-    <button type="button" class="btn ghost" data-soloclose>Lo preparo luego</button></div></article>`;
+    <div class="acts"><button type="button" class="btn primary" data-solodone="${o.id}">${cola.length ? `Entregado · siguiente: ${esc(cola[0].customer)}` : "Entregado · pedido nuevo"}</button>
+    <button type="button" class="btn ghost" data-soloclose>${cola.length ? "Volver a cobrar, lo preparo luego" : "Lo preparo luego"}</button></div></article>
+    ${cola.length ? `<div class="luego"><span class="hint">Esperan también:</span>${cola.map(x => `<button type="button" class="btn small" data-soloopen="${x.id}">${esc(x.customer)} · ${minsTxt(x.createdAt)}</button>`).join("")}</div>` : ""}`;
 }
 $("#soloPanel").addEventListener("click", e => {
   const t = e.target.closest("[data-solotick]"), d = e.target.closest("[data-solodone]"), c = e.target.closest("[data-soloclose]");
   if (t){ const k = t.dataset.solotick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); renderSolo(); }
   else if (d && db){ const o = orders.find(x => x.id === d.dataset.solodone); if (!o) return; d.disabled = true; const now = Date.now();
-    soloId = null; renderSolo(); window.scrollTo({top:0});
+    const sig = soloCola(o.id)[0]; soloId = sig ? sig.id : null; renderSolo(); window.scrollTo({top:0});   // el que más espera se abre solo
     upd(o.id, {status:"entregado", readyAt:o.readyAt || now, deliveredAt:now}, `#${pad(o.num)} ${o.customer} · entregado${o.pay === "pendiente" ? " · queda sin cobrar " + eur(o.total) : ""}`); }
   else if (c){ soloId = null; renderSolo(); window.scrollTo({top:0}); }
 });
@@ -2263,7 +2344,7 @@ async function sendOrder(unpaid){
     useNumber = false; $("#useNum").setAttribute("aria-pressed","false"); renderRegular();
     renderMenuGrid(); renderCart();
     window.scrollTo({top:0, behavior:"smooth"});
-    toast(res === "queued" ? `#${pad(num)} ${name} · sin conexión: guardado, se envía solo al volver` : `#${pad(num)} ${name} · ${hasBar ? (soloOn() ? "a preparar" : "enviado a cafetera") : st === "listo" ? "prepáralo y entrégalo" : "entregado"}${unpaid ? " · SIN COBRAR" : ""}${tip ? " · propina " + eurC(tip) : ""}${shift && shift.open ? "" : " · ¡abre la caja!"}`);
+    toast(res === "queued" ? `#${pad(num)} ${name} · sin conexión: guardado, se envía solo al volver` : `#${pad(num)} ${name} · ${hasBar ? (soloOn() ? "a preparar" : "enviado a cafetera") : st === "listo" ? "prepáralo y entrégalo" : "entregado"}${unpaid ? " · SIN COBRAR" : ""}${tip ? " · propina " + eurC(tip) : ""}${!unpaid && !debe && rc - tc - tip > 0 ? " · vueltas " + eurC(rc - tc - tip) : ""}${shift && shift.open ? "" : " · ¡abre la caja!"}`);
   } catch(err){
     showErr(saveErrMsg(err, "No se pudo enviar. Revisa la conexión y vuelve a intentarlo."));
   } finally { btn.disabled = false; }
@@ -2511,6 +2592,11 @@ function renderBarra(){
     items.map(m => `<button type="button" class="chip ${isOn(m)?"":"off"}" data-stock="${m.id}" aria-pressed="false">${esc(m.name)}</button>`).join("")).join("")
     : `<div class="empty">La carta está vacía.</div>`;
 }
+// Vista limpia de la Cafetera (por dispositivo): solo los pedidos, sin paneles
+const limpiaOn = () => lsGet("limpia") === "1";
+function syncLimpia(){ const on = limpiaOn(); document.body.classList.toggle("limpia", on); $("#limpiaBtn").textContent = on ? "Mostrar todo" : "Ver solo los pedidos"; $("#limpiaToggle").setAttribute("aria-pressed", String(on)); }
+function setLimpia(on){ lsSet("limpia", on ? "1" : "0"); syncLimpia(); window.scrollTo({top:0}); toast(on ? "Cafetera: solo los pedidos" : "Cafetera: se ve todo"); }
+syncLimpia();
 const autoT = {};
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
@@ -2685,8 +2771,29 @@ function renderCierrePasos(s, c){
   const fuera = bizumFueraCierre(Date.now());
   $("#cierreBizum").innerHTML = `<p>Entran en el banco <b>${eurC(s.bizum)}</b> de Bizum de los pedidos del turno.</p>${fuera.c ? `<p class="hint">Y ${eurC(fuera.c)} de Bizum cobrados aparte (deudas, tienda o pedidos de otro día): se apuntan con este cierre.</p>` : ""}`;
 }
+// Repaso antes de cerrar: lo que se quedó abierto y lo que falta por cobrar (no obliga a nada)
+const repAbiertos = () => orders.filter(o => o.status === "nuevo" || o.status === "listo").sort((a,b) => a.createdAt - b.createdAt);
+function renderRepaso(){
+  const ab = repAbiertos(), gs = unpaidGroups(), tot = gs.reduce((s,g) => s + g.tc, 0);
+  setHTML($("#repaso"), !ab.length && !gs.length ? `<p>✓ Todo entregado y cobrado.</p>` : `${ab.length ? `<div><b>${ab.length} ${ab.length === 1 ? "pedido sin entregar" : "pedidos sin entregar"}</b>
+      <p class="hint">${esc(ab.map(o => `${o.customer}${dayKey(o.createdAt) !== dayKey() ? ` (${dmy(o.createdAt)})` : ""}${o.pay === "pendiente" ? " · sin cobrar" : ""}`).join(", "))}</p>
+      <button type="button" class="btn" data-repent="1">Ya están entregados</button></div>` : `<p>✓ Todo entregado.</p>`}
+    ${gs.length ? `<div><b>Sin cobrar: ${eurC(tot)}</b><p class="hint">Toca a quien te vaya a pagar ahora, antes de contar. Lo demás se queda apuntado para otro día.</p>
+      <div class="row">${gs.map(g => `<button type="button" class="btn small" data-repcobra="${esc(g.k)}">${esc(g.name)} · ${eurC(g.tc)}</button>`).join("")}</div></div>` : `<p>✓ Todo cobrado.</p>`}`);
+}
+$("#repaso").addEventListener("click", e => {
+  const en = e.target.closest("[data-repent]"), co = e.target.closest("[data-repcobra]"); if (!db) return;
+  if (co){ upReset(co.dataset.repcobra); soloId = null; $("#f-unpaid").open = true; goView("pedidos");
+    setTimeout(() => { renderUnpaid(); $(`[data-who="${CSS.escape(upOpen || "")}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}); }, 150); return; }
+  if (en) confirmTap(en, "repent", "¿Todos entregados? Toca otra vez", async () => {
+    const now = Date.now(), l = repAbiertos(); en.disabled = true;
+    for (const o of l) await upd(o.id, {status:"entregado", deliveredAt:now, archivado:true});
+    toast(`${l.length} ${l.length === 1 ? "pedido entregado" : "pedidos entregados"} · el cobro no cambia`); $("#repaso")._h = null; renderRepaso();
+  });
+});
 function renderCierre(){
   const open = !!(shift && shift.open);
+  if (open) renderRepaso();
   $("#cierreSec").hidden = !open; $("#cierreCerrada").hidden = open || !gotShift;
   pendOk();
   if (open){ $("#cierreDesde").textContent = "caja abierta desde las " + hhmm(shift.openedAt); renderArqueo(); return; }
@@ -3122,7 +3229,7 @@ let fondoPrefill = null;
 function renderHoy(){
   if (!$("#cajaHoy")) return;
   const hoy = dayKey(), a = aggregate(orders.filter(o => dayKey(o.createdAt || 0) === hoy));
-  const sin = unpaidOrders().reduce((s,o) => s + cents(o.total), 0), deben = pendientes().reduce((s,d) => s + cents(d.importe), 0);
+  const sin = unpaidOrders().reduce((s,o) => s + cents(o.total), 0), deben = pendientes().reduce((s,d) => s + cents(d.importe), 0) + tDeben().reduce((s,o) => s + cents(o.total), 0);
   const movs = safeMovs();
   $("#hoyVend").innerHTML = `<b>${eurC(a.ventas)}</b><span>vendido hoy, cobrado o no · ${a.n} ${a.n === 1 ? "pedido" : "pedidos"}</span>`;
   $("#hoyPend").innerHTML = `<b>${eurC(sin)}</b><span>sin cobrar${deben ? `<br>y ${eurC(deben)} que nos deben` : ""}</span>`;
@@ -4574,6 +4681,7 @@ function updateBanner(){
   const ROLES = {caja:"el Mostrador (pedidos, cobro y entrega)", barra:"la Cafetera (preparar bebidas)", ambos:"todo: Mostrador y Cafetera", oficina:"la gestión desde casa: Dinero y Almacén (sin avisos sonoros)"};
   $("#cupsToggle").setAttribute("aria-pressed", String(vasosCaja()));
   $("#soloToggle").setAttribute("aria-pressed", String(soloOn()));
+  $("#limpiaToggle").setAttribute("aria-pressed", String(limpiaOn()));
   $("#autoToggle").setAttribute("aria-pressed", String(autoReady()));
   if (document.activeElement !== $("#jugG")) $("#jugG").value = jugCap().g;
   const sea = (config && config.temporada) || "todo";
@@ -4855,6 +4963,8 @@ $("#autoToggle").addEventListener("click", async () => {
   const nc = {...(config||{}), autoListo: !autoReady()};
   try { await db.doc("config/app").set(nc); config = nc; updateBanner(); toast(nc.autoListo ? "Se avisa solo al tachar todo" : "Hay que pulsar Listo"); } catch(e){ toast(saveErrMsg(e, "No se pudo guardar.")); }
 });
+$("#limpiaToggle").addEventListener("click", () => setLimpia(!limpiaOn()));
+$("#limpiaBtn").addEventListener("click", () => setLimpia(!limpiaOn()));
 $("#soloToggle").addEventListener("click", e => { const on = !soloOn(); lsSet("solo", on ? "1" : "0"); if (!on){ soloId = null; renderSolo(); }
   e.target.setAttribute("aria-pressed", String(on)); toast(on ? "Trabajo solo: al cobrar se abre el pedido para prepararlo" : "Trabajo solo desactivado"); });
 $("#cupsToggle").addEventListener("click", async () => {
@@ -5007,14 +5117,14 @@ async function boot(){
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));
     if (tSeen && !snap.metadata.fromCache && [...ids].some(id => !tSeen.has(id))){ alertUser("new"); toast("Nuevo pedido de tienda"); }
     if (!snap.metadata.fromCache) tSeen = ids;
-    renderShopBadge(); if (view === "tienda") renderTienda();
+    renderShopBadge(); if (view === "tienda") renderTienda(); if (view === "pedidos") renderUnpaid(); if (view === "cierre") renderCierre();
   }, err => {});
   db.collection("tienda").onSnapshot(snap => {
     const g = id => { const d = snap.docs.find(x => x.id === id); return d ? d.data() : null; };
     tCatalogo = g("catalogo"); tCajas = g("cajas"); tEstado = g("estado"); tAjustes = g("ajustes") || {}; tCompra = g("compra") || {};
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
-  db.collection("deudas").onSnapshot(snap => { deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); renderDebts(); renderHoy(); if (view === "pedidos") renderCart(); }, err => {});
+  db.collection("deudas").onSnapshot(snap => { deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); renderDebts(); renderHoy(); if (view === "pedidos"){ renderCart(); renderUnpaid(); } if (view === "cierre") renderCierre(); }, err => {});
   db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); }, err => {});
 }
 boot();
