@@ -48,3 +48,9 @@ Formato:
 - En Dinero → Caja → «Cierres anteriores» → «Corregir» → «Contar otra vez por monedas y billetes», debajo del contador salen dos columnas como en el Cierre: «Se queda en el cajón» y «Va a casa». Toca una pieza para pasarla al otro lado. Al guardar cambian lo que se quedó en el cajón y lo que fue a casa (Casa sube o baja), y lo de antes queda en el historial. El total contado no cambia. Si recuentas menos piezas de las que se quedaron en el cajón, ahora basta con pasarlas a casa (antes no dejaba guardar). Toca la caja (Casa y lo que queda en el cajón) a propósito: es lo que pedía la línea de pendientes. No cambia cobros ni importes de ventas. Si escribes el total a mano y no cuadra con las piezas, no deja mover piezas y lo dice.
 - Pruebas: `node tests/run.js` → 208 bien, 0 mal (4 nuevas en `tests/dineroEditar.test.js`).
 - Sin probar en el móvil: tocar las piezas en el S26 con el teclado numérico abierto y si las dos columnas caben bien a 360 px.
+
+## 2026-12-22 · Mostrador: «Esperando a la cafetera» marca los pedidos sin cobrar
+- En Mostrador → Entregar, los pedidos de «Esperando a la cafetera» que van SIN COBRAR llevan al lado del nombre la etiqueta roja «SIN COBRAR · 7,00 €», igual que en «Para entregar». Así puedes cobrar mientras Laura prepara la bebida, sin esperar a entregarla. Solo es una etiqueta: no cambia el cobro, ni importes, ni pasos.
+- Por qué esta: la primera línea libre (Corregir cierre cuando el total no llega para el cajón) pide que decidas tú qué hacer con el dinero del cajón; le puse 🔒 y no la toqué. Revisé las pantallas a 412, 360, en oscuro y en el iPad y vi que esta lista era la única de pedidos abiertos sin la etiqueta.
+- Pruebas: `node tests/run.js` → 232 bien, 0 mal (1 nueva en `tests/esperandoSinCobrar.test.js`).
+- Sin probar en el móvil: en el S26 real con nombres largos. A 360 px, con la etiqueta, «Anular» baja a la línea de abajo (no se corta nada).
