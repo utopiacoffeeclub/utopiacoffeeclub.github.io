@@ -116,6 +116,12 @@ ul.lleva .chk::before{content:"";flex:none;width:22px;height:22px;border:2px sol
 ul.lleva .chk[aria-pressed="true"]{text-decoration:line-through;color:var(--muted)}
 ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;line-height:1}
 .tp ul.lleva.todo{border-left-color:#2e7d4f}
+#mesTabla td,#mesTabla th:not(:first-child){text-align:right;white-space:nowrap}
+#mesTabla{min-width:0;width:100%}
+#mesTabla th,#mesTabla td{padding:9px 6px;font-size:.92rem}
+#mesTabla tbody th{border-bottom:1px solid var(--line)}
+#mesTabla tr.tot td{font-weight:700}
+#mesTabla tr.tot th,#mesTabla tr.tot td{border-top:2px solid var(--ink)}
 .tben{color:var(--muted);font-size:.92rem}
 .tben b{color:var(--ready)}
 .tcompra .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -906,9 +912,14 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
   </div>
   <div id="v-gastos" hidden>
     <section>
-      <div class="sec-h"><h2>Beneficio</h2>
+      <div class="sec-h"><h2>Resumen del mes</h2>
         <div class="monthnav aside"><button type="button" class="btn small" id="mPrev" aria-label="Mes anterior">‹</button><b id="mLabel"></b><button type="button" class="btn small" id="mNext" aria-label="Mes siguiente">›</button></div>
       </div>
+      <div class="tablewrap"><table class="t" id="mesTabla"></table></div>
+      <p class="hint" id="mesNota" style="margin-top:6px"></p>
+    </section>
+    <section>
+      <div class="sec-h"><h2>Cafetería en detalle</h2></div>
       <div class="kpis" id="profitKpis"></div>
     </section>
     <section class="two">
@@ -920,6 +931,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="field"><label for="gConcepto">Concepto</label><input type="text" id="gConcepto" required placeholder="Ej. Matcha 1 kg" maxlength="60"></div>
         <div class="field"><label for="gCat">Categoría</label><select id="gCat"></select></div>
         <div class="field"><label for="gImporte">Importe (€)</label><input type="text" id="gImporte" inputmode="decimal" required placeholder="45,00"></div>
+        <div class="field" id="gDesdeBox" style="grid-column:1/-1"><span class="lbl">Pagado desde</span><div class="seg" id="gDesde"><button type="button" data-desde="casa" aria-pressed="true">Casa</button><button type="button" data-desde="banco" aria-pressed="false">Banco</button><button type="button" data-desde="cajon" aria-pressed="false">Cajón</button></div></div>
         <button class="btn primary" type="submit">Apuntar</button>
       </form></div></details></section>
     <section><details class="fold" id="f-gmes"><summary class="sec-h"><h2>Gastos del mes</h2><span class="count" id="gastosTotal"></span></summary><div class="foldbody"><div id="gastosList"></div></div></details></section>
@@ -1089,7 +1101,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 99</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 100</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -2159,13 +2171,13 @@ function safeMovs(){
   const cf = config && config.cajaFuerte; if (!cf || isNaN(Number(cf.saldo))) return null;
   let desde = Number(cf.desde) || 0, saldo = cents(cf.saldo); const hab = cfg("fondoHabitual", 150);
   const cq = cuadreDe("casa", desde); if (cq){ desde = cq.t; saldo = cents(cq.importe); }
-  const list = [{t:desde, c:saldo, txt:"Saldo contado", k:"saldo"}];
+  const list = [{t:desde, c:saldo, txt:"Saldo contado", k:"saldo", id:cq ? cq.id : undefined}];
   closes.filter(c => (c.closedAt||0) > desde).forEach(c => {
     if (numOk(c.aCasa)){ const d = cents(c.aCasa); if (d) list.push({t:c.closedAt, c:d, txt:`Va a casa del cierre del ${dmy(c.closedAt)}`, k:"cierre"}); return; }  // cierres del sistema nuevo
     if (c.contado === undefined || c.contado === null || isNaN(Number(c.contado)) || cents(c.contado) === cents(hab)) return;
     const d = cents(c.contado) - cents(hab);
     list.push({t:c.closedAt, c:d, txt: d > 0 ? `Sobrante del cierre del ${dmy(c.closedAt)}` : `Para dejar el cajón en ${eurC(cents(hab))} tras el cierre del ${dmy(c.closedAt)}`, k:"cierre"}); });
-  gastos.filter(g => (g.t||0) > desde && (g.desde ? g.desde === "casa" : g.origen !== "caja")).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto"}));
+  gastos.filter(g => (g.t||0) > desde && (g.desde ? g.desde === "casa" : g.origen !== "caja")).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto", id:g.id}));
   fuerte.filter(m => (m.t||0) > desde && m.tipo !== "cuadre").forEach(m => {
     const sg = (m.de || m.a) ? movLugar(m, "casa") : (m.tipo === "salida" ? -1 : 1); if (!sg) return;
     list.push({t:m.t, c:sg * cents(m.importe), txt:m.concepto || (sg < 0 ? "Sale de la caja fuerte" : "Entra en la caja fuerte"), k:"manual", id:m.id}); });
@@ -2884,7 +2896,9 @@ function faltanEnCasaHTML(traer, vaCasa){
   const casa = sumaPiezas(cp, vaCasa || {});
   const t = Object.keys(traer).map(Number).filter(d => traer[d] > (casa[d]||0)).sort((a,b) => b-a)
     .map(d => casa[d] ? `En casa solo hay ${listaPiezas({[d]:casa[d]})} (hacen falta ${traer[d]}).` : `En casa no quedan monedas de ${nombrePieza(d)} (hacen falta ${traer[d]}).`);
-  return t.length ? `<p class="warn">${t.join(" ")} Consigue cambio antes del próximo día.</p>` : "";
+  const sc = saldos().casa, dif = sc === null ? 0 : piezasValor(cp) - sc;
+  return (t.length ? `<p class="warn">${t.join(" ")} Consigue cambio antes del próximo día.</p>` : "")
+    + (dif ? `<p class="hint">Desde que contaste la caja fuerte ${dif > 0 ? "salieron" : "entraron"} ${eurC(Math.abs(dif))} sin apuntar qué piezas: mira si de verdad hay esas monedas, o vuelve a contarla en Saldos.</p>` : "");
 }
 const setHTML = (el, h) => { if (el._h !== h){ el._h = h; el.innerHTML = h; } };   // sin repintar si no cambia (no se pierde lo que se está escribiendo)
 const SITIOS = {cajon:"Cajón", casa:"Casa", banco:"Banco"};
@@ -2916,14 +2930,17 @@ function renderSaldos(){
       return `<span class="pieza${n < i ? " corta" : ""}" data-pieza="${d}">${n} × ${nombrePieza(d)}${n < i ? ` · faltan ${i - n}` : ""}</span>`; }).join("")}</div>
       <span>${open ? "Piezas del último cierre: con la caja abierta van cambiando." : `En rojo, lo que falta para el fondo de ${eurC(piezasValor(ideal))}.`}</span>`
     : `<span><br>El último cierre no guardó las piezas.</span>`;
-  $("#salKpis").innerHTML = k("cajon", s.cajon, open ? "en el cajón · caja abierta, lo que debe haber" : "en el cajón", piezas, "wide")
+  const suelto = pz && !open ? s.cajon - piezasValor(pz) : 0, fdif = piezasValor(ideal) !== fondoCierre();
+  $("#salKpis").innerHTML = k("cajon", s.cajon, open ? "en el cajón · caja abierta, lo que debe haber" : "en el cajón", piezas + (suelto ? `<span>${suelto > 0 ? `Y ${eurC(suelto)} más sin contar por piezas (traídos de casa).` : `Faltan ${eurC(-suelto)} que salieron sin apuntar qué piezas.`}</span>` : "")
+      + (fdif ? `<span class="warn">El fondo de Ajustes (${eurC(fondoCierre())}) no coincide con el reparto de monedas (${eurC(piezasValor(ideal))}).</span>` : ""), "wide")
     + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco")
     + k("total", s.total, "en total", "", "key wide");
   setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
     + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
       <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>` : ""));
+  const suyo = new Set([...gastos, ...fuerte, ...dineroCol].map(x => x.id));   // solo se quitan los apuntes hechos a mano, no lo que viene de pedidos o cierres
   const hist = (salHf === "todo" ? ["cajon","casa","banco"] : [salHf]).flatMap(l => s.movs[l].map(m => ({...m, l}))).sort((a,b) => b.t - a.t).slice(0, 60);
-  $("#salHist").innerHTML = hist.length ? hist.map(m => `<div class="pend"><span class="mins">${dmy(m.t)}</span><span class="pname" style="font-weight:500">${esc(m.txt)}${salHf === "todo" ? ` <span class="mins">· ${SITIOS[m.l]}</span>` : ""}</span><b style="color:${m.c < 0 ? "var(--danger)" : "var(--ready)"}">${m.c < 0 ? "−" : "+"}${eurC(Math.abs(m.c))}</b></div>`).join("") : `<div class="empty">Sin movimientos.</div>`;
+  $("#salHist").innerHTML = hist.length ? hist.map(m => `<div class="pend"><span class="mins">${dmy(m.t)}</span><span class="pname" style="font-weight:500">${esc(m.txt)}${salHf === "todo" ? ` <span class="mins">· ${SITIOS[m.l]}</span>` : ""}</span><b style="color:${m.c < 0 ? "var(--danger)" : "var(--ready)"}">${m.c < 0 ? "−" : "+"}${eurC(Math.abs(m.c))}</b>${m.id && suyo.has(m.id) ? `<button type="button" class="btn ghost small danger" data-quita="${m.id}" data-l="${m.l}">Quitar</button>` : ""}</div>`).join("") : `<div class="empty">Sin movimientos.</div>`;
   syncSalForm(); renderCasaConteo();
 }
 /* Contar la caja fuerte por piezas: contador propio (no comparte nodos ni estado con el del cierre).
@@ -2977,13 +2994,23 @@ $("#salAmt").addEventListener("input", salDesarma);
 $("#salSitio").addEventListener("click", e => { const b = e.target.closest("[data-sitio]"); if (!b) return; salDesarma(); salSitio = b.dataset.sitio; syncSalForm(); });
 $("#salFiltro").addEventListener("click", e => { const b = e.target.closest("[data-hf]"); if (!b) return; salHf = b.dataset.hf;
   $("#salFiltro").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderSaldos(); });
+// Quitar un apunte equivocado (gasto, movimiento o cuadre): los saldos se recalculan solos
+$("#salHist").addEventListener("click", e => {
+  const b = e.target.closest("[data-quita]"); if (!b || !db) return; const id = b.dataset.quita;
+  confirmTap(b, "hq|" + id + b.dataset.l, "¿Quitar? Toca otra vez", async () => { b.disabled = true;
+    try {
+      if (gastos.some(g => g.id === id)) await quitaGasto(id);
+      else await db.collection(fuerte.some(m => m.id === id) ? "fuerte" : "dinero").doc(id).delete();
+      toast("Apunte quitado"); renderSaldos();
+    } catch(err){ b.disabled = false; toast(saveErrMsg(err, "No se pudo quitar.")); } });
+});
 $("#salIni").addEventListener("submit", async e => {
   e.preventDefault(); if (!db) return;
   const f = e.target, l = f.dataset.ini, inp = f.querySelector("input"), v = parseMoney(inp.value);
   if (isNaN(v) || v < 0){ toast("Escribe cuánto hay"); inp.focus(); return; }
   const now = Date.now(); inp.blur();
   if (l === "casa") await setCfg({cajaFuerte:{saldo:Math.round(v*100)/100, desde:now}}, "Casa: saldo guardado");
-  else await setCfg({dinero:{...((config && config.dinero) || {inicio:now}), banco:Math.round(v*100)/100, bancoDesde:now, bancoAntes:bizumPendiente()/100}}, "Banco: saldo guardado");
+  else await setCfg({dinero:{...((config && config.dinero) || {inicio:now}), banco:Math.round(v*100)/100, bancoDesde:now, ...bizumCorte("bancoAntes")}}, "Banco: saldo guardado");
   renderSaldos();
 });
 $("#salCambio").addEventListener("click", e => {
@@ -3021,7 +3048,7 @@ $("#salBtn").addEventListener("click", () => {
       else if (acc === "cuadre"){
         if (lugar === "casa" && s.casa === null) await setCfg({cajaFuerte:{saldo:imp, desde:now}});
         else if (lugar === "casa") await db.collection("fuerte").add({t:now, tipo:"cuadre", a:"casa", importe:imp, concepto:"Casa contada"});
-        else await db.collection("dinero").add({t:now, tipo:"cuadre", a:"banco", importe:imp, antes:bizumPendiente()/100, concepto:"Saldo real del banco"});
+        else await db.collection("dinero").add({t:now, tipo:"cuadre", a:"banco", importe:imp, ...bizumCorte("antes"), concepto:"Saldo real del banco"});
       }
       $("#salAmt").value = ""; $("#salTxt").value = ""; document.activeElement && document.activeElement.blur();
       toast("Apuntado"); renderSaldos();
@@ -3167,7 +3194,7 @@ const bizumGuardados = () => new Set(closes.flatMap(c => Array.isArray(c.bizumFu
 function bizumFueraCierre(now){
   const g = bizumGuardados(), ini = dineroIni(), prev = lastClose(), desde = ini !== null ? ini : (prev ? prev.closedAt || 0 : 0);
   const l = bizumSueltos().filter(m => !g.has(m.id) && m.t <= now && (ini !== null ? m.t >= ini : m.t > desde));
-  return {c:l.reduce((a,m) => a + m.c, 0), ids:l.map(m => m.id)};
+  return {c:l.reduce((a,m) => a + m.c, 0), ids:l.map(m => m.id), sueltos:Object.fromEntries(l.map(m => [m.id, m.c/100]))};
 }
 // Cada Bizum una vez, por fecha de cobro: el de los pedidos del turno va en ventasBizum del cierre; los cobrados aparte, en bizumFuera del cierre o sueltos
 function bizumMovs(){
@@ -3184,11 +3211,11 @@ function bizumMovs(){
 function bancoMovs(){
   const d = config && config.dinero; if (!d || !numOk(d.banco)) return null;   // sin saldo de partida: banco sin empezar
   let desde = Number(d.inicio) || 0, corte = null;
-  if (Number(d.bancoDesde) > 0){ desde = Number(d.bancoDesde); corte = {t:desde, antes:cents(d.bancoAntes)}; }   // empezado con «Saldo real del banco hoy»
+  if (Number(d.bancoDesde) > 0){ desde = Number(d.bancoDesde); corte = {t:desde, antes:cents(d.bancoAntes), turno:d.bancoAntesTurno, sueltos:d.bancoAntesSueltos}; }   // empezado con «Saldo real del banco hoy»
   let list = [{t:desde, c:cents(d.banco), txt:"Saldo de partida", k:"saldo"}];
-  const cq = cuadreDe("banco", desde); if (cq){ desde = cq.t; corte = {t:cq.t, antes:cents(cq.antes)}; list = [{t:desde, c:cents(cq.importe), txt:cq.concepto || "Saldo real del banco", k:"saldo"}]; }
+  const cq = cuadreDe("banco", desde); if (cq){ desde = cq.t; corte = {t:cq.t, antes:cents(cq.antes), turno:cq.antesTurno, sueltos:cq.antesSueltos}; list = [{t:desde, c:cents(cq.importe), txt:cq.concepto || "Saldo real del banco", k:"saldo", id:cq.id}]; }
   bizumTras(corte).forEach(m => list.push(m));
-  gastos.filter(g => g.desde === "banco" && (g.t||0) > desde).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto"}));
+  gastos.filter(g => g.desde === "banco" && (g.t||0) > desde).forEach(g => list.push({t:g.t, c:-cents(g.importe), txt:`Gasto: ${g.concepto || g.categoria || ""}`, k:"gasto", id:g.id}));
   fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && movLugar(m, "banco")).forEach(m => list.push({t:m.t, c:movLugar(m, "banco") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
   return list.sort((a,b) => b.t - a.t);
 }
@@ -3199,6 +3226,8 @@ function bizumTras(corte){
   const l = bizumMovs(); if (!corte) return l;
   const prox = closes.filter(c => (c.closedAt||0) > corte.t).reduce((a,c) => !a || c.closedAt < a.closedAt ? c : a, null);
   let resta = corte.antes || 0; const out = [];
+  // Sabiendo qué sueltos eran, solo se descuentan los que ese cierre apuntó de verdad (si alguno se borró entre medias, no estaba)
+  if (prox && corte.sueltos && typeof corte.sueltos === "object" && Array.isArray(prox.bizumFueraIds)) resta = cents(corte.turno) + Object.entries(corte.sueltos).reduce((a,[id, v]) => a + (prox.bizumFueraIds.includes(id) ? cents(v) : 0), 0);
   l.forEach(m => {
     if (m.k === "turno"){
       if ((shift.openedAt||0) >= corte.t){ out.push(m); return; }
@@ -3214,6 +3243,7 @@ function bizumTras(corte){
 // Bizum ya cobrado que un cierre futuro apuntará (caja abierta y sueltos sin cierre): se guarda al cuadrar el banco como «antes»
 const bizumPendiente = () => { const ab = shift && shift.open && !closes.some(c => c.openedAt === shift.openedAt) ? ((shiftSummary()||{}).bizum || 0) : 0;
   return ab + (dineroIni() !== null ? bizumFueraCierre(Date.now()).c : 0); };
+const bizumCorte = k => { const tot = bizumPendiente(), f = dineroIni() !== null ? bizumFueraCierre(Date.now()) : {c:0, sueltos:{}}; return {[k]:tot/100, [k + "Turno"]:(tot - f.c)/100, [k + "Sueltos"]:f.sueltos}; };
 function cajonMovs(sinTurno){
   const s = sinTurno ? null : shiftSummary(), list = []; let desde, usados = new Set();
   if (s){ desde = shift.openedAt || 0; usados = new Set(s.movs.map(m => m.fuerteId).filter(Boolean)); list.push({t:desde, c:s.esperado, txt:"Debe haber con la caja abierta", k:"turno"}); }
@@ -3223,7 +3253,7 @@ function cajonMovs(sinTurno){
     const base = q ? q : (c && numOk(c.aCasa) && numOk(c.contado) ? cents(c.contado) - cents(c.aCasa) : hab);
     list.push({t:desde, c:base, txt: c ? `Se quedó en el cajón al cerrar el ${dmy(c.closedAt)}` : "Fondo del cajón", k:"cierre"});
   }
-  const cq = cuadreDe("cajon", desde); if (cq){ desde = cq.t; list.length = 0; list.push({t:desde, c:cents(cq.importe), txt:cq.concepto || "Cajón contado", k:"saldo"}); }
+  const cq = cuadreDe("cajon", desde); if (cq){ desde = cq.t; list.length = 0; list.push({t:desde, c:cents(cq.importe), txt:cq.concepto || "Cajón contado", k:"saldo", id:cq.id}); }
   fuerte.concat(dineroCol).filter(m => (m.t||0) > desde && !usados.has(m.id) && movLugar(m, "cajon")).forEach(m => list.push({t:m.t, c:movLugar(m, "cajon") * cents(m.importe), txt:m.concepto || "Movimiento", k:"dinero", id:m.id}));
   return list.sort((a,b) => b.t - a.t);
 }
@@ -3466,7 +3496,7 @@ $("#movBtn").addEventListener("click", async () => {
   const btn = $("#movBtn"); btn.disabled = true;
   try {
     if (movType === "salida" && $("#movGasto").checked){
-      const ref = await db.collection("gastos").add({fecha:dayKey(now), concepto: concepto || "Compra pagada de caja", categoria:$("#movCat").value, importe, origen:"caja", t:now});
+      const ref = await db.collection("gastos").add({fecha:dayKey(now), concepto: concepto || "Compra pagada de caja", categoria:$("#movCat").value, importe, origen:"caja", desde:"cajon", t:now});
       mov.gastoId = ref.id;
     }
     await db.doc("turno/actual").update({movs:[...(shift.movs||[]), mov]});
@@ -3538,8 +3568,24 @@ function monthSales(r){
   const recs = records(r.from).filter(x => x.t < r.to);
   return merge(recs);
 }
+// Cafetería y tienda juntas: lo vendido, lo que cuesta y lo que queda limpio (en céntimos)
+function resumenMes(off){
+  const r = monthRange(off), ms = monthSales(r), gm = gastos.filter(g => String(g.fecha||"").slice(0,7) === r.key);
+  const td = tPedidos.filter(o => o.status !== "cancelado" && o.pagado && dayKey(o.paidAt || o.deliveredAt || o.createdAt || 0).slice(0,7) === r.key);
+  const x = {label:r.label, cafe:ms.ventas, tienda:td.reduce((a,o) => a + cents(o.total), 0), ccafe:costeVendido(ms.productos).c, ctienda:td.reduce((a,o) => a + (tCoste(o) || 0), 0),
+    otros:gm.filter(g => !esCompraProducto(g)).reduce((a,g) => a + cents(g.importe), 0), fijo:fijos.reduce((a,f) => a + cents(f.importe), 0)};
+  x.limpio = x.cafe + x.tienda - x.ccafe - x.ctienda - x.otros - x.fijo; return x;
+}
+function renderMesRes(){
+  const a = resumenMes(monthOffset), b = resumenMes(monthOffset - 1), corto = l => l.split(" ")[0];
+  const f = (k, t, resta) => { const d = a[k] - b[k], v = x => resta && x ? "−" + eurC(x) : eurC(x).replace("-", "−"), bien = resta ? d <= 0 : d >= 0;
+    return `<tr data-r="${k}"${k === "limpio" ? ' class="tot"' : ""}><th scope="row">${t}</th><td>${v(a[k])}</td><td>${v(b[k])}</td><td${d ? ` style="color:var(${bien ? "--ready" : "--danger"})"` : ""}>${d ? (d > 0 ? "+" : "−") + eurC(Math.abs(d)) : "="}</td></tr>`; };
+  $("#mesTabla").innerHTML = `<thead><tr><th></th><th>${esc(corto(a.label))}</th><th>${esc(corto(b.label))}</th><th>Cambio</th></tr></thead><tbody>${f("cafe", "Cafetería")}${f("tienda", "Tienda")}${f("ccafe", "Coste de lo vendido", true)}${f("ctienda", "Coste de la tienda", true)}${f("otros", "Otros gastos", true)}${f("fijo", "Gastos fijos", true)}${f("limpio", "Queda limpio")}</tbody>`;
+  $("#mesNota").textContent = (monthOffset === 0 ? `El mes va por el día ${new Date().getDate()} y se compara con el anterior entero. ` : "") + "La tienda cuenta cuando se cobra. Las compras de producto no se restan aparte: ya van en los costes.";
+}
 function renderGastos(){
   const r = monthRange(monthOffset);
+  $("#gDesdeBox").hidden = !dineroOn(); renderMesRes();
   $("#mLabel").textContent = r.label;
   $("#mNext").disabled = monthOffset >= 0;
   const ms = monthSales(r);
@@ -3589,7 +3635,7 @@ function renderGastos(){
   // Lista de gastos
   $("#gastosTotal").textContent = gm.length ? eurC(variable) : "";
   $("#gastosList").innerHTML = gm.length ? gm.slice().sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)) || (b.t||0)-(a.t||0)).map(g => `<div class="list-row">
-      <span><b>${esc(g.concepto)}</b>${g.origen === "caja" ? ' <span class="tag food">De caja</span>' : ""}</span><b>${eur(g.importe)}</b>
+      <span><b>${esc(g.concepto)}</b>${g.origen === "caja" ? ' <span class="tag food">Cajón</span>' : g.desde === "banco" ? ' <span class="tag biz">Banco</span>' : g.desde === "casa" ? ' <span class="tag food">Casa</span>' : ""}</span><b>${eur(g.importe)}</b>
       <span class="meta row" style="justify-content:space-between">${new Date(g.fecha+"T12:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})} · ${esc(g.categoria)}
       <button type="button" class="btn ghost danger small" data-delgasto="${g.id}">Borrar</button></span></div>`).join("")
     : `<div class="empty">Apunta aquí lo que compras: matcha, café, leche, vasos… Las salidas de caja marcadas como gasto aparecen solas.</div>`;
@@ -3601,13 +3647,25 @@ function renderGastos(){
 $("#mPrev").addEventListener("click", () => { monthOffset--; renderGastos(); });
 $("#mNext").addEventListener("click", () => { if (monthOffset < 0){ monthOffset++; renderGastos(); } });
 $("#gFecha").value = dayKey();
+let gDesde = "casa";
+function gDesdePon(d){ gDesde = d; $("#gDesde").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.desde === d))); }
+$("#gDesde").addEventListener("click", e => { const b = e.target.closest("[data-desde]"); if (b) gDesdePon(b.dataset.desde); });
+// Borrar un gasto: si se pagó del cajón en el turno abierto, el dinero vuelve al cajón
+async function quitaGasto(id){
+  await db.collection("gastos").doc(id).delete();
+  const mv = shift && shift.open && Array.isArray(shift.movs) ? shift.movs : [];
+  if (mv.some(m => m.gastoId === id)) await db.doc("turno/actual").update({movs:mv.filter(m => m.gastoId !== id)});
+}
 $("#gastoForm").addEventListener("submit", async e => {
   e.preventDefault(); if (!db) return;
   const importe = parseMoney($("#gImporte").value), concepto = $("#gConcepto").value.trim();
   if (isNaN(importe) || importe <= 0 || !concepto){ toast("Pon concepto e importe"); return; }
+  const desde = dineroOn() ? gDesde : null, now = Date.now(), imp = cents(importe)/100;
+  if (desde === "cajon" && !(shift && shift.open)){ toast("La caja está cerrada: ábrela para pagar del cajón, o elige Casa o Banco."); return; }
   try {
-    await db.collection("gastos").add({fecha:$("#gFecha").value || dayKey(), concepto, categoria:$("#gCat").value, importe:cents(importe)/100, origen:"manual", t:Date.now()});
-    $("#gConcepto").value = ""; $("#gImporte").value = ""; toast("Gasto apuntado");
+    const ref = await db.collection("gastos").add({fecha:$("#gFecha").value || dayKey(), concepto, categoria:$("#gCat").value, importe:imp, origen:desde === "cajon" ? "caja" : "manual", ...(desde ? {desde} : {}), t:now});
+    if (desde === "cajon") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"salida", importe:imp, concepto, gastoId:ref.id}]});
+    $("#gConcepto").value = ""; $("#gImporte").value = ""; toast(desde ? `Gasto apuntado · sale de ${({casa:"casa", banco:"el banco", cajon:"el cajón"})[desde]}` : "Gasto apuntado"); gDesdePon("casa");
   } catch(err){ toast("No se pudo guardar."); }
 });
 $("#fijoForm").addEventListener("submit", async e => {
@@ -3620,7 +3678,7 @@ $("#fijoForm").addEventListener("submit", async e => {
 $("#v-gastos").addEventListener("click", e => {
   const g = e.target.closest("[data-delgasto]"), f = e.target.closest("[data-delfijo]");
   if (!db) return;
-  if (g) confirmTap(g, "g"+g.dataset.delgasto, "¿Seguro?", async () => { try { await db.collection("gastos").doc(g.dataset.delgasto).delete(); toast("Gasto borrado"); } catch(err){ toast("No se pudo borrar."); } });
+  if (g) confirmTap(g, "g"+g.dataset.delgasto, "¿Seguro?", async () => { try { await quitaGasto(g.dataset.delgasto); toast("Gasto borrado"); } catch(err){ toast("No se pudo borrar."); } });
   if (f) confirmTap(f, "f"+f.dataset.delfijo, "¿Seguro?", async () => { try { await db.collection("fijos").doc(f.dataset.delfijo).delete(); toast("Fijo borrado"); } catch(err){ toast("No se pudo borrar."); } });
 });
 
@@ -5189,7 +5247,7 @@ async function boot(){
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));
     if (tSeen && !snap.metadata.fromCache && [...ids].some(id => !tSeen.has(id))){ alertUser("new"); toast("Nuevo pedido de tienda"); }
     if (!snap.metadata.fromCache) tSeen = ids;
-    renderShopBadge(); if (view === "tienda") renderTienda(); if (view === "pedidos") renderUnpaid(); if (view === "cierre") renderCierre();
+    renderShopBadge(); if (view === "tienda") renderTienda(); if (view === "gastos") renderGastos(); if (view === "pedidos") renderUnpaid(); if (view === "cierre") renderCierre();
   }, err => {});
   db.collection("tienda").onSnapshot(snap => {
     const g = id => { const d = snap.docs.find(x => x.id === id); return d ? d.data() : null; };

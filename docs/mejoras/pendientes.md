@@ -22,8 +22,8 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Dinero → Corregir cierre: contar otra vez por piezas (contador cargado del `desglose`). Hecho el 17/12: lo que se quedó en el cajón (`queda`) no cambia; la diferencia va o sale de casa.
 - [x] Dinero → Corregir cierre: mover piezas entre «se queda en el cajón» y «va a casa» (`queda`). Separado el 17/12 para no hacer dos cosas en un día. Hecho el 21/12: si el recuento tiene menos piezas de las que se quedaron, se pasan a casa tocándolas y ya guarda.
 - [ ] Dinero → Corregir cierre: si el total nuevo no llega para lo que se quedó en el cajón, ahora no deja guardar. Decidir con Mario qué hacer (bajar también lo del cajón).
-- [ ] Dinero: «Pagado desde» (cajón, casa o banco) en Gastos y aviso si el fondo de Ajustes no coincide con el reparto de 150 € (tarea 6 del plan).
-- [ ] Dinero → Saldos: botón «Quitar» en el historial para borrar un apunte equivocado.
-- [ ] Dinero → Saldos: las piezas de la tarjeta Cajón no cuentan el dinero traído de casa sin desglose.
-- [ ] Dinero: tras cuadrar el banco, si se borra un Bizum suelto antes del siguiente cierre, el banco puede quedar algo por debajo hasta el próximo cuadre.
-- [ ] Dinero: `casaPiezas()` no descuenta las piezas de otras salidas de casa (traer dinero al cajón para completar el fondo, ingresos al banco, pagos) porque no se apuntan por piezas. Si el aviso «En casa solo hay…» falla por eso, apuntar piezas en esas salidas.
+- [x] Dinero: «Pagado desde» (cajón, casa o banco) en Gastos y aviso si el fondo de Ajustes no coincide con el reparto de 150 € (tarea 6 del plan).
+- [x] Dinero → Saldos: botón «Quitar» en el historial para borrar un apunte equivocado.
+- [x] Dinero → Saldos: las piezas de la tarjeta Cajón no cuentan el dinero traído de casa sin desglose.
+- [x] Dinero: tras cuadrar el banco, si se borra un Bizum suelto antes del siguiente cierre, el banco puede quedar algo por debajo hasta el próximo cuadre.
+- [x] Dinero: `casaPiezas()` no descuenta las piezas de otras salidas de casa (traer dinero al cajón para completar el fondo, ingresos al banco, pagos) porque no se apuntan por piezas. Si el aviso «En casa solo hay…» falla por eso, apuntar piezas en esas salidas.
