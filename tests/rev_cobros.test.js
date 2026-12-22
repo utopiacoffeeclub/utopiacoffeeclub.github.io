@@ -16,7 +16,7 @@ module.exports = {
     const {page, close} = await lib.open({rows:datos(lib, [turno(n - H), deuda("d1", 10), deuda("d2", 5)]), hash:"caja"});
     await abreDeudas(page); await falla(page, "deudas|d2");
     await dos(page, '[data-debtall][data-m="efectivo"]');
-    await dos(page, '[data-debtpay="d2"][data-m="efectivo"]');
+    a.equal(await page.$('[data-debtpay="d2"]'), null, "se guarda en el móvil: no hay que repetir"); await page.waitForTimeout(3500);
     const ds = await todos(page, "deudas"), s = suma(await movs(page)); await close();
     a.ok(ds.every(d => d.pagado)); a.equal(s, 1500, "Pepe ha pagado 15 € en total");
   },
@@ -24,7 +24,8 @@ module.exports = {
     const {page, close} = await lib.open({rows:datos(lib, [turno(n - H), deuda("d1", 10)]), hash:"caja"});
     const antes = (await sal(page)).total;
     await abreDeudas(page); await falla(page, "deudas|d1");
-    await dos(page, '[data-debtpay="d1"][data-m="efectivo"]'); await dos(page, '[data-debtpay="d1"][data-m="bizum"]');
+    await dos(page, '[data-debtpay="d1"][data-m="efectivo"]');
+    a.equal(await page.$('[data-debtpay="d1"]'), null, "ya cobrada: no se puede cobrar otra vez"); await page.waitForTimeout(3500);
     const s = await sal(page); await close(); a.equal(s.total - antes, 1000);
   },
   "anular y «Recuperar» un pedido cobrado de una caja anterior: su dinero vuelve a la caja": async (lib, a) => {
@@ -62,7 +63,7 @@ module.exports = {
     await page.evaluate(() => { let e = document.querySelector("#gastoForm"); while (e){ if (e.tagName === "DETAILS") e.open = true; e = e.parentElement; } });
     await page.fill("#gConcepto", "Leche"); await page.fill("#gImporte", "6"); await page.click('#gDesde [data-desde="cajon"], #gDesde button:has-text("Caj")');
     await falla(page, "turno|actual"); const ok = () => page.$eval("#gastoForm", f => f.requestSubmit());
-    await ok(); await page.waitForTimeout(500); await ok(); await page.waitForTimeout(500);
+    await ok(); await page.waitForTimeout(500); await ok(); await page.waitForTimeout(4000);
     const g = await todos(page, "gastos"), s = suma(await movs(page)); await close();
     a.deepEqual([g.length, s], [1, -600]);
   },
@@ -71,7 +72,7 @@ module.exports = {
     await page.evaluate(() => { let e = document.querySelector("#debtForm"); while (e){ if (e.tagName === "DETAILS") e.open = true; e = e.parentElement; } });
     await page.fill("#dName", "Pepe"); await page.fill("#dAmt", "6"); await falla(page, "turno|actual");
     const ok = () => page.$eval("#debtForm", f => f.requestSubmit());
-    await ok(); await page.waitForTimeout(500); await ok(); await page.waitForTimeout(500);
+    await ok(); await page.waitForTimeout(500); await ok(); await page.waitForTimeout(4000);
     const g = await todos(page, "deudas"), s = suma(await movs(page)); await close();
     a.deepEqual([g.length, s], [1, -600]);
   },
