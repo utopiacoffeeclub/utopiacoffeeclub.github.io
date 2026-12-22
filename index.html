@@ -116,6 +116,8 @@ ul.lleva .chk::before{content:"";flex:none;width:22px;height:22px;border:2px sol
 ul.lleva .chk[aria-pressed="true"]{text-decoration:line-through;color:var(--muted)}
 ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;line-height:1}
 .tp ul.lleva.todo{border-left-color:#2e7d4f}
+.tben{color:var(--muted);font-size:.92rem}
+.tben b{color:var(--ready)}
 .tcompra .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .tcompra .h b{font-family:var(--display);font-weight:400;font-size:1.6rem;letter-spacing:.04em;color:var(--ink)}
 .tcompra .h span{color:var(--muted);font-size:.9rem}
@@ -237,7 +239,7 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 .cartbar .sum{margin-right:auto;font-weight:700}
 .cartbar .rapido{flex-basis:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .cartbar .rapido:empty{display:none}
-.cartbar .rapido button.arm{background:var(--ready);color:#fff}
+.cartbar .rapido button.arm{background:var(--ready);color:var(--ready-ink)}
 .cartbar .rapido button{background:var(--bg);color:var(--ink);min-height:48px;padding:6px 4px;font-size:1rem;line-height:1.15}
 body.concobro main{padding-bottom:130px}
 .cartbar button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font-weight:700}
@@ -698,6 +700,18 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="sec-h"><h2>Pedidos de tienda</h2></div>
       <p class="hint">Café en grano y chocolate de Puchero que los clientes piden desde el móvil. Primero se cobra (el efectivo entra en la caja al momento) y después se marca como entregado.</p>
       <div class="kpis" id="tKpis" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn" id="tManoBtn" aria-expanded="false">+ Apuntar un pedido a mano</button></div>
+      <div class="card" id="tMano" hidden style="margin-top:10px;gap:10px">
+        <div class="field"><label for="tmNombre">Para quién</label><input type="text" id="tmNombre" maxlength="40" autocomplete="off" list="custList" placeholder="Nombre"></div>
+        <div class="field"><label for="tmProd">Producto</label><select id="tmProd"></select></div>
+        <div class="row" style="flex-wrap:nowrap;align-items:end"><div class="field" style="flex:1;min-width:0"><label for="tmVar">Formato y molienda</label><select id="tmVar"></select></div>
+          <div class="field" style="width:76px"><label for="tmQty">Cuántos</label><input type="number" id="tmQty" min="1" max="20" step="1" value="1" inputmode="numeric"></div></div>
+        <button type="button" class="btn" id="tmAdd">Añadir al pedido</button>
+        <div id="tmLista"></div>
+        <div class="total"><span>Total</span><span id="tmTotal">0,00 €</span></div>
+        <div class="field"><label for="tmNota">Nota (opcional)</label><input type="text" id="tmNota" maxlength="200" autocomplete="off" placeholder="Ej. Lo recoge el sábado"></div>
+        <button type="button" class="btn primary" id="tmSave" style="padding:14px">Guardar pedido</button>
+      </div>
       <div id="tCompra" style="margin-top:12px"></div>
       <div id="tNew" class="tlist" style="margin-top:12px"></div>
       <div id="tReady" class="tlist" style="margin-top:12px"></div>
@@ -721,6 +735,8 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <div class="row"><button type="button" class="btn" id="tOpen" aria-pressed="true"></button></div>
           <label class="lbl" for="tPick">Texto de recogida que ve el cliente</label>
           <div class="row"><input type="text" id="tPick" maxlength="140" style="flex:1;min-width:200px" placeholder="Recogida y pago en Utopía Coffee Club, los fines de semana que abrimos."><button type="button" class="btn" id="tPickSave">Guardar</button></div>
+          <label class="lbl" for="tPct">Qué parte del precio de su web os cobra Puchero (%)</label>
+          <div class="row"><input type="number" id="tPct" min="1" max="100" step="1" inputmode="numeric" style="width:110px"><button type="button" class="btn" id="tPctSave">Guardar</button></div>
         </div>
         <p class="hint" style="margin-top:12px">Los productos, precios y fotos se copian solos de somospuchero.com. Aquí solo puedes esconder alguno que no queráis vender en Utopía. Las Xmas Box son vuestras: no se tocan al actualizar desde Puchero.</p>
         <div id="tCat"></div>
@@ -3731,15 +3747,23 @@ async function tCobrar(o, m){
   if (m === "efectivo") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:o.total, concepto:`Tienda Puchero ${tNum(o)}: ${o.cliente}`, tienda:true, tiendaId:o.id}]});
   toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${m === "efectivo" ? " · entra en la caja" : " por Bizum"}${o.status === "entregado" ? "" : " · falta entregarlo"}`);
 }
-// Qué lleva cada Utopía Xmas Box, para montarla en casa. c:1 = café (se le pone la molienda del pedido)
+// Qué lleva cada Utopía Xmas Box, para montarla en casa. c:1 = café (se le pone la molienda del pedido) · p = precio en la web de Puchero, en céntimos
 const XMAS_LLEVA = {
-  "-101": [{t:"Café Brasil Fazenda Boa Vista 250 g", c:1}, {t:"Tableta Croissant 48%"}],
-  "-102": [{t:"Café Brasil Fazenda Boa Vista 250 g", c:1}, {t:"Chocolate rallado Venezuela 55% 250 g"}, {t:"Tableta Filipinas 75% con nibs"}],
-  "-103": [{t:"Chocolate rallado Tanzania 85% 250 g"}, {t:"Chocolate rallado Madagascar 70% 250 g"}, {t:"Tableta Piñón 50%"}],
-  "-104": [{t:"Café Guatemala Huehuetenango 250 g", c:1}, {t:"Crema de avellanas y chocolate 200 g"}, {t:"Tableta Sal 70%"}, {t:"Tableta Mantequilla 55%"}],
-  "-105": [{t:"Café Kenia Nyota 250 g", c:1}, {t:"Crema de pistacho 100% 200 g"}, {t:"Tableta Pistacho & Fresa 50%"}, {t:"Tableta Colombia 55%"}],
-  "-106": [{t:"Café Nicaragua Bethania 250 g", c:1}, {t:"Café Guatemala Huehuetenango 250 g", c:1}, {t:"Crema de pistacho 100% 200 g"}, {t:"Tableta Piñón 50%"}, {t:"Tableta Croissant 48%"}, {t:"Tableta Sal 70%"}],
+  "-101": [{t:"Café Brasil Fazenda Boa Vista 250 g", p:1300, c:1}, {t:"Tableta Croissant 48%", p:1000}],
+  "-102": [{t:"Café Brasil Fazenda Boa Vista 250 g", p:1300, c:1}, {t:"Chocolate rallado Venezuela 55% 250 g", p:1300}, {t:"Tableta Filipinas 75% con nibs", p:875}],
+  "-103": [{t:"Chocolate rallado Tanzania 85% 250 g", p:1400}, {t:"Chocolate rallado Madagascar 70% 250 g", p:1350}, {t:"Tableta Piñón 50%", p:1125}],
+  "-104": [{t:"Café Guatemala Huehuetenango 250 g", p:1750, c:1}, {t:"Crema de avellanas y chocolate 200 g", p:1450}, {t:"Tableta Sal 70%", p:875}, {t:"Tableta Mantequilla 55%", p:925}],
+  "-105": [{t:"Café Kenia Nyota 250 g", p:1360, c:1}, {t:"Crema de pistacho 100% 200 g", p:1700}, {t:"Tableta Pistacho & Fresa 50%", p:1025}, {t:"Tableta Colombia 55%", p:950}],
+  "-106": [{t:"Café Nicaragua Bethania 250 g", p:1825, c:1}, {t:"Café Guatemala Huehuetenango 250 g", p:1750, c:1}, {t:"Crema de pistacho 100% 200 g", p:1700}, {t:"Tableta Piñón 50%", p:1125}, {t:"Tableta Croissant 48%", p:1000}, {t:"Tableta Sal 70%", p:875}],
 };
+// Lo que os cuesta: Puchero cobra una parte del precio de su web (la mitad, se cambia en los ajustes de la tienda) y cada Xmas Box lleva 3 € de caja y pegatinas
+const XMAS_EXTRA = 300;
+const tPct = () => { const n = Number(tAjustes && tAjustes.costePct); return n > 0 && n <= 100 ? n/100 : 0.5; };
+const tCosteItem = i => { const q = Number(i.qty) || 1, base = XMAS_LLEVA[String(i.pid)];
+  if (base) return q * (base.reduce((a,x) => a + x.p, 0)*tPct() + XMAS_EXTRA);
+  return i.cat === "xmas" ? null : q * cents(i.price)*tPct(); };   // null: caja sin desglose, no se sabe
+const tCoste = o => { let c = 0; for (const i of o.items || []){ const x = tCosteItem(i); if (x === null) return null; c += x; } return Math.round(c); };
+const tGana = o => { const c = tCoste(o); return c === null ? 0 : cents(o.total) - c; };
 function tLleva(i, o, ix){
   const caja = i.cat === "xmas" && ((tCajas && tCajas.productos) || []).find(p => p.id === i.pid);
   const base = XMAS_LLEVA[String(i.pid)];
@@ -3753,11 +3777,11 @@ function tLleva(i, o, ix){
 }
 // Lista de la compra a Puchero: todo lo de los pedidos nuevos, sumado por producto (las pegatinas son nuestras)
 function tCompraLista(){
-  const m = new Map(), add = (k, q, quien) => { const x = m.get(k) || {k, q:0, para:new Set()}; x.q += q; x.para.add(quien); m.set(k, x); };
+  const m = new Map(), add = (k, q, quien, p) => { const x = m.get(k) || {k, q:0, p, para:new Set()}; x.q += q; x.para.add(quien); m.set(k, x); };
   tPedidos.filter(o => o.status === "nuevo").forEach(o => (o.items || []).forEach(i => {
     const q = Number(i.qty) || 1, quien = o.cliente || "Sin nombre", base = XMAS_LLEVA[String(i.pid)];
-    if (base) base.forEach(x => add(x.t + (x.c && i.m ? ` · ${i.m}` : ""), q, quien));
-    else add((i.cat === "cafe" ? "Café " : "") + [i.nombre, i.f].filter(Boolean).join(" ") + (i.m ? ` · ${i.m}` : ""), q, quien);
+    if (base) base.forEach(x => add(x.t + (x.c && i.m ? ` · ${i.m}` : ""), q, quien, x.p));
+    else add((i.cat === "cafe" ? "Café " : "") + [i.nombre, i.f].filter(Boolean).join(" ") + (i.m ? ` · ${i.m}` : ""), q, quien, cents(i.price));
   }));
   return [...m.values()].sort((a, b) => a.k.localeCompare(b.k, "es"));
 }
@@ -3765,8 +3789,10 @@ function renderCompra(){
   const ls = tCompraLista(), hecho = (tCompra && tCompra.hecho) || {};
   if (!ls.length){ $("#tCompra").innerHTML = ""; return; }
   const ok = ls.filter(x => (hecho[x.k] || 0) >= x.q).length;
+  const falta = Math.round(ls.reduce((a,x) => a + Math.max(0, x.q - (hecho[x.k] || 0))*(x.p || 0), 0)*tPct());
   $("#tCompra").innerHTML = `<div class="card tcompra ${ok === ls.length ? "todo" : ""}"><div class="h"><b>Compra a Puchero</b><span>${ok} de ${ls.length} ${ok === ls.length ? "· ✓ todo pedido" : "pedidos"}</span></div>
     <p class="hint" style="margin:2px 0 6px">Todo lo que hace falta para los pedidos nuevos, sumado por producto. Tacha lo que ya hayas pedido a Puchero.</p>
+    ${falta ? `<p style="margin:0 0 6px">Lo que falta por pedir os cuesta unos <b>${eurC(falta)}</b>.</p>` : ""}
     <ul class="lleva">${ls.map(x => { const h = hecho[x.k] || 0, done = h >= x.q;
       return `<li><button type="button" class="chk" data-tcompra="1" data-key="${esc(x.k)}" data-q="${x.q}" aria-pressed="${done}"><span><span class="q">${x.q}×</span> <span class="n">${esc(x.k)}</span>${h && !done ? ` <em>· ya pedidas ${h}, faltan ${x.q - h}</em>` : ""}<small> para ${esc([...x.para].join(", "))}</small></span></button></li>`; }).join("")}</ul></div>`;
 }
@@ -3779,6 +3805,7 @@ function tCard(o){
     <ul>${(o.items || []).map((i, ix) => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i, o, ix)}`).join("")}</ul>
     ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
     <div class="h"><span class="tot">${eur(o.total)}</span><span>${debe ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${contacto || "sin contacto"}` : o.status === "entregado" ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${tPago(o)}` : o.status === "cancelado" ? "Cancelado" : contacto}</span></div>
+    ${o.status !== "cancelado" && tCoste(o) !== null && (o.items || []).length ? `<div class="tben">Os cuesta ${eurC(tCoste(o))} · ganáis <b>${eurC(tGana(o))}</b></div>` : ""}
     ${abierto ? `<div class="tpay ${o.pagado ? "ok" : ""}">${o.pagado ? `PAGADO · ${tPago(o)} · falta entregarlo` : "Sin pagar"}</div>` : ""}
     ${debe ? `<div class="tpay">PENDIENTE DE COBRAR · ya se lo llevó</div>` : ""}
     ${(abierto || debe) && !o.pagado ? (tCalc === o.id ? tCalcHTML(o) : `<div class="row"><button type="button" class="btn deliver" data-tcobrar="${o.id}" data-m="efectivo">Cobrar · efectivo</button><button type="button" class="btn deliver" data-tcobrar="${o.id}" data-m="bizum">Cobrar · Bizum</button></div>`) : ""}
@@ -3803,7 +3830,8 @@ function renderTienda(){
     <div class="kpi ${pagSin.length ? "key" : ""}"><b>${pagSin.length}</b><span>pagados sin entregar · ${eur(pagSin.reduce((a, o) => a + (o.total || 0), 0))}</span></div>
     <div class="kpi"><b>${listos.length}</b><span>listos, esperando recogida</span></div>
     ${deben.length ? `<div class="kpi key"><b>${deben.length}</b><span>${deben.length === 1 ? "pendiente" : "pendientes"} de cobrar · ${eur(deben.reduce((a, o) => a + (o.total || 0), 0))}</span></div>` : ""}
-    <div class="kpi"><b>${eur(entMes.reduce((a, o) => a + (o.total || 0), 0))}</b><span>cobrado este mes · ${entMes.length} ${entMes.length === 1 ? "pedido" : "pedidos"}</span></div>`;
+    <div class="kpi" id="tCobMes"><b>${eur(entMes.reduce((a, o) => a + (o.total || 0), 0))}</b><span>cobrado este mes · ${entMes.length} ${entMes.length === 1 ? "pedido" : "pedidos"}</span></div>
+    ${entMes.length ? `<div class="kpi" id="tBenMes"><b>${eurC(entMes.reduce((a, o) => a + tGana(o), 0))}</b><span>ganado este mes con la tienda</span></div>` : ""}`;
   if (tCalc && !tPedidos.some(o => o.id === tCalc && !o.pagado && (o.status === "nuevo" || o.status === "preparado" || o.status === "entregado"))){ tCalc = null; tRecv = ""; }
   if (document.activeElement !== $("#tRecv")){ // no se repinta mientras teclea lo que le dan
     renderCompra();
@@ -3827,9 +3855,47 @@ function renderTienda(){
   const abierta = tAjustes.abierta !== false;
   $("#tOpen").setAttribute("aria-pressed", String(abierta)); $("#tOpen").textContent = abierta ? "Tienda abierta · tocar para cerrarla" : "Tienda cerrada · tocar para abrirla";
   if (document.activeElement !== $("#tPick")) $("#tPick").value = tAjustes.recogida || "";
+  if (document.activeElement !== $("#tPct")) $("#tPct").value = Math.round(tPct()*100);
   $("#tCat").innerHTML = [...((tCajas && tCajas.productos) || []), ...prods].map(p => { const off = ocultos.includes(p.id), min = Math.min(...p.v.map(v => v.p));
     return `<div class="tcat ${off ? "off" : ""}"><img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(p.nombre)}</b><small>${esc(p.sub || "")} · ${p.v.length} ${p.v.length === 1 ? "formato" : "formatos"} · ${p.v.length > 1 ? "desde " : ""}${eurC(min)}</small></span>
       <button type="button" class="btn small" data-thide="${p.id}">${off ? "Mostrar" : "Esconder"}</button></div>`; }).join("");
+}
+/* Pedido a mano: alguien que lo pide en persona. Queda igual que los que entran por la web (sin cobrar y nuevo) */
+let tmItems = [], tmProds = [];
+function tmAbre(on){
+  $("#tMano").hidden = !on; $("#tMano").style.display = on ? "grid" : ""; $("#tManoBtn").setAttribute("aria-expanded", String(on)); $("#tManoBtn").textContent = on ? "Cerrar" : "+ Apuntar un pedido a mano";
+  if (!on) return;
+  const oc = Array.isArray(tAjustes.ocultos) ? tAjustes.ocultos : [];
+  tmProds = [...((tCajas && tCajas.productos) || []), ...((tCatalogo && tCatalogo.productos) || [])].filter(p => !oc.includes(p.id) && (p.v || []).length);
+  const g = [["xmas","Xmas Box"],["cafe","Café"],["chocolate","Chocolate"],["cremas","Cremas"]];
+  $("#tmProd").innerHTML = g.map(([k, n]) => { const l = tmProds.filter(p => p.cat === k); return l.length ? `<optgroup label="${n}">${l.map(p => `<option value="${p.id}">${esc(p.nombre)}${k !== "xmas" && p.sub ? " · " + esc(p.sub) : ""}</option>`).join("")}</optgroup>` : ""; }).join("");
+  tmVars(); tmPinta();
+}
+function tmVars(){ const p = tmProds.find(x => String(x.id) === $("#tmProd").value);
+  $("#tmVar").innerHTML = p ? p.v.map(v => `<option value="${v.id}">${esc([v.f, v.m].filter(Boolean).join(" · ") || "Único")} · ${eurC(v.p)}</option>`).join("") : ""; }
+$("#tmProd").addEventListener("change", tmVars);
+const tmTot = () => tmItems.reduce((a,i) => a + i.qty*cents(i.price), 0);
+function tmPinta(){
+  $("#tmLista").innerHTML = tmItems.map((i, ix) => `<div class="pend"><b>${i.qty}×</b><span class="pname" style="font-weight:500">${esc(tItemTxt(i))}</span><b>${eurC(i.qty*cents(i.price))}</b><button type="button" class="btn ghost small danger" data-tmdel="${ix}">Quitar</button></div>`).join("");
+  $("#tmTotal").textContent = eurC(tmTot());
+}
+function tmAnade(){
+  const p = tmProds.find(x => String(x.id) === $("#tmProd").value), v = p && p.v.find(x => String(x.id) === $("#tmVar").value); if (!v){ toast("Elige un producto"); return; }
+  const qty = Math.max(1, Math.min(20, parseInt($("#tmQty").value, 10) || 1)), ya = tmItems.find(i => i.vid === v.id);
+  if (ya) ya.qty += qty; else tmItems.push({pid:p.id, vid:v.id, nombre:p.nombre, sub:p.sub || "", cat:p.cat, f:v.f || "", m:v.m || "", qty, price:v.p/100});
+  $("#tmQty").value = 1; tmPinta();
+}
+async function tmGuarda(b){
+  const cliente = $("#tmNombre").value.trim();
+  if (!cliente){ toast("Escribe para quién es"); $("#tmNombre").focus(); return; }
+  if (!tmItems.length){ toast("Añade algún producto"); return; }
+  b.disabled = true;
+  try {
+    const num = tPedidos.reduce((m,o) => Math.max(m, Number(o.num) || 0), 0) + 1, ref = db.collection("tienda_pedidos").doc();
+    if (tSeen) tSeen.add(ref.id);   // lo apuntáis vosotros: no suena como pedido nuevo en este aparato
+    await ref.set({num, cliente, tel:"", nota:$("#tmNota").value.trim(), items:tmItems, total:tmTot()/100, status:"nuevo", pagado:false, manual:true, createdAt:Date.now()});
+    tmItems = []; $("#tmNombre").value = ""; $("#tmNota").value = ""; tmAbre(false); toast(`Apuntado: ${cliente} · nº ${String(num).padStart(3, "0")}`);
+  } finally { b.disabled = false; }
 }
 $("#v-tienda").addEventListener("input", e => { if (e.target.id === "tRecv"){ tRecv = e.target.value; tCash(); } });
 async function tSaveAj(patch){ tAjustes = {...tAjustes, ...patch}; await db.doc("tienda/ajustes").set(tAjustes); }
@@ -3882,6 +3948,12 @@ $("#v-tienda").addEventListener("click", async e => {
     else if (b.id === "tSyncBtn"){ const {error} = await window.utopiaSupabase.rpc("tienda_pedir_sync"); if (error) throw error; toast("Pedido: el catálogo se actualiza en un minuto o dos"); }
     else if (b.id === "tLink"){ const u = new URL("pedir.html#tienda", location.href).href; try { await navigator.clipboard.writeText(u); toast("Enlace copiado"); } catch(err){ window.prompt("Enlace de la tienda:", u); } }
     else if (b.id === "tOpen"){ await tSaveAj({abierta: tAjustes.abierta === false}); toast(tAjustes.abierta === false ? "Tienda cerrada" : "Tienda abierta"); }
+    else if (b.id === "tPctSave"){ const n = Math.round(Number($("#tPct").value)); if (!(n >= 1 && n <= 100)){ toast("Pon un número entre 1 y 100"); return; }
+      $("#tPct").blur(); await tSaveAj({costePct:n}); toast("Guardado"); renderTienda(); }
+    else if (b.id === "tManoBtn") tmAbre($("#tMano").hidden);
+    else if (b.id === "tmAdd") tmAnade();
+    else if (b.dataset.tmdel){ tmItems.splice(Number(b.dataset.tmdel), 1); tmPinta(); }
+    else if (b.id === "tmSave") await tmGuarda(b);
     else if (b.id === "tPickSave"){ await tSaveAj({recogida:$("#tPick").value.trim()}); $("#tPick").blur(); toast("Guardado"); }
     else if (b.dataset.thide){ const id = Number(b.dataset.thide), oc = new Set(Array.isArray(tAjustes.ocultos) ? tAjustes.ocultos : []); oc.has(id) ? oc.delete(id) : oc.add(id); await tSaveAj({ocultos:[...oc]}); }
   } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
