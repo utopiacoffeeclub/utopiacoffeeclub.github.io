@@ -19,4 +19,12 @@ module.exports = {
     assert.equal(await page.evaluate(() => localStorage.getItem("limpia")), "1");
     assert.deepEqual(errors, []); await close();
   },
+  "en la vista limpia sale una línea con el total de cada bebida, sin lo ya tachado": async (lib, assert) => {
+    const rows = lib.seedBase(), n = Date.now(), m = rows.find(r => r.col === "menu" && r.id === "hot-latte").data;
+    [["a", 2, ""], ["b", 1, "Sin azúcar"]].forEach(([id, qty, note], i) => rows.push({col:"orders", id, data:{num:i+1, customer:id, items:[{id:"hot-latte", name:m.name, qty, price:2.2, station:"barra", note}], total:2.2*qty, pay:"efectivo", status:"nuevo", createdAt:n - 6e4, day:lib.dayKey()}}));
+    const {page, errors, close} = await lib.open({rows, role:"barra", width:820, init:[() => localStorage.setItem("limpia", "1"), null]});
+    assert.equal((await page.textContent("#barTot")).trim(), "3 " + m.name);
+    await page.click('[data-tick="a:0"]'); await page.waitForTimeout(100); assert.equal((await page.textContent("#barTot")).trim(), "1 " + m.name);
+    assert.deepEqual(errors, []); await close();
+  },
 };

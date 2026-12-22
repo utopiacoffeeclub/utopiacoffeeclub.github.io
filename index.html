@@ -409,6 +409,15 @@ body.flash::after{content:"";position:fixed;inset:0;border:8px solid var(--ready
 body.in-setup .top .tabs,body.in-setup .cartbar{display:none!important}
 .legal{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
 .notechips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.exchips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.exchips button:not(.addnote){border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:.92rem;font-weight:600;color:var(--ink)}
+.exchips button[data-ex][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+.dtobox,.mixbox{display:grid;gap:10px}
+.dtobox[hidden],.mixbox[hidden]{display:none}
+#barTot{display:none;font-size:1.25rem;font-weight:700;padding:2px 0 12px}
+body.limpia #barTot:not(:empty){display:block}
+.exrow{display:flex;gap:8px;align-items:center;padding:4px 0}
+.exrow b{flex:1;min-width:0}
 .notechips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px;font-size:.88rem;font-weight:600;color:var(--muted)}
 .kpi b,.change b,.sug b,.role b{font-weight:400}
 /* Bizum */
@@ -655,9 +664,21 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="toggles">
           <button type="button" class="sw" id="invBtn" aria-pressed="false">Invitación</button>
           <button type="button" class="sw" id="casaBtn" aria-pressed="false">Consumo propio</button>
+          <button type="button" class="sw" id="dtoBtn" aria-pressed="false">Descuento</button>
         </div>
-        <div class="seg" id="paySeg"><button type="button" data-pay="efectivo" aria-pressed="true">Efectivo</button><button type="button" data-pay="bizum" aria-pressed="false">Bizum</button></div>
+        <div class="dtobox" id="dtoBox" hidden>
+          <div class="quick"><button type="button" data-dto="10">10 %</button><button type="button" data-dto="20">20 %</button><button type="button" data-dto="50">50 %</button></div>
+          <div class="field"><label for="dtoEur">O en euros</label><input type="text" id="dtoEur" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+          <div class="field"><label for="dtoMot">Motivo</label><input type="text" id="dtoMot" autocomplete="off" maxlength="40" placeholder="Ej. se retrasó el pedido"></div>
+        </div>
+        <div class="seg" id="paySeg"><button type="button" data-pay="efectivo" aria-pressed="true">Efectivo</button><button type="button" data-pay="bizum" aria-pressed="false">Bizum</button><button type="button" data-pay="mixto" aria-pressed="false">Repartido</button></div>
         <div class="bizumbox" id="bizumArea" hidden></div>
+        <div class="bizumbox mixbox" id="mixArea" hidden>
+          <div class="field"><label for="bizParte">Por Bizum</label><input type="text" id="bizParte" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+          <p class="hint">Escribe la parte o toca lo que paga por Bizum:</p>
+          <div class="quick" id="mixChips"></div>
+          <div class="change" id="mixRest"></div>
+        </div>
         <div class="bizumbox debebox" id="debeArea" hidden></div>
         <div class="debewarn" id="debeWarn" hidden></div>
         <div id="cashArea" style="display:grid;gap:12px">
@@ -696,6 +717,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </section>
     <section>
       <div class="sec-h"><h2>Bebidas por preparar</h2><span class="count" id="barCount"></span><span class="mins aside" id="barWait"></span></div>
+      <div id="barTot" aria-live="polite"></div>
       <div class="bar-grid" id="barGrid"></div>
     </section>
     <section id="miseSec" hidden><details class="fold" id="f-mise"><summary class="sec-h"><h2>Para tener listo hoy</h2></summary><div class="foldbody"><div id="miseBox"></div></div></details></section>
@@ -893,6 +915,11 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <button class="btn primary" type="submit">Añadir</button>
       </form>
       <datalist id="groupsList"></datalist></div></details></section>
+      <section><details class="fold" id="f-extras"><summary class="sec-h"><h2>Extras de las bebidas</h2></summary><div class="foldbody"><div class="card" style="display:grid;gap:10px">
+        <p class="hint">Salen como botones en el ticket al añadir una bebida. Si un extra lleva precio, se suma solo. Con 0 € no cobra nada.</p>
+        <div id="exList"></div>
+        <div class="row" style="flex-wrap:nowrap;gap:8px"><input type="text" id="exN" maxlength="30" placeholder="Nombre del extra" aria-label="Nombre del extra" style="flex:1;min-width:0"><input type="text" id="exP" inputmode="decimal" placeholder="0,00 €" aria-label="Precio del extra" style="width:88px"><button type="button" class="btn primary" id="exAdd">Añadir</button></div>
+      </div></div></details></section>
       <section><details class="fold" id="f-temporada"><summary class="sec-h"><h2>Temporada</h2></summary><div class="foldbody">      <div class="card" style="display:grid;gap:10px;margin-bottom:0">
         <p class="hint">Activa o desactiva de golpe las bebidas frías o calientes. La repostería no se toca.</p>
         <div class="seg" id="seasonSeg">
@@ -1567,12 +1594,14 @@ const today = () => orders.filter(o => o.day === dayKey());
 
 /* ---------- agregados de ventas ---------- */
 function changeBreakdown(cc){ const r = {}; DENOMS_C.forEach(d => { while (cc >= d){ r[d] = (r[d]||0)+1; cc -= d; } }); return r; }
+const bizC = o => o.pay === "bizum" ? cents(o.total) : o.pay === "mixto" ? cents(o.parteBizum) : 0;   // lo que entró por Bizum de un pedido
 function aggregate(list){
-  const a = {ventas:0, bizum:0, debe:0, n:0, productos:{}, horas:{}, vueltas:{}, espera:{n:0, s:0, over:0, max:0}, invit:{n:0, c:0}, fidel:{n:0, c:0}, propinas:0, pares:{}, mins:[]};
+  const a = {ventas:0, bizum:0, debe:0, n:0, productos:{}, horas:{}, vueltas:{}, espera:{n:0, s:0, over:0, max:0}, invit:{n:0, c:0}, fidel:{n:0, c:0}, desc:{n:0, c:0}, propinas:0, pares:{}, mins:[]};
   list.filter(ACTIVE).forEach(o => {
     const tc = cents(o.total); a.n++; a.ventas += tc;
     a.propinas += cents(o.propina);
-    if (o.pay === "bizum") a.bizum += tc;
+    a.bizum += bizC(o);
+    if (cents(o.descuento)){ a.desc.n++; a.desc.c += cents(o.descuento); }
     if (o.pay === "debe" || o.pay === "pendiente") a.debe += tc;
     if (!o.invitacion){ const d = new Date(o.createdAt); a.mins.push([d.getHours()*60 + d.getMinutes(), tc, slug(o.customer||"")]); }
     (o.items||[]).forEach(i => { if (!i.gratis) return; const v = cents(i.precioCarta)*i.qty; if (i.gratis === "fidelidad"){ a.fidel.n += i.qty; a.fidel.c += v; } else { a.invit.n += i.qty; a.invit.c += v; } });
@@ -1604,15 +1633,16 @@ function shiftAgg(){
 }
 // Registros por turno: cierres guardados + turno abierto en vivo
 function records(fromT){
-  const recs = closes.filter(c => (c.closedAt||0) >= fromT).map(c => ({day:dayKey(c.openedAt), t:c.openedAt, ventas:cents(c.ventas), n:c.pedidos||0, productos:c.productos||{}, horas:c.horas||{}, vueltas:c.vueltas||{}, espera:c.espera||{n:0, s:0, over:0, max:0}, invit:c.invit||{n:0,c:0}, fidel:c.fidel||{n:0,c:0}, propinas:cents(c.propinas), pares:c.pares||{}, bizum:cents(c.ventasBizum), mins:c.mins||null}));
+  const recs = closes.filter(c => (c.closedAt||0) >= fromT).map(c => ({day:dayKey(c.openedAt), t:c.openedAt, ventas:cents(c.ventas), n:c.pedidos||0, productos:c.productos||{}, horas:c.horas||{}, vueltas:c.vueltas||{}, espera:c.espera||{n:0, s:0, over:0, max:0}, invit:c.invit||{n:0,c:0}, fidel:c.fidel||{n:0,c:0}, desc:c.desc||{n:0,c:0}, propinas:cents(c.propinas), pares:c.pares||{}, bizum:cents(c.ventasBizum), mins:c.mins||null}));
   if (shift && shift.open){ const a = shiftAgg(); recs.push({day:dayKey(shift.openedAt), t:shift.openedAt, live:true, ...a}); }
   return recs;
 }
 function merge(recs){
-  const m = {ventas:0, bizum:0, n:0, productos:{}, horas:{}, days:{}, espera:{n:0, s:0, over:0, max:0}, invit:{n:0,c:0}, fidel:{n:0,c:0}, propinas:0, pares:{}};
+  const m = {ventas:0, bizum:0, n:0, productos:{}, horas:{}, days:{}, espera:{n:0, s:0, over:0, max:0}, invit:{n:0,c:0}, fidel:{n:0,c:0}, desc:{n:0,c:0}, propinas:0, pares:{}};
   recs.forEach(r => {
     m.ventas += r.ventas; m.n += r.n;
     if (r.invit){ m.invit.n += r.invit.n||0; m.invit.c += r.invit.c||0; }
+    if (r.desc){ m.desc.n += r.desc.n||0; m.desc.c += r.desc.c||0; }
     if (r.fidel){ m.fidel.n += r.fidel.n||0; m.fidel.c += r.fidel.c||0; }
     m.propinas += r.propinas||0;
     m.bizum += r.bizum||0;
@@ -1693,12 +1723,12 @@ async function payWebBizum(o){
 }
 function startWebCharge(id){
   const o = orders.find(x => x.id === id); if (!o) return;
-  cart.clear(); invMode = null; freeItemId = null; useNumber = false; $("#useNum").setAttribute("aria-pressed","false");
+  cart.clear(); invMode = null; freeItemId = null; limpiaCobro(); useNumber = false; $("#useNum").setAttribute("aria-pressed","false");
   const gone = [];
   (o.items||[]).forEach(it => {
     const m = menu.find(x => x.id === it.id);
     if (!m || !isOn(m)){ gone.push(it.name); return; }
-    const c = cart.get(it.id) || {qty:0, note:""}; c.qty += it.qty; c.note = [c.note, it.note].filter(Boolean).join(", "); cart.set(it.id, c);
+    cartAdd(it.id, it.qty, sinExtras(it.note, it.extras), it.extras || []);
   });
   webOrderId = id; payMethod = "efectivo";
   $("#cust").value = o.customer || ""; $("#recv").value = "";
@@ -1706,7 +1736,7 @@ function startWebCharge(id){
   if (gone.length) toast(`Ya no hay: ${gone.join(", ")}. Díselo al cliente.`);
   setTimeout(() => $("#ticketSec").scrollIntoView({behavior:"smooth", block:"start"}), 50);
 }
-function stopWebCharge(){ webOrderId = null; cart.clear(); invMode = null; freeItemId = null; payMethod = "efectivo"; $("#cust").value = ""; $("#recv").value = ""; renderAll(); }
+function stopWebCharge(){ webOrderId = null; cart.clear(); limpiaCobro(); invMode = null; freeItemId = null; payMethod = "efectivo"; $("#cust").value = ""; $("#recv").value = ""; renderAll(); }
 function renderWebCharging(){
   const o = webOrderId && orders.find(x => x.id === webOrderId);
   if (webOrderId && !enviando && (!o || o.status !== "porcobrar")){ stopWebCharge(); toast("Ese pedido del móvil ya está cobrado o anulado"); return; }
@@ -1853,7 +1883,7 @@ function renderMenuGrid(){
     const sp = g === "Edición limitada";
     const mt = !sp && /matcha/i.test(g), fr = g === "Bebidas frías", hc = g === "Bebidas calientes";
     html += `<div class="group-h ${sp?"sp":""} ${mt?"mt":""} ${fr?"fr":""} ${hc?"hc":""}">${esc(g)}</div><div class="grid">` + items.map(it => {
-      const q = cart.get(it.id)?.qty || 0;
+      const q = cartQty(it.id);
       return `<button type="button" class="prod ${it.station==="cocina"?"cocina":""} ${it.especial?"sp":(/matcha/i.test(it.group||"") || /matcha/i.test(it.name) ? "mt" : fr ? "fr" : hc ? "hc" : "")}" data-add="${it.id}" aria-label="Añadir ${esc(it.name)}">
         <span class="pn">${esc(it.name)}</span><span class="pp">${eur(it.price)}</span>${q?`<span class="badge">${q}</span>`:""}</button>`;
     }).join("") + `</div>`;
@@ -1865,26 +1895,69 @@ let invMode = null, freeItemId = null, payMethod = "efectivo";
 const openNotes = new Set();   // notas abiertas en el ticket (las que tienen texto se ven siempre)
 const bizumNum = () => String((config && config.bizum) || "").replace(/\D/g, "");
 const fmtTel = t => t.replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");   // invitación / consumo propio, y producto gratis por fidelidad
+/* Extras a un toque: cada línea del ticket es una bebida con sus extras (la clave es el id del producto y, si hay varias, «id~2») */
+const EXTRAS_BASE = [["avena","Leche de avena"],["cafe","Extra de café"],["matcha","Extra matcha"],["sinazucar","Sin azúcar"],["sinhielo","Sin hielo"],["pocohielo","Poco hielo"]].map(([id, n]) => ({id, n, p:0}));
+const extrasCfg = () => config && Array.isArray(config.extras) ? config.extras : EXTRAS_BASE;
+const extrasDe = m => prepKind(m, m.name) === "otro" ? [] : extrasCfg().filter(x => (!/hielo/i.test(x.n) || isCold(m, m.name)) && (!/matcha/i.test(x.n) || prepKind(m, m.name) === "matcha"));
+const cid = k => String(k).split("~")[0];
+const cartQty = id => [...cart].reduce((a,[k,c]) => a + (cid(k) === id ? c.qty : 0), 0);
+const cartKey = id => [...cart.keys()].find(k => cid(k) === id);
+const exP = c => (c.ex||[]).reduce((a,x) => a + cents(x.p), 0);   // céntimos
+const linP = (m, c) => (cents(m.price) + exP(c))/100;               // precio de una unidad con sus extras
+function cartAdd(id, qty = 1, note = "", ex = []){   // suma a la línea igual o abre otra
+  const igual = [...cart].find(([k,c]) => cid(k) === id && (c.ex||[]).map(x => x.id).sort().join() === ex.map(x => x.id).sort().join() && (!note || (c.note||"") === note));
+  if (igual){ igual[1].qty += qty; return igual[0]; }
+  let k = id, i = 2; while (cart.has(k)) k = id + "~" + i++;
+  cart.set(k, {qty, note, ex}); return k;
+}
+const sinExtras = (note, ex) => (ex||[]).reduce((t,x) => t.split(", ").filter((p, i, l) => p !== x.n || l.indexOf(p) !== i).join(", "), String(note||""));
+const itemsNota = c => [...(c.ex||[]).map(x => x.n), (c.note||"").trim()].filter(Boolean).join(", ");
+/* Descuento del pedido: un % o unos euros, con su motivo */
+let dtoOn = false, dtoPct = 0;
+function dtoC(base){ if (!dtoOn || invMode) return 0; const v = parseMoney($("#dtoEur").value); return Math.max(0, Math.min(base, $("#dtoEur").value.trim() ? (isNaN(v) ? 0 : cents(v)) : Math.round(base*dtoPct/100))); }
+function limpiaCobro(){ dtoOn = false; dtoPct = 0; ["#dtoEur","#dtoMot","#bizParte"].forEach(x => $(x).value = ""); }
+$("#dtoBtn").addEventListener("click", () => { dtoOn = !dtoOn; if (!dtoOn){ dtoPct = 0; $("#dtoEur").value = $("#dtoMot").value = ""; } else invMode = null; renderCart(); });
+$("#dtoBox").addEventListener("click", e => { const b = e.target.closest("[data-dto]"); if (!b) return; dtoPct = dtoPct === Number(b.dataset.dto) ? 0 : Number(b.dataset.dto); $("#dtoEur").value = ""; renderCart(); });
+$("#dtoEur").addEventListener("input", () => { dtoPct = 0; renderCart(); });
+/* Pago repartido: una parte por Bizum y el resto en efectivo */
+const mixOn = () => payMethod === "mixto" && !invMode;
+const parteC = () => { const v = parseMoney($("#bizParte").value); return isNaN(v) ? 0 : cents(v); };
+const cashDue = () => { const tc = cents(cartTotal().t); return mixOn() ? Math.max(0, tc - parteC()) : tc; };   // lo que toca en efectivo
+function renderMix(){
+  const on = mixOn(), tc = cents(cartTotal().t); $("#mixArea").hidden = !on; if (!on) return;
+  setHTML($("#mixChips"), [...cart].map(([k,c]) => { const m = menu.find(x => x.id === cid(k)); return m ? `<button type="button" data-mixit="${k}">+ ${esc(m.name)} ${eur(linP(m, c))}</button>` : ""; }).join("") + `<button type="button" data-mixmitad>Mitad</button><button type="button" data-mixcero>Borrar</button>`);
+  const p = parteC();
+  $("#mixRest").classList.toggle("short", p > tc);
+  $("#mixRest").innerHTML = p > tc ? `<span>Es más que el total</span><b>${eurC(tc)}</b>` : `<span>En efectivo</span><b>${eurC(tc - p)}</b>`;
+}
+$("#mixArea").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const tc = cents(cartTotal().t); let v = parteC();
+  if (b.dataset.mixit){ const c = cart.get(b.dataset.mixit), m = menu.find(x => x.id === cid(b.dataset.mixit)); if (!c || !m) return; v = Math.min(tc, v + cents(linP(m, c))); }
+  else v = "mixmitad" in b.dataset ? Math.floor(tc/2) : 0;
+  $("#bizParte").value = v ? (v/100).toFixed(2).replace(".", ",") : ""; renderMix(); renderCash();
+});
+$("#bizParte").addEventListener("input", () => { renderMix(); renderCash(); });
 function cartTotal(){
   let full = 0, n = 0;
-  cart.forEach((c,id) => { const m = menu.find(x => x.id === id); if (m){ full += c.qty*(Number(m.price)||0); n += c.qty; } });
-  const freeM = freeItemId && cart.has(freeItemId) ? menu.find(x => x.id === freeItemId) : null;
-  const disc = freeM ? Number(freeM.price)||0 : 0;
-  const t = invMode ? 0 : Math.max(0, full - disc);
-  return {t, n, full, disc};
+  cart.forEach((c,k) => { const m = menu.find(x => x.id === cid(k)); if (m){ full += c.qty*cents(linP(m, c)); n += c.qty; } });
+  const fk = freeItemId && cartKey(freeItemId), freeM = fk ? menu.find(x => x.id === freeItemId) : null;
+  const disc = freeM ? cents(linP(freeM, cart.get(fk))) : 0, dto = dtoC(full - disc);
+  const t = invMode ? 0 : Math.max(0, full - disc - dto);
+  return {t:t/100, n, full:full/100, disc:(disc + dto)/100, dto};
 }
 function renderCart(){
-  [...cart.keys()].forEach(id => { if (gotMenu && !menu.find(m => m.id === id)) cart.delete(id); });
+  [...cart.keys()].forEach(id => { if (gotMenu && !menu.find(m => m.id === cid(id))) cart.delete(id); });
+  if (!cart.size && (dtoOn || $("#bizParte").value)) limpiaCobro();
   const box = $("#cartLines");
   if (!cart.size) box.innerHTML = `<div class="empty">Toca productos de la carta para añadirlos a la comanda.</div>`;
   else box.innerHTML = [...cart].map(([id,c]) => {
-    const m = menu.find(x => x.id === id); if (!m) return "";
+    const m = menu.find(x => x.id === cid(id)); if (!m) return "";
+    const puestos = new Set((c.ex||[]).map(x => x.id)), exs = [...extrasDe(m), ...(c.ex||[]).filter(x => !extrasDe(m).some(y => y.id === x.id))];
     return `<div class="tline">
-      <div><b>${esc(m.name)}</b> <span class="note" style="font-style:normal">${eur(m.price*c.qty)}</span></div>
+      <div><b>${esc(m.name)}</b> <span class="note" style="font-style:normal">${eur(linP(m, c)*c.qty)}</span></div>
       <div class="stepper"><button type="button" data-dec="${id}" aria-label="Quitar uno">−</button><span>${c.qty}</span><button type="button" data-inc="${id}" aria-label="Añadir uno">+</button></div>
-      ${(c.note||"").trim() || openNotes.has(id) ? `<input type="text" id="note-${id}" data-note="${id}" value="${esc(c.note)}" placeholder="Nota (sin hielo, extra matcha…)" autocomplete="off">
-      ${prepKind(m, m.name) !== "otro" ? `<div class="notechips">${NOTE_CHIPS.filter(t => !(c.note||"").includes(t)).map(t => `<button type="button" data-chip="${id}" data-t="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>` : ""}`
-      : `<button type="button" class="addnote" data-opennote="${id}">+ Nota</button>`}
+      <div class="exchips">${exs.map(x => `<button type="button" data-exk="${id}" data-ex="${esc(x.id)}" aria-pressed="${puestos.has(x.id)}">${esc(x.n)}${cents(x.p) ? ` +${eur(x.p)}` : ""}</button>`).join("")}${(c.note||"").trim() || openNotes.has(id) ? "" : `<button type="button" class="addnote" data-opennote="${id}">+ Nota</button>`}</div>
+      ${(c.note||"").trim() || openNotes.has(id) ? `<input type="text" id="note-${id}" data-note="${id}" value="${esc(c.note)}" placeholder="Nota para la cafetera" autocomplete="off">` : ""}
     </div>`;
   }).join("");
   renderLoyal();   // antes del total: puede quitar el regalo si el cliente ya no es el mismo
@@ -1892,9 +1965,11 @@ function renderCart(){
   $("#cartTotal").innerHTML = (invMode || disc) && full ? `<s class="mins">${eur(full)}</s> ${eur(t)}` : eur(t);
   $("#invBtn").setAttribute("aria-pressed", String(invMode === "invitacion"));
   $("#casaBtn").setAttribute("aria-pressed", String(invMode === "casa"));
-  if (payMethod === "bizum" && !bizumNum()) payMethod = "efectivo";
+  $("#dtoBtn").setAttribute("aria-pressed", String(dtoOn)); $("#dtoBox").hidden = !dtoOn;
+  $("#dtoBox").querySelectorAll("[data-dto]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.dto) === dtoPct)));
+  if ((payMethod === "bizum" || payMethod === "mixto") && !bizumNum()) payMethod = "efectivo";
   $("#paySeg").hidden = !!invMode; $("#sendLater").hidden = !!invMode || !cart.size;
-  $('#paySeg [data-pay="bizum"]').hidden = !bizumNum();
+  $('#paySeg [data-pay="bizum"]').hidden = $('#paySeg [data-pay="mixto"]').hidden = !bizumNum();
   $("#paySeg").querySelectorAll("[data-pay]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pay === payMethod)));
   const biz = payMethod === "bizum" && !invMode;
   const debe = payMethod === "debe" && !invMode;
@@ -1908,7 +1983,7 @@ function renderCart(){
   $("#bizumArea").innerHTML = biz ? `Bizum de <b>${eur(t)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrado cuando te llegue la notificación del banco.` : "";
   $("#cartSum").textContent = `${n} ${n===1?"artículo":"artículos"} · ${eur(t)}`;
   $("#cartBar").hidden = !(view === "pedidos" && pedMode === "cobrar" && n > 0);
-  renderRapido(); renderCash();
+  renderMix(); renderRapido(); renderCash();
 }
 // Cobro rápido en la barra de abajo: un toque enseña las vueltas y el segundo cobra en efectivo y envía
 function renderRapido(){
@@ -1933,9 +2008,9 @@ $("#rapido").addEventListener("click", e => {
     $("#rapido")._h = null; renderRapido();
   });
 });
-function receivedCents(){ const v = parseMoney($("#recv").value); return isNaN(v) ? cents(cartTotal().t) : cents(v); }
+function receivedCents(){ const v = parseMoney($("#recv").value); return isNaN(v) ? cashDue() : cents(v); }
 function renderCash(){
-  const tc = cents(cartTotal().t), typed = $("#recv").value.trim() !== "", r = receivedCents();
+  const tc = cashDue(), typed = $("#recv").value.trim() !== "", r = receivedCents();
   const opts = [];
   if (tc > 0) [100, 500, 1000, 2000, 5000].forEach(step => { const v = Math.ceil(tc/step)*step; if (v > tc && !opts.includes(v)) opts.push(v); });
   $("#quickCash").innerHTML = tc > 0
@@ -2102,13 +2177,13 @@ function renderFinished(){
     const off = o.status === "anulado", open = finOpen === o.id, inShift = !!(shift && shift.open && (o.createdAt||0) >= shift.openedAt), inv = !!o.invitacion;
     return `<div class="pend wrap fin ${off ? "off" : ""}" data-fin="${o.id}">
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}${o.pay === "pendiente" && !off ? `<span class="unpaidtag">SIN COBRAR</span>` : ""}</span>
-      <span class="mins">${hhmm(o.deliveredAt||o.cancelledAt||o.createdAt)} · ${off ? "anulado" : inv ? "invitación" : PAY[o.pay] || o.pay || ""}</span><span class="amt">${eur(o.total)}</span>
-      ${open ? `<div class="mins" style="flex-basis:100%">${(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${esc(i.name)}${i.note ? " (" + esc(i.note) + ")" : ""}`).join(", ")}</div>
+      <span class="mins">${hhmm(o.deliveredAt||o.cancelledAt||o.createdAt)} · ${off ? "anulado" : inv ? "invitación" : o.pay === "mixto" ? `${eurC(bizC(o))} Bizum + ${eurC(cents(o.total) - bizC(o))} efectivo` : PAY[o.pay] || o.pay || ""}</span><span class="amt">${eur(o.total)}</span>
+      ${open ? `<div class="mins" style="flex-basis:100%">${(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${esc(i.name)}${i.note ? " (" + esc(i.note) + ")" : ""}`).join(", ")}${cents(o.descuento) ? ` · descuento de ${eur(o.descuento)}${o.descMotivo ? ": " + esc(o.descMotivo) : ""}` : ""}</div>
       <div class="acts">${off ? `<button type="button" class="btn" data-restore="${o.id}">Recuperar el pedido</button>` : `
         <button type="button" class="btn" data-undo="${o.id}">Deshacer la entrega</button>
-        ${!inv && inShift && o.pay === "efectivo" && bizumNum() ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="bizum">Fue por Bizum</button>` : ""}
-        ${!inv && inShift && o.pay === "bizum" ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="efectivo">Fue en efectivo</button>` : ""}
-        ${!inv && inShift && (o.pay === "efectivo" || o.pay === "bizum") ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="pendiente">No ha pagado</button>` : ""}
+        ${!inv && inShift && (o.pay === "efectivo" || o.pay === "mixto") && bizumNum() ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="bizum">Fue por Bizum</button>` : ""}
+        ${!inv && inShift && (o.pay === "bizum" || o.pay === "mixto") ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="efectivo">Fue en efectivo</button>` : ""}
+        ${!inv && inShift && ["efectivo","bizum","mixto"].includes(o.pay) ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="pendiente">No ha pagado</button>` : ""}
         <button type="button" class="btn danger" data-cancel="${o.id}">Anular</button>`}</div>
       ${!off && !inShift && !inv ? `<div class="mins" style="flex-basis:100%">Es de una caja ya cerrada: la forma de pago ya no se puede cambiar aquí.</div>` : ""}` : ""}
     </div>`; }).join("");
@@ -2146,7 +2221,7 @@ function renderSolo(){
   box.innerHTML = `<div class="sec-h"><h2>Prepara y entrega</h2></div><article class="btk">
     <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="paytag ${pend ? "no" : ""}">${pend ? "SIN COBRAR " + eur(o.total) : "Cobrado " + eur(o.total)}</span></div>
     ${(o.items||[]).map((it, i) => { const k = o.id + ":" + i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k) ? "done" : ""}" data-solotick="${k}" aria-pressed="${ticks.has(k)}">
-      <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? `<span class="bnote">${notaHtml(it.note)}</span>` : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
+      <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
     <div class="acts"><button type="button" class="btn primary" data-solodone="${o.id}">${cola.length ? `Entregado · siguiente: ${esc(cola[0].customer)}` : "Entregado · pedido nuevo"}</button>
     <button type="button" class="btn ghost" data-soloclose>${cola.length ? "Volver a cobrar, lo preparo luego" : "Lo preparo luego"}</button></div></article>
     ${cola.length ? `<div class="luego"><span class="hint">Esperan también:</span>${cola.map(x => `<button type="button" class="btn small" data-soloopen="${x.id}">${esc(x.customer)} · ${minsTxt(x.createdAt)}</button>`).join("")}</div>` : ""}`;
@@ -2162,16 +2237,18 @@ $("#soloPanel").addEventListener("click", e => {
 $("#v-pedidos").addEventListener("click", e => { const b = e.target.closest("[data-soloopen]"); if (!b) return; soloId = b.dataset.soloopen; renderSolo(); window.scrollTo({top:0}); });
 $("#menuGrid").addEventListener("click", e => {
   const b = e.target.closest("[data-add]"); if (!b) return;
-  const id = b.dataset.add, c = cart.get(id) || {qty:0, note:""}; c.qty++; cart.set(id, c);
+  cartAdd(b.dataset.add);
   renderMenuGrid(); renderCart();
 });
 $("#cartLines").addEventListener("click", e => {
   const on = e.target.closest("[data-opennote]");
   if (on){ openNotes.add(on.dataset.opennote); renderCart(); const inp = $("#note-"+on.dataset.opennote); if (inp) inp.focus(); return; }
-  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), chip = e.target.closest("[data-chip]");
-  if (chip){ const c = cart.get(chip.dataset.chip); if (!c) return; c.note = [c.note, chip.dataset.t].filter(s => s && s.trim()).join(", "); renderCart(); return; }
+  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), exb = e.target.closest("[data-exk]");
+  if (exb){ const c = cart.get(exb.dataset.exk), id = exb.dataset.ex; if (!c) return;
+    const x = extrasCfg().find(x => x.id === id), ya = (c.ex||[]).some(x => x.id === id);
+    c.ex = ya ? c.ex.filter(x => x.id !== id) : x ? [...(c.ex||[]), {id:x.id, n:x.n, p:Number(x.p)||0}] : c.ex; renderCart(); return; }
   if (inc) cart.get(inc.dataset.inc).qty++;
-  else if (dec){ const c = cart.get(dec.dataset.dec); c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); if (!cart.size){ invMode = null; freeItemId = null; payMethod = "efectivo"; } }
+  else if (dec){ const c = cart.get(dec.dataset.dec); c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); if (!cart.size){ invMode = null; freeItemId = null; payMethod = "efectivo"; limpiaCobro(); } }
   else return;
   renderMenuGrid(); renderCart();
 });
@@ -2179,6 +2256,16 @@ $("#cartLines").addEventListener("input", e => { const id = e.target.dataset.not
 $("#toTicket").addEventListener("click", () => { $("#ticketSec").scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(() => { if (!$("#cust").value) $("#cust").focus({preventScroll:true}); }, 400); });
 
 function showErr(msg){ const e = $("#sendErr"); e.textContent = msg; e.hidden = !msg; }
+/* Almacén → Carta: extras de las bebidas */
+function renderExtras(){ setHTML($("#exList"), extrasCfg().map(x => `<div class="exrow"><b>${esc(x.n)}</b><span>${cents(x.p) ? "+" + eur(x.p) : "gratis"}</span><button type="button" class="btn small" data-exdel="${esc(x.id)}">Quitar</button></div>`).join("") || `<p class="hint">Sin extras.</p>`); }
+$("#exAdd").addEventListener("click", async () => {
+  const n = $("#exN").value.trim(), v = $("#exP").value.trim() ? parseMoney($("#exP").value) : 0; if (!n){ $("#exN").focus(); return; }
+  if (isNaN(v) || v < 0){ toast("Ese precio no vale"); return; }
+  const id = slug(n), l = extrasCfg().filter(x => x.id !== id && slug(x.n) !== id);   // con el mismo nombre, cambia el precio
+  await setCfg({extras:[...l, {id, n, p:cents(v)/100}]}, "Extra guardado"); $("#exN").value = $("#exP").value = ""; renderExtras(); renderCart();
+});
+$("#exList").addEventListener("click", e => { const b = e.target.closest("[data-exdel]"); if (!b) return;
+  confirmTap(b, "ex" + b.dataset.exdel, "¿Quitar?", async () => { await setCfg({extras:extrasCfg().filter(x => x.id !== b.dataset.exdel)}, "Extra quitado"); renderExtras(); renderCart(); }); });
 /* Clientes habituales: su último pedido a un toque */
 let clientes = [], useNumber = false, deudas = [];
 /* ---------- nos deben ---------- */
@@ -2285,7 +2372,7 @@ function findRegular(name){ const k = slug(name); return k ? clientes.find(c => 
 async function saveRegular(name, items, now){
   const k = slug(name); if (!k || !db) return;
   const prev = clientes.find(c => c.id === k);
-  try { await db.collection("clientes").doc(k).set({nombre:name, ultimo: items.map(i => ({id:i.id, name:i.name, qty:i.qty, note:i.note||""})), veces:(prev?.veces||0)+1, t:now}); } catch(e){}
+  try { await db.collection("clientes").doc(k).set({nombre:name, ultimo: items.map(i => ({id:i.id, name:i.name, qty:i.qty, note:i.note||"", ...(i.extras ? {extras:i.extras} : {})})), veces:(prev?.veces||0)+1, t:now}); } catch(e){}
 }
 // Sugerencias de nombres: solo se rehacen cuando cambian los clientes, nunca al escribir
 // (en el Safari del iPad rehacer 200 opciones con cada letra deja el teclado muy lento)
@@ -2313,10 +2400,10 @@ function renderLoyal(){
   if (!c){ box.innerHTML = ""; if (freeItemId && !invMode) { freeItemId = null; } return; }
   const visit = (c.veces || 0) + 1, cada = fidCada(), due = visit % cada === 0;
   if (!due){ freeItemId = null; box.innerHTML = `<div class="loyal soft">${esc(c.nombre)}: visita ${visit}. Le ${cada - visit % cada === 1 ? "falta 1" : "faltan " + (cada - visit % cada)} para la gratis.</div>`; return; }
-  const inCart = [...cart.keys()].map(id => menu.find(m => m.id === id)).filter(Boolean);
+  const inCart = [...cart.keys()].map(id => menu.find(m => m.id === cid(id))).filter(Boolean);
   const drinks = inCart.filter(m => prepKind(m, m.name) !== "otro");
   const cand = (drinks.length ? drinks : inCart).sort((a,b) => (Number(a.price)||0) - (Number(b.price)||0))[0];
-  if (freeItemId && cart.has(freeItemId)){ const fm = menu.find(m => m.id === freeItemId); box.innerHTML = `<div class="loyal on"><span><b>Gratis por fidelidad:</b> ${esc(fm?.name || "")}</span><button type="button" class="btn small" data-loyal="off">Quitar</button></div>`; return; }
+  if (freeItemId && cartKey(freeItemId)){ const fm = menu.find(m => m.id === freeItemId); box.innerHTML = `<div class="loyal on"><span><b>Gratis por fidelidad:</b> ${esc(fm?.name || "")}</span><button type="button" class="btn small" data-loyal="off">Quitar</button></div>`; return; }
   box.innerHTML = `<div class="loyal"><span><b>A ${esc(c.nombre)} le toca gratis</b> (visita ${visit})</span>${cand ? `<button type="button" class="btn small primary" data-loyal="${cand.id}">Regalar ${esc(cand.name)}</button>` : `<span class="mins">Añade su bebida y te dejo regalarla</span>`}</div>`;
 }
 $("#loyalBox").addEventListener("click", e => {
@@ -2325,7 +2412,7 @@ $("#loyalBox").addEventListener("click", e => {
 });
 ["invBtn","casaBtn"].forEach(id => $("#"+id).addEventListener("click", () => {
   const mode = id === "invBtn" ? "invitacion" : "casa";
-  invMode = invMode === mode ? null : mode; if (invMode) freeItemId = null;
+  invMode = invMode === mode ? null : mode; if (invMode){ freeItemId = null; dtoOn = false; dtoPct = 0; $("#dtoEur").value = $("#dtoMot").value = ""; }
   renderCart(); if (invMode) toast(invMode === "casa" ? "Consumo propio: 0 €, cuenta para el stock" : "Invitación: 0 €, cuenta para el stock");
 }));
 $("#cust").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#sendBtn").click(); } });
@@ -2333,7 +2420,7 @@ $("#regularBox").addEventListener("click", e => {
   if (!e.target.closest("#loadRegular")) return;
   const c = findRegular($("#cust").value.trim()); if (!c) return;
   cart.clear();
-  c.ultimo.forEach(i => { if (menu.find(m => m.id === i.id && isOn(m))) cart.set(i.id, {qty:i.qty, note:i.note||""}); });
+  c.ultimo.forEach(i => { if (menu.find(m => m.id === i.id && isOn(m))) cartAdd(i.id, i.qty, sinExtras(i.note, i.extras), (i.extras||[]).map(x => extrasCfg().find(y => y.id === x.id)).filter(Boolean).map(x => ({id:x.id, n:x.n, p:Number(x.p)||0}))); });
   renderMenuGrid(); renderCart(); toast("Cargado lo de siempre");
 });
 $("#useNum").addEventListener("click", () => {
@@ -2355,21 +2442,24 @@ async function sendOrder(unpaid){
   const nextNum = webO ? webO.num : today().reduce((mx,o) => Math.max(mx, o.num||0), 0) + 1;
   const name = $("#cust").value.trim() || (useNumber ? "Nº " + nextNum : invMode === "casa" ? "Casa" : invMode === "invitacion" ? "Invitación" : "");
   if (!name){ showErr("Escribe el nombre del cliente o pulsa «Usar nº»."); $("#cust").focus(); return; }
-  const items = [...cart].flatMap(([id,c]) => {
-    const m = menu.find(x => x.id === id); if (!m) return [];
-    const base = {id, name:m.name, group:m.especial ? "Edición limitada" : (m.group||""), station:m.station||"barra", note:(c.note||"").trim()}, price = Number(m.price)||0;
+  const libre = freeItemId ? cartKey(freeItemId) : null;
+  const items = [...cart].flatMap(([k,c]) => {
+    const id = cid(k), m = menu.find(x => x.id === id); if (!m) return [];
+    const base = {id, name:m.name, group:m.especial ? "Edición limitada" : (m.group||""), station:m.station||"barra", note:itemsNota(c), ...((c.ex||[]).length ? {extras:c.ex} : {})}, price = linP(m, c);
     if (invMode) return [{...base, qty:c.qty, price:0, precioCarta:price, gratis:invMode}];
-    if (freeItemId === id){
+    if (libre === k){
       const arr = []; if (c.qty > 1) arr.push({...base, qty:c.qty-1, price});
       arr.push({...base, qty:1, price:0, precioCarta:price, gratis:"fidelidad", note:[base.note, "Gratis por fidelidad"].filter(Boolean).join(", ")});
       return arr;
     }
     return [{...base, qty:c.qty, price}];
   });
-  const total = Math.round(items.reduce((s,i) => s + i.qty*i.price, 0)*100)/100;
+  const dto = cartTotal().dto, total = (items.reduce((s,i) => s + i.qty*cents(i.price), 0) - (invMode ? 0 : dto))/100;
+  const mix = mixOn() && !unpaid, parte = mix ? parteC() : 0;
+  if (mix && !(parte > 0 && parte < cents(total))){ showErr("Pon qué parte pagan por Bizum: más de 0 y menos que el total."); $("#bizParte").focus(); return; }
   const biz = payMethod === "bizum" && !invMode && !unpaid, debe = payMethod === "debe" && !invMode && !unpaid;
   if (debe && (useNumber || !name || /^N[ºo°]\s?\d+$/i.test(name))){ showErr("Para apuntarlo como deuda escribe el nombre de quien lo debe."); $("#cust").focus(); return; }
-  const tc = cents(total), rc = unpaid ? tc : invMode || debe ? (debe ? cents(total) : 0) : biz ? cents(total) : receivedCents();
+  const tc = cents(total) - parte, rc = unpaid ? tc : invMode || debe ? (debe ? cents(total) : 0) : biz ? cents(total) : receivedCents();
   if (rc < tc){ showErr(`Faltan ${eurC(tc-rc)}. Revisa lo que te ha dado.`); $("#recv").focus(); return; }
   const tip = !unpaid && !invMode && !biz && !debe && $("#tipChk").checked ? rc - tc : 0;
   const hasBar = items.some(i => i.station !== "cocina");
@@ -2380,8 +2470,9 @@ async function sendOrder(unpaid){
   const now = Date.now();
   const btn = unpaid ? $("#sendLater") : $("#sendBtn"); btn.disabled = true; enviando = true;
   try {
-    const pm = unpaid ? "pendiente" : biz ? "bizum" : debe ? "debe" : "efectivo";
+    const pm = unpaid ? "pendiente" : mix ? "mixto" : biz ? "bizum" : debe ? "debe" : "efectivo";
     const fields = {num, customer:name, items, total, pay: pm, metodo: pm, received: debe || unpaid ? 0 : rc/100, change:(rc-tc-tip)/100, propina:tip/100, invitacion:invMode||null,
+      ...(mix ? {parteBizum:parte/100} : {}), ...(dto ? {descuento:dto/100, descMotivo:$("#dtoMot").value.trim()} : {}),
       status: st, readyAt: hasBar ? null : now, deliveredAt: st === "entregado" ? now : null, entregados:[]};
     // Un pedido del móvil se cobra ahora: cuenta desde este momento (para la caja y la espera en barra)
     const oid = webO ? webO.id : db.collection("orders").doc().id;
@@ -2392,7 +2483,7 @@ async function sendOrder(unpaid){
     webOrderId = null;
     if (debe) addDebt({nombre:name, importe:total, concepto: items.map(i => `${i.qty > 1 ? i.qty + "× " : ""}${i.name}`).join(", "), t:now}).catch(() => toast("Ojo: no se pudo apuntar la deuda, apúntala a mano en Caja"));
     if (!useNumber && invMode !== "casa") saveRegular(name, items, now);
-    cart.clear(); openNotes.clear(); $("#cust").value = ""; $("#recv").value = ""; $("#tipChk").checked = false; invMode = null; freeItemId = null; payMethod = "efectivo";
+    cart.clear(); limpiaCobro(); openNotes.clear(); $("#cust").value = ""; $("#recv").value = ""; $("#tipChk").checked = false; invMode = null; freeItemId = null; payMethod = "efectivo";
     useNumber = false; $("#useNum").setAttribute("aria-pressed","false"); renderRegular();
     renderMenuGrid(); renderCart();
     window.scrollTo({top:0, behavior:"smooth"});
@@ -2455,7 +2546,7 @@ $("#v-pedidos").addEventListener("click", e => {
   const chg = e.target.closest("[data-charge]"), sp = e.target.closest("[data-setpay]"), rs = e.target.closest("[data-restore]");
   if (chg){ const o = orders.find(x => x.id === chg.dataset.charge); if (o) chargeOrder(o, chg.dataset.m, chg); return; }
   if (sp){ const o = orders.find(x => x.id === sp.dataset.setpay), m = sp.dataset.m; if (!o) return;
-    confirmTap(sp, "sp" + o.id + m, "¿Seguro? Toca otra vez", () => upd(o.id, {pay:m, metodo:m, received:m === "pendiente" ? 0 : o.total, change:0, propina:m === "efectivo" ? (o.propina||0) : 0}, m === "pendiente" ? "Pasa a Sin cobrar" : `Corregido: ${m === "bizum" ? "Bizum" : "efectivo"}`)); return; }
+    confirmTap(sp, "sp" + o.id + m, "¿Seguro? Toca otra vez", () => upd(o.id, {pay:m, metodo:m, parteBizum:null, received:m === "pendiente" ? 0 : o.total, change:0, propina:m === "efectivo" ? (o.propina||0) : 0}, m === "pendiente" ? "Pasa a Sin cobrar" : `Corregido: ${m === "bizum" ? "Bizum" : "efectivo"}`)); return; }
   if (rs){ const o = orders.find(x => x.id === rs.dataset.restore);
     // Si se anuló en la cafetera o en Para entregar, vuelve allí (los antiguos, sin estado anterior, como entregados)
     if (o && o.pay === "efectivo" && shift && shift.open && (o.createdAt||0) < shift.openedAt && (o.paidAt||0) >= shift.openedAt)
@@ -2474,7 +2565,7 @@ $("#v-pedidos").addEventListener("click", e => {
   else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button")){ const id = e.target.closest("[data-fin]").dataset.fin; finOpen = finOpen === id ? null : id; renderFinished(); }
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
-    const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + eur(o.total) : ""}`;
+    const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
     try { if (o && shift && shift.open && (shift.movs || []).some(m => m.pedidos && m.pedidos.includes(o.id))) await cajaMovs(l => l.map(m => m.pedidos && m.pedidos.includes(o.id) ? {...m, importe:(cents(m.importe) - cents(o.total))/100, pedidos:m.pedidos.filter(x => x !== o.id)} : m).filter(m => !m.pedidos || m.pedidos.length));
       const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null}});
@@ -2482,16 +2573,15 @@ $("#v-pedidos").addEventListener("click", e => {
     catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
 // Notas rápidas para las bebidas
-const NOTE_CHIPS = ["Sin hielo", "Poco hielo", "Extra matcha", "Sin azúcar"];
 // Palabras de las notas que cambian la receta: en la Cafetera salen más marcadas. En minúsculas y sin tildes.
 const NOTAS_CLAVE = [
   "avena", "soja", "almendra", "almendras", "coco", "arroz", "avellana", "vegetal", "sin lactosa", "deslactosada",
   "descafeinado", "descafeinada", "descafe", "sin azucar", "extra shot", "doble shot", "extra matcha", "sin hielo", "poco hielo",
 ];
 const sinTilde = c => { const n = c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return n.length === 1 ? n : c; };
-function notaHtml(note){   // la nota escapada, con las palabras clave en <b>
+function notaHtml(note, extras = []){   // la nota escapada, con las palabras clave en <b>
   const t = String(note), low = [...t].map(sinTilde).join(""), marca = new Array(t.length).fill(false);
-  if (low.length === t.length) NOTAS_CLAVE.forEach(k => {
+  if (low.length === t.length) [...NOTAS_CLAVE, ...extras.map(x => [...x.n].map(sinTilde).join(""))].filter(Boolean).forEach(k => {
     for (let i = low.indexOf(k); i >= 0; i = low.indexOf(k, i + 1)){
       const antes = low[i-1] || " ", despues = low[i+k.length] || " ";
       if (!/[a-z0-9]/.test(antes) && !/[a-z0-9]/.test(despues)) for (let j = i; j < i + k.length; j++) marca[j] = true;
@@ -2560,7 +2650,13 @@ function jugPlan(n){
 }
 const jugTxt = j => [j.big && `${j.big} grande${j.big > 1 ? "s" : ""}`, j.small && `${j.small} pequeña`].filter(Boolean).join(" + ");
 const jugSeq = j => { const {g, p} = jugCap(); const seq = []; for (let i = 0; i < j.big; i++) seq.push(`grande (${g})`); if (j.small) seq.push(`pequeña (${p})`); return seq.join(" → "); };
+// Vista limpia: cuántas bebidas de cada quedan por hacer, para prepararlas juntas
+function renderBarTot(list){
+  const t = {}; list.forEach(o => (o.items||[]).forEach((it, i) => { if (it.station !== "cocina" && !ticks.has(o.id + ":" + i)) t[it.name] = (t[it.name]||0) + it.qty; }));
+  setHTML($("#barTot"), Object.entries(t).sort((a,b) => b[1] - a[1]).map(([n, q]) => `${q} ${esc(n)}`).join(" · "));
+}
 function renderProduction(list){
+  renderBarTot(list);
   const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, cbLeche:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otros:{}};
   list.forEach(o => (o.items||[]).forEach((it, i) => {
     if (it.station === "cocina" || ticks.has(o.id+":"+i)) return;
@@ -2635,7 +2731,7 @@ function renderBarra(){
       <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span></div>
       ${o.vasos ? `<span class="tag rd">Vasos preparados por caja</span>` : ""}
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
-        <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
+        <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
       ${food.length ? `<div class="foodnote">Lo sirve el mostrador: ${food.map(f => f.qty + "× " + esc(f.name) + (deliveredSet(o).has(f.i) ? " ✓" : "")).join(", ")}</div>` : ""}
       <button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>
     </article>`;
@@ -3210,12 +3306,12 @@ function bizumSueltos(){
   const out = [], abierto = shift && shift.open ? shift : null;
   deudas.filter(d => d.pagado && d.metodoPago === "bizum").forEach(d => out.push({id:"deudas/" + d.id, t:d.pagadoT||0, c:cents(d.importe), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
   tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado").forEach(o => out.push({id:"tienda_pedidos/" + o.id, t:o.paidAt||0, c:cents(o.total), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
-  orders.filter(o => ACTIVE(o) && o.pay === "bizum").forEach(o => {
+  orders.filter(o => ACTIVE(o) && bizC(o)).forEach(o => {
     const ct = o.createdAt || 0, pt = o.paidAt || ct;
     if (abierto && ct >= abierto.openedAt) return;                       // va en la caja abierta
     const c = closes.find(x => ct >= (x.openedAt||0) && ct <= (x.closedAt||0));
     if (c && !(pt > c.closedAt)) return;                                   // ya está en ventasBizum de su cierre
-    out.push({id:"orders/" + o.id, t:pt, c:cents(o.total), txt:`Pedido cobrado por Bizum: ${o.customer || ""}`, k:"pedido"});
+    out.push({id:"orders/" + o.id, t:pt, c:bizC(o), txt:`Pedido cobrado por Bizum: ${o.customer || ""}`, k:"pedido"});
   });
   return out;
 }
@@ -3261,7 +3357,7 @@ function bizumTras(corte){
   l.forEach(m => {
     if (m.k === "turno"){
       if ((shift.openedAt||0) >= corte.t){ out.push(m); return; }
-      const c = shiftOrders().filter(o => ACTIVE(o) && o.pay === "bizum" && (o.paidAt || o.createdAt || 0) > corte.t).reduce((a,o) => a + cents(o.total), 0);
+      const c = shiftOrders().filter(o => ACTIVE(o) && (o.paidAt || o.createdAt || 0) > corte.t).reduce((a,o) => a + bizC(o), 0);
       if (c) out.push({...m, c}); return;
     }
     if (!(m.t > corte.t)) return;
@@ -3274,7 +3370,7 @@ function bizumTras(corte){
 const bizumPendiente = () => { const ab = shift && shift.open && !closes.some(c => c.openedAt === shift.openedAt) ? ((shiftSummary()||{}).bizum || 0) : 0;
   return ab + (dineroIni() !== null ? bizumFueraCierre(Date.now()).c : 0); };
 // Pedidos por Bizum de la caja abierta, con su importe
-const bizumTurno = () => shift && shift.open ? Object.fromEntries(orders.filter(o => ACTIVE(o) && o.pay === "bizum" && (o.createdAt||0) >= shift.openedAt).map(o => [o.id, Number(o.total)||0])) : {};
+const bizumTurno = () => shift && shift.open ? Object.fromEntries(orders.filter(o => ACTIVE(o) && bizC(o) && (o.createdAt||0) >= shift.openedAt).map(o => [o.id, bizC(o)/100])) : {};
 const bizumCorte = k => { const tot = bizumPendiente(), f = dineroIni() !== null ? bizumFueraCierre(Date.now()) : {c:0, sueltos:{}}; return {[k]:tot/100, [k + "Turno"]:(tot - f.c)/100, [k + "Sueltos"]:f.sueltos, [k + "Ped"]:bizumTurno()}; };
 function cajonMovs(sinTurno){
   const s = sinTurno ? null : shiftSummary(), list = []; let desde, usados = new Set();
@@ -3341,6 +3437,7 @@ function renderCaja(){
       <div class="kpi"><b>${eurC(s.salidas)}</b><span>salidas</span></div>
       <div class="kpi"><b>${eurC(s.propTot)}</b><span>propinas</span></div>
       ${s.invit.n + s.fidel.n ? `<div class="kpi"><b>${s.invit.n + s.fidel.n}</b><span>gratis (${eurC(s.invit.c + s.fidel.c)} de carta)</span></div>` : ""}
+      ${s.desc.c ? `<div class="kpi"><b>${s.desc.n}</b><span>${eurC(s.desc.c)} en descuentos</span></div>` : ""}
       <div class="kpi key"><b>${eurC(s.esperado)}</b><span>debe haber en el cajón</span></div>`;
     $("#movCount").textContent = s.movs.length ? `${s.movs.length} · −${eurC(s.salidas)} +${eurC(s.entradas)}` : "";
     $("#movList").innerHTML = s.movs.length ? s.movs.slice().sort((a,b) => b.t-a.t).map(m => `<div class="mov">
@@ -3563,7 +3660,7 @@ $("#closeBtn").addEventListener("click", e => {
       await db.collection("cierres").add({...extra, openedAt:shift.openedAt, closedAt:now, fondo:s.fondo/100, ventas:s.ventas/100, pedidos:s.n,
         entradas:s.entradas/100, salidas:s.salidas/100, esperado:s.esperado/100, contado:c/100, diferencia:(c-s.esperado)/100,
         movs:s.movs, desglose, productos:s.productos, horas:s.horas, vueltas:s.vueltas, espera:s.espera,
-        propinas:s.propTot/100, ventasBizum:s.bizum/100, ventasDebe:s.debe/100, mins:s.mins, invit:s.invit, fidel:s.fidel, pares:s.pares, express: closeExpress});
+        propinas:s.propTot/100, ventasBizum:s.bizum/100, ventasDebe:s.debe/100, mins:s.mins, invit:s.invit, fidel:s.fidel, desc:s.desc, pares:s.pares, express: closeExpress});
       await db.doc("turno/actual").set({open:false, closedAt:now});
       let msg = "Caja cerrada";
       if (nuevo){   // lo que hay que traer de casa y el cambio de monedas, justo después del cierre (el cajón empieza con lo que se quedó)
@@ -4206,7 +4303,8 @@ function renderDatos(){
     ${best && dayList.length > 1 ? `<div class="kpi"><b>${eurC(best[1].ventas)}</b><span>mejor día · ${dmy(best[1].t)}</span></div>` : ""}
     ${m.espera.n ? `<div class="kpi ${m.espera.over/m.espera.n > .2 ? "neg" : ""}"><b>${fmtWait(m.espera.s/m.espera.n)}</b><span>espera media en cafetera · ${Math.round(m.espera.over/m.espera.n*100)}% más de 5 min</span></div>` : ""}
     ${m.propinas ? `<div class="kpi"><b>${eurC(m.propinas)}</b><span>propinas</span></div>` : ""}
-    ${m.invit.n + m.fidel.n ? `<div class="kpi"><b>${m.invit.n + m.fidel.n}</b><span>gratis: ${m.invit.n} invitación/propio · ${m.fidel.n} fidelidad (${eurC(m.invit.c + m.fidel.c)})</span></div>` : ""}`;
+    ${m.invit.n + m.fidel.n ? `<div class="kpi"><b>${m.invit.n + m.fidel.n}</b><span>gratis: ${m.invit.n} invitación/propio · ${m.fidel.n} fidelidad (${eurC(m.invit.c + m.fidel.c)})</span></div>` : ""}
+    ${m.desc.c ? `<div class="kpi"><b>${eurC(m.desc.c)}</b><span>en descuentos · ${m.desc.n} ${m.desc.n === 1 ? "pedido" : "pedidos"}</span></div>` : ""}`;
   const wh = Object.entries(m.horas).filter(([h,v]) => v.wn).sort((a,b) => a[0]-b[0]);
   $("#waitBars").innerHTML = wh.length ? wh.map(([h,v]) => { const avg = v.ws/v.wn; return `<div class="hbar"><span>${h}:00</span><b>${fmtWait(avg)}</b><div class="track"><div class="fill ${avg > 300000 ? "cost" : ""}" style="width:${Math.min(100, avg/600000*100)}%"></div></div></div>`; }).join("")
     : `<div class="empty">Cuando la cafetera marque pedidos como listos verás aquí cuánto esperan los clientes en cada hora.</div>`;
@@ -4347,6 +4445,7 @@ $("#legalForm").addEventListener("submit", async e => {
 });
 function renderAjustes(){
   renderOrigen(); renderLegal();
+  renderExtras();
   const box = $("#menuEdit");
   const sorted = sortMenu(menu);
   const groups = [...new Set([...GROUP_ORDER, ...menu.map(m => m.group).filter(Boolean)])];
