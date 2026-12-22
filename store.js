@@ -38,6 +38,7 @@
   // ---------- base de datos ----------
   let sb = null;
   const cache = new Map(), loaded = new Set(), listeners = new Map(), persistT = {};
+  const enCurso = new Map();   // última escritura en camino de cada documento: la respuesta de una anterior no pisa lo nuevo
   const lsKey = c => "utopia_cache_" + c;
   function getCol(c){
     if (!cache.has(c)){
@@ -121,10 +122,13 @@
         persist(c);
       },
       async update(d){
-        const patch = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id);
+        const patch = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id), kp = c + "/" + id, yo = {};
+        enCurso.set(kp, yo);
         if (had){ m.set(id, deepMerge(prev, patch)); emit(c); }
         let r; try { r = await sb.rpc("merge_doc", {p_col:c, p_id:id, p_patch:patch}); } catch(e){ r = {error:e}; }
-        if (r.error){ if (had){ m.set(id, prev); emit(c); } throw mapErr(r.error); }
+        const ultima = enCurso.get(kp) === yo; if (ultima) enCurso.delete(kp);
+        if (r.error){ if (had && ultima){ m.set(id, prev); emit(c); } throw mapErr(r.error); }
+        if (!ultima) return;
         const cur = m.get(id); m.set(id, r.data); persist(c);
         if (!had || !same(cur, r.data)) emit(c);
       },

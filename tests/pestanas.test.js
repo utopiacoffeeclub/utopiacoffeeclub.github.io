@@ -20,9 +20,9 @@ async function medir(lib, width){
   return {m, errors, close};
 }
 const corta = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-// Medidas de antes del arreglo: a 412 y 820 px no deben cambiar
+// Tamaños de las pestañas a 412 y 820 px (a 412 el globo es más pequeño y va más arriba desde la 103, para no tapar el nombre)
 const ANTES = {
-  412: {grande:20.48, oficina:12.48, globo:"-7px -6px 22px 12.8px"},
+  412: {grande:20.48, oficina:12.48, globo:"-13px -6px 18px 11.52px"},
   820: {grande:24, oficina:13.6, globo:"-7px -6px 22px 12.8px"},
 };
 module.exports = {

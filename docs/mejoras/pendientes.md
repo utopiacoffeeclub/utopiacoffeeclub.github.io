@@ -28,3 +28,5 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Dinero: tras cuadrar el banco, si se borra un Bizum suelto antes del siguiente cierre, el banco puede quedar algo por debajo hasta el próximo cuadre.
 - [x] Dinero: `casaPiezas()` no descuenta las piezas de otras salidas de casa (traer dinero al cajón para completar el fondo, ingresos al banco, pagos) porque no se apuntan por piezas. Si el aviso «En casa solo hay…» falla por eso, apuntar piezas en esas salidas.
 - [x] Mostrador → «Esperando a la cafetera»: los pedidos SIN COBRAR no llevan la etiqueta (sí en «Para entregar»). Que salga «SIN COBRAR · X €» también ahí, para cobrar mientras se espera la bebida.
+- [ ] 🔒 Tienda abierta en Mostrador: cuando Laura termina un pedido el globo ya cambia, pero no suena. Preguntar a Mario si quiere que suene también ahí.
+- [ ] 🔒 `pedir.html`: si se corta la red justo después de llegar un pedido, el cliente podría repetirlo. Evitarlo es un cambio en Supabase.
