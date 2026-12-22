@@ -122,6 +122,9 @@ ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent
 #mesTabla tbody th{border-bottom:1px solid var(--line)}
 #mesTabla tr.tot td{font-weight:700}
 #mesTabla tr.tot th,#mesTabla tr.tot td{border-top:2px solid var(--ink)}
+.tsub{border-left:3px solid var(--line);padding-left:10px;display:grid;gap:6px}
+.tmini{background:none;border:0;padding:8px 4px;font:inherit;font-size:.85rem;color:var(--muted);text-decoration:underline;cursor:pointer;justify-self:start}
+.tunir{flex-wrap:nowrap;width:100%}.tunir select{flex:1;min-width:0;font-size:.9rem}
 .tben{color:var(--muted);font-size:.92rem}
 .tben b{color:var(--ready)}
 .tcompra .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -1101,7 +1104,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 101</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 102</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1958,8 +1961,8 @@ const upOn = new Set();    // de los que salen sin marcar (tienda sin entregar),
 const upJoin = new Set();  // otros nombres de la misma persona que se cobran a la vez
 const tDeben = () => tPedidos.filter(o => o.status === "entregado" && !o.pagado);
 const upFecha = t => dayKey(t) === dayKey() ? "hoy " + hhmm(t) : dmy(t);
-const upTienda = (o, opt) => ({id:o.id, tipo:"tienda", who:o.cliente || "Sin nombre", c:cents(o.total), t:o.deliveredAt || o.createdAt || 0, opt,
-  lbl:`Tienda ${tNum(o)} · ${upFecha(o.deliveredAt || o.createdAt || 0)} · ${opt ? "sin entregar" : "entregado"}`, det:(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${tItemTxt(i)}`).join(", "), o});
+const upTienda = (o, opt) => ({id:o.id, tipo:"tienda", who:tPaga(o), c:cents(o.total), t:o.deliveredAt || o.createdAt || 0, opt,
+  lbl:`Tienda ${tNum(o)}${whoKey(o.cliente) !== whoKey(tPaga(o)) ? ` de ${o.cliente}` : ""} · ${upFecha(o.deliveredAt || o.createdAt || 0)} · ${opt ? "sin entregar" : "entregado"}`, det:(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${tItemTxt(i)}`).join(", "), o});
 // Todo lo que nos deben: pedidos de la cafetería sin cobrar, tienda ya entregada sin cobrar y deudas apuntadas a mano
 function debeItems(){
   return [...unpaidOrders().map(o => ({id:o.id, tipo:"pedido", who:o.customer, c:cents(o.total), t:o.createdAt || 0, lbl:`#${pad(o.num)} · ${upFecha(o.createdAt)} · ${ST_TXT[o.status] || ""}`, det:(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${i.name}`).join(", "), o})),
@@ -1971,7 +1974,7 @@ function unpaidGroups(){
   debeItems().forEach(x => { const k = whoKey(x.who); if (!g.has(k)) g.set(k, {k, name:x.who, list:[]}); g.get(k).list.push(x); });
   const l = [...g.values()].map(x => ({...x, tc: x.list.reduce((a,o) => a + o.c, 0)})).sort((a,b) => b.tc - a.tc);
   // Si además tiene algo de la tienda sin entregar, sale sin marcar por si lo paga también ahora
-  tPedidos.filter(o => (o.status === "nuevo" || o.status === "preparado") && !o.pagado).forEach(o => { const x = g.get(whoKey(o.cliente)); if (x) x.list.push(upTienda(o, true)); });
+  tPedidos.filter(o => (o.status === "nuevo" || o.status === "preparado") && !o.pagado).forEach(o => { const x = g.get(whoKey(tPaga(o))); if (x) x.list.push(upTienda(o, true)); });
   return l;
 }
 // El grupo abierto, con los otros nombres que se hayan juntado
@@ -3768,7 +3771,32 @@ $("#wbDrag").addEventListener("click", e => { e.preventDefault(); toast("Arrást
 /* ---------- TIENDA: pedidos de café en grano y chocolate de Puchero ---------- */
 let tPedidos = [], tCatalogo = null, tCajas = null, tEstado = null, tAjustes = {}, tCompra = {}, tSeen = null;
 const tItemTxt = i => [i.nombre, i.f, i.m].filter(Boolean).join(" · ");
-const tNum = o => "nº " + String(o.num || 0).padStart(3, "0");
+const tNum = o => o.numTxt || "nº " + String(o.num || 0).padStart(3, "0");
+/* Pedidos juntos: los del mismo cliente (mismo correo o teléfono, o mismo nombre si a uno le falta el contacto) van en una tarjeta.
+   grupo = id del pedido de quien paga cuando se unen a mano (uno invita a otro); suelto = se separó y no se vuelve a juntar solo */
+const tTel = o => String(o.tel || "").replace(/\D/g, "").slice(-9), tMail = o => String(o.email || "").trim().toLowerCase();
+const tPaga = o => { const p = o.grupo && tPedidos.find(x => x.id === o.grupo); return (p && p.status !== "cancelado" ? p : o).cliente || "Sin nombre"; };
+function tMismo(a, b){
+  if (a.grupo && a.grupo === b.grupo) return true;
+  if (a.suelto || b.suelto) return false;
+  const ma = tMail(a), mb = tMail(b), ta = tTel(a), tb = tTel(b);
+  if ((ma && ma === mb) || (ta && ta === tb)) return true;
+  return (!(ma || ta) || !(mb || tb)) && !!String(a.cliente || "").trim() && whoKey(a.cliente) === whoKey(b.cliente);
+}
+// De una lista de pedidos, los montones que van juntos (cada uno en el sitio de su primer pedido)
+function tJuntar(l){
+  const gs = [];
+  l.forEach(o => { const con = gs.filter(g => g.some(x => tMismo(x, o))); if (!con.length){ gs.push([o]); return; }
+    con[0].push(o); con.slice(1).forEach(g => { con[0].push(...g); gs.splice(gs.indexOf(g), 1); }); });
+  return gs.map(g => g.sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0)));
+}
+// Uno o varios pedidos (ids separados por comas) como si fueran uno: total y pagado son de lo que falta por cobrar
+const tIds = ids => String(ids || "").split(",").map(id => tPedidos.find(o => o.id === id)).filter(Boolean);
+function tUno(l){
+  if (l.length === 1) return {...l[0], l};
+  const f = l.filter(o => !o.pagado), jefe = l.find(o => o.id === o.grupo) || l[0], ns = l.map(o => tNum(o)), con = l.find(o => o.email) || l.find(o => o.tel) || {};
+  return {...jefe, l, id:l.map(o => o.id).join(","), cliente:tPaga(jefe), email:jefe.email || con.email, tel:jefe.tel || con.tel, numTxt:ns.slice(0, -1).join(", ") + " y " + ns[ns.length - 1], pagado:!f.length, total:f.reduce((a,o) => a + cents(o.total), 0)/100};
+}
 // Aviso al cliente: por correo si lo dejó; los pedidos antiguos con teléfono siguen yendo por WhatsApp
 function tMsg(o, listo){
   return listo ? `Hola ${o.cliente}, tu pedido de Puchero (${tNum(o)}) ya está listo para recoger en Utopía Coffee Club. ${o.pagado ? "Ya está pagado." : `Son ${eur(o.total)}, que pagas al recogerlo.`} ¡Gracias!`
@@ -3790,7 +3818,7 @@ function tCalcHTML(o){
 }
 // Calculadora: vueltas al momento, sin repintar la tarjeta
 function tCash(){
-  const o = tPedidos.find(x => x.id === tCalc); if (!o || !$("#tChange")) return;
+  const l = tIds(tCalc), o = l.length && tUno(l); if (!o || !$("#tChange")) return;
   const tc = cents(o.total || 0), v = parseMoney(tRecv), typed = tRecv.trim() !== "", r = isNaN(v) ? tc : cents(v), opts = [];
   if (tc > 0) [100, 500, 1000, 2000, 5000].forEach(step => { const x = Math.ceil(tc/step)*step; if (x > tc && !opts.includes(x)) opts.push(x); });
   $("#tQuick").innerHTML = tc > 0 ? `<button type="button" data-tcash="exact" aria-pressed="${!typed}">Justo</button>` + opts.map(x => `<button type="button" data-tcash="${x}" aria-pressed="${typed && r === x}">${eurC(x)}</button>`).join("") : "";
@@ -3800,10 +3828,10 @@ function tCash(){
   box.lastElementChild.textContent = eurC(Math.abs(ch));
 }
 async function tCobrar(o, m){
-  const now = Date.now();
-  await db.collection("tienda_pedidos").doc(o.id).update({pagado:true, pago:m, paidAt:now});
-  if (m === "efectivo") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), {t:now, tipo:"entrada", importe:o.total, concepto:`Tienda Puchero ${tNum(o)}: ${o.cliente}`, tienda:true, tiendaId:o.id}]});
-  toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${m === "efectivo" ? " · entra en la caja" : " por Bizum"}${o.status === "entregado" ? "" : " · falta entregarlo"}`);
+  const now = Date.now(), l = o.l.filter(x => !x.pagado);
+  for (const x of l) await db.collection("tienda_pedidos").doc(x.id).update({pagado:true, pago:m, paidAt:now});
+  if (m === "efectivo") await db.doc("turno/actual").update({movs:[...(Array.isArray(shift.movs) ? shift.movs : []), ...l.map((x, i) => ({t:now + i, tipo:"entrada", importe:x.total, concepto:`Tienda Puchero ${tNum(x)}: ${x.cliente}`, tienda:true, tiendaId:x.id}))]});
+  toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${l.length > 1 ? ` · ${l.length} pedidos` : ""}${m === "efectivo" ? " · entra en la caja" : " por Bizum"}${o.status === "entregado" ? "" : " · falta entregarlo"}`);
 }
 // Qué lleva cada Utopía Xmas Box, para montarla en casa. c:1 = café (se le pone la molienda del pedido) · p = precio en la web de Puchero, en céntimos
 const XMAS_LLEVA = {
@@ -3854,6 +3882,36 @@ function renderCompra(){
     <ul class="lleva">${ls.map(x => { const h = hecho[x.k] || 0, done = h >= x.q;
       return `<li><button type="button" class="chk" data-tcompra="1" data-key="${esc(x.k)}" data-q="${x.q}" aria-pressed="${done}"><span><span class="q">${x.q}×</span> <span class="n">${esc(x.k)}</span>${h && !done ? ` <em>· ya pedidas ${h}, faltan ${x.q - h}</em>` : ""}<small> para ${esc([...x.para].join(", "))}</small></span></button></li>`; }).join("")}</ul></div>`;
 }
+let tUnir = null;   // pedido (o grupo) con el «unir con otro» abierto
+function tUnirHTML(id){
+  const mios = id.split(","), otros = tJuntar(tPedidos.filter(o => o.status === "nuevo" || o.status === "preparado")).filter(g => !g.some(o => mios.includes(o.id)));
+  if (!otros.length) return "";
+  return tUnir === id ? `<div class="row tunir"><select data-tunirsel="${id}" aria-label="Unir con el pedido de"><option value="">¿A quién invita? Se unen los dos</option>${otros.map(g => { const u = tUno(g); return `<option value="${u.id}">${esc(u.cliente)} · ${tNum(u)} · ${eurC(g.reduce((a,o) => a + cents(o.total), 0))}</option>`; }).join("")}</select><button type="button" class="tmini" data-tunir="${id}">Dejarlo</button></div>`
+    : `<button type="button" class="tmini" data-tunir="${id}">Unir con otro pedido (invita)</button>`;
+}
+// Varios pedidos en una tarjeta: se preparan, se cobran y se entregan a la vez
+function tGrupo(l){
+  if (l.length === 1) return tCard(l[0]);
+  const u = tUno(l), debe = l[0].status === "entregado", nuevo = l.some(o => o.status === "nuevo"), listo = !debe && !nuevo, av = debe ? null : tAviso(u, listo);
+  const todo = l.reduce((a,o) => a + cents(o.total), 0), otros = new Set(l.map(o => whoKey(o.cliente))).size > 1, costes = l.map(tCoste);
+  return `<div class="card tp tgrupo ${nuevo ? "new" : listo ? "rdy" : ""}">
+    <div class="h"><b>${esc(u.cliente)}</b><span>${l.length} pedidos juntos</span></div>
+    ${otros ? `<div class="tben">Lo paga todo ${esc(u.cliente)}</div>` : ""}
+    ${l.map(o => `<div class="tsub"><div class="h"><span><strong>${tNum(o)}</strong>${otros ? ` · ${esc(o.cliente)}` : ""} · ${dmy(o.createdAt)}${nuevo && o.status === "preparado" ? " · ya preparado" : ""}${o.pagado ? ` · pagado por ${tPago(o)}` : ""}</span><span>${eur(o.total)}</span></div>
+      <ul>${(o.items || []).map((i, ix) => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i, o, ix)}`).join("")}</ul>
+      ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
+      ${debe ? "" : `<div class="row">${o.pagado ? `<button type="button" class="tmini" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="tmini" data-tcancel="${o.id}">Cancelar este pedido</button></div>`}</div>`).join("")}
+    <div class="h"><span class="tot">${eurC(todo)}</span><span>${u.email ? `<a href="mailto:${esc(u.email)}">${esc(u.email)}</a>` : u.tel ? `<a href="tel:${esc(u.tel)}">${esc(u.tel)}</a>` : ""}</span></div>
+    ${costes.every(c => c !== null) ? `<div class="tben">Os cuesta ${eurC(costes.reduce((a,c) => a + c, 0))} · ganáis <b>${eurC(l.reduce((a,o) => a + tGana(o), 0))}</b></div>` : ""}
+    <div class="tpay ${u.pagado ? "ok" : ""}">${debe ? "PENDIENTE DE COBRAR · ya se lo llevó" : u.pagado ? "TODO PAGADO · falta entregarlo" : cents(u.total) < todo ? `Falta cobrar ${eur(u.total)}` : "Sin pagar"}</div>
+    ${!u.pagado ? (tCalc === u.id ? tCalcHTML(u) : `<div class="row"><button type="button" class="btn deliver" data-tcobrar="${u.id}" data-m="efectivo">Cobrar todo · efectivo</button><button type="button" class="btn deliver" data-tcobrar="${u.id}" data-m="bizum">Cobrar todo · Bizum</button></div>`) : ""}
+    ${!debe && !u.pagado && tCalc !== u.id ? `<div class="row"><button type="button" class="btn ghost" data-tsincobrar="${u.id}" style="flex:1">Entregado todo sin cobrar</button></div>` : ""}
+    ${!debe && u.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${u.id}">Entregado todo al cliente</button></div>` : ""}
+    ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${u.id}" style="flex:1">Ya está todo preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
+    ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
+    <div class="row">${listo ? `<button type="button" class="tmini" data-tback="${u.id}">Aún no está preparado</button>` : ""}<button type="button" class="tmini" data-tseparar="${u.id}">Separar los pedidos</button>${debe ? "" : tUnirHTML(u.id)}</div>
+  </div>`;
+}
 function tCard(o){
   const nuevo = o.status === "nuevo", listo = o.status === "preparado", abierto = nuevo || listo, av = abierto ? tAviso(o, listo) : null;
   const debe = o.status === "entregado" && !o.pagado; // entregado sin cobrar: se cobra otro día
@@ -3871,7 +3929,7 @@ function tCard(o){
     ${abierto && o.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${o.id}">Entregado al cliente</button></div>` : ""}
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${o.id}" style="flex:1">Ya está preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
     ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
-    ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button></div>` : ""}
+    ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button></div>${tUnirHTML(o.id)}` : ""}
   </div>`;
 }
 function renderShopBadge(){
@@ -3890,12 +3948,14 @@ function renderTienda(){
     ${deben.length ? `<div class="kpi key"><b>${deben.length}</b><span>${deben.length === 1 ? "pendiente" : "pendientes"} de cobrar · ${eur(deben.reduce((a, o) => a + (o.total || 0), 0))}</span></div>` : ""}
     <div class="kpi" id="tCobMes"><b>${eur(entMes.reduce((a, o) => a + (o.total || 0), 0))}</b><span>cobrado este mes · ${entMes.length} ${entMes.length === 1 ? "pedido" : "pedidos"}</span></div>
     ${entMes.length ? `<div class="kpi" id="tBenMes"><b>${eurC(entMes.reduce((a, o) => a + tGana(o), 0))}</b><span>ganado este mes con la tienda</span></div>` : ""}`;
-  if (tCalc && !tPedidos.some(o => o.id === tCalc && !o.pagado && (o.status === "nuevo" || o.status === "preparado" || o.status === "entregado"))){ tCalc = null; tRecv = ""; }
+  // los que van juntos: si a alguno le falta prepararse, el grupo entero sale en «nuevos»
+  const grupos = tJuntar([...nuevos, ...listos].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), gNew = grupos.filter(g => g.some(o => o.status === "nuevo")), gRdy = grupos.filter(g => !gNew.includes(g)), gDebt = tJuntar(deben);
+  if (tCalc && ![...grupos, ...gDebt].some(g => { const u = tUno(g); return u.id === tCalc && !u.pagado; })){ tCalc = null; tRecv = ""; }
   if (document.activeElement !== $("#tRecv")){ // no se repinta mientras teclea lo que le dan
     renderCompra();
-    $("#tNew").innerHTML = nuevos.length ? nuevos.map(tCard).join("") : `<p class="hint">No hay pedidos nuevos.</p>`;
-    $("#tReady").innerHTML = listos.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + listos.map(tCard).join("") : "";
-    $("#tDebt").innerHTML = deben.length ? `<h3 style="margin:6px 0 0">Pendientes de cobrar</h3><p class="hint" style="margin:2px 0 0">Ya se lo llevaron. Cuando paguen, cóbralo aquí: si es en efectivo entra en la caja de ese día.</p>` + deben.map(tCard).join("") : "";
+    $("#tNew").innerHTML = gNew.length ? gNew.map(tGrupo).join("") : `<p class="hint">No hay pedidos nuevos.</p>`;
+    $("#tReady").innerHTML = gRdy.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + gRdy.map(tGrupo).join("") : "";
+    $("#tDebt").innerHTML = deben.length ? `<h3 style="margin:6px 0 0">Pendientes de cobrar</h3><p class="hint" style="margin:2px 0 0">Ya se lo llevaron. Cuando paguen, cóbralo aquí: si es en efectivo entra en la caja de ese día.</p>` + gDebt.map(tGrupo).join("") : "";
     tCash();
   }
   // lo que suman los pedidos nuevos
@@ -3956,19 +4016,30 @@ async function tmGuarda(b){
   } finally { b.disabled = false; }
 }
 $("#v-tienda").addEventListener("input", e => { if (e.target.id === "tRecv"){ tRecv = e.target.value; tCash(); } });
+// Unir a mano: todos los pedidos de los dos montones van juntos y los paga el primero
+$("#v-tienda").addEventListener("change", async e => {
+  const c = e.target.closest("[data-tunirsel]"); if (!c || !c.value || !db) return;
+  const mios = tIds(c.dataset.tunirsel), l = [...mios, ...tIds(c.value)], jefe = mios.find(o => o.id === o.grupo) || mios[0]; if (!jefe) return;
+  c.disabled = true; tUnir = null;
+  try { for (const o of l) await db.collection("tienda_pedidos").doc(o.id).update({grupo:jefe.id, suelto:false}); toast(`Pedidos unidos · lo paga ${jefe.cliente}`); }
+  catch(err){ toast(saveErrMsg(err, "No se pudieron unir.")); }
+  renderTienda();
+});
 async function tSaveAj(patch){ tAjustes = {...tAjustes, ...patch}; await db.doc("tienda/ajustes").set(tAjustes); }
 $("#v-tienda").addEventListener("click", async e => {
   if (!db) return;
   const b = e.target.closest("button"); if (!b) return;
-  const find = id => tPedidos.find(o => o.id === id), upd = (id, d) => db.collection("tienda_pedidos").doc(id).update(d);
+  const find = ids => { const l = tIds(ids); return l.length ? tUno(l) : null; }, upd = async (ids, d) => { for (const id of String(ids).split(",")) await db.collection("tienda_pedidos").doc(id).update(d); };
   try {
-    if (b.dataset.tready){ await upd(b.dataset.tready, {status:"preparado", readyAt:Date.now()}); toast("Marcado como preparado: avisa al cliente"); }
+    if (b.dataset.tunir){ tUnir = tUnir === b.dataset.tunir ? null : b.dataset.tunir; renderTienda(); }
+    else if (b.dataset.tseparar){ await upd(b.dataset.tseparar, {grupo:null, suelto:true}); toast("Pedidos separados"); }
+    else if (b.dataset.tready){ await upd(tIds(b.dataset.tready).filter(o => o.status === "nuevo").map(o => o.id).join(","), {status:"preparado", readyAt:Date.now()}); toast("Marcado como preparado: avisa al cliente"); }
     else if (b.dataset.tback){ await upd(b.dataset.tback, {status:"nuevo"}); }
     else if (b.dataset.tcompra){ const k = b.dataset.key, q = Number(b.dataset.q), vivos = new Set(tCompraLista().map(x => x.k));
       const hecho = Object.fromEntries(Object.entries((tCompra && tCompra.hecho) || {}).filter(([kk]) => vivos.has(kk)));
       if ((hecho[k] || 0) >= q) delete hecho[k]; else hecho[k] = q;
       tCompra = {...tCompra, hecho}; renderCompra(); await db.doc("tienda/compra").set(tCompra); }
-    else if (b.dataset.tmonta){ const o = find(b.dataset.tmonta); if (!o) return; const k = b.dataset.k, h = Array.isArray(o.montado) ? o.montado : [];
+    else if (b.dataset.tmonta){ const o = tPedidos.find(x => x.id === b.dataset.tmonta); if (!o) return; const k = b.dataset.k, h = Array.isArray(o.montado) ? o.montado : [];
       const nuevo = h.includes(k) ? h.filter(x => x !== k) : [...h, k]; o.montado = nuevo; renderTienda(); await upd(o.id, {montado:nuevo}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
