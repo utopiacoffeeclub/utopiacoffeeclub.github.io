@@ -15,14 +15,15 @@ function fake(o){
     img:"img/xmas/carbon.webp", v:[{id:-1, f:"", m:"", p:3090}]});
   if (o.xmasMolienda) tienda.push({id:-104, cat:"xmas", grupo:"UTOPÍA XMAS BOX", nombre:"Te has portado bien", sub:"", desc:"", img:"img/xmas/buenos.webp",
     v:[{id:-4, f:"", m:"En grano", p:4490}, {id:-14, f:"", m:"Molido fino", p:4490}, {id:-24, f:"", m:"Molido grueso", p:4490}]});
+  if (o.ultimo) localStorage.setItem("utopia_ultimo", JSON.stringify(o.ultimo));
   const st = window.__fake = {falla:{...(o.falla || {})}, llamadas:[], pedidos:[]};
   const fallo = fn => { if (st.falla[fn] > 0){ st.falla[fn]--; return true; } return false; };
   window.__rpc = {
     carta_publica(){ st.llamadas.push("carta_publica"); if (fallo("carta_publica")) return Promise.reject(new TypeError("Failed to fetch"));
-      return {data:{abierto: o.abierto !== false, productos, bizum: o.bizum || null}, error:null}; },
+      return {data:{abierto: o.abierto !== false, productos, bizum: o.bizum || null, ...(o.carta || {})}, error:null}; },
     pedido_cliente_pago(a){ st.pedidos.push(a); if (fallo("pedido_cliente_pago")) return {data:null, error:{message:o.error || "x"}};
       return {data:{id:"p1", token:"tk", num:7, total:3.95, metodo:a.p_metodo}, error:null}; },
-    estado_pedido(){ return {data:{status: st.cancelado ? "anulado" : "porcobrar", num:7, customer:"Lucía", total:3.95, items:[]}, error:null}; },
+    estado_pedido(){ return {data:{status: st.cancelado ? "anulado" : "porcobrar", num:7, customer:"Lucía", total:3.95, items:[], ...(o.estado || {}), ...(st.cancelado ? {status:"anulado"} : {})}, error:null}; },
     cancelar_pedido(){ st.llamadas.push("cancelar_pedido"); if (fallo("cancelar_pedido")) return Promise.reject(new TypeError("Failed to fetch"));
       if (fallo("cancelar_pedido_error")) return {data:null, error:{message:"x"}};
       st.cancelado = true; return {data:null, error:null}; },

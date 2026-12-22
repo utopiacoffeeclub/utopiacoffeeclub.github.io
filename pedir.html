@@ -47,6 +47,15 @@ button{cursor:pointer}
 .pill{display:inline-block;margin-top:8px;border:1.5px solid var(--ink);color:var(--ink);border-radius:999px;padding:3px 12px;font-weight:700;font-size:.95rem;letter-spacing:.04em}
 h2{font-family:var(--display);font-weight:400;color:var(--ink);font-size:1.9rem;letter-spacing:.07em;margin:24px 0 8px;display:flex;align-items:center;gap:12px}
 h2::after{content:"";flex:1;height:1.5px;background:var(--ink)}
+.espera{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center;font-weight:600}
+.sellos{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center}
+.sellos div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.sello{width:22px;height:22px;border-radius:50%;border:2px solid #5e0f1c;display:inline-grid;place-items:center;font-size:.72rem;font-weight:700}
+.sello.on{background:#5e0f1c;color:#f8f1e6}
+.para{font-size:1.3rem;font-weight:700;text-align:center;margin:0 0 8px}
+.espera[hidden],.sellos[hidden]{display:none}
+#repetir button{margin:0 0 6px}
+#hora{width:100%;border:1.5px solid var(--line);background:#fff;color:#2b0a10;border-radius:12px;padding:13px 14px;font-size:1.1rem;font-family:inherit}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
 .item .n{font-weight:600;font-size:1.15rem;letter-spacing:.03em;min-width:0;overflow-wrap:anywhere}
@@ -201,14 +210,19 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   <!-- Carta -->
   <div id="vMenu" hidden>
     <p class="intro"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="104" height="117" alt="Bimbo, el perro de Utopía, con su café">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <p class="espera" id="espera" role="status" hidden></p>
+    <div class="sellos" id="sellos" hidden></div>
+    <div id="repetir" hidden></div>
     <div id="menu"></div>
     <div class="card" id="checkout" hidden>
       <div><label for="name">Tu nombre</label></div>
       <input type="text" id="name" maxlength="30" autocomplete="given-name" placeholder="Te llamaremos por este nombre" enterkeyhint="send">
+      <div id="horaBox" hidden><label for="hora">¿Cuándo lo recoges?</label>
+        <select id="hora"></select></div>
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
       <p class="note" id="limit" role="status" hidden></p>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
-      <p class="legal">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="legal"><span id="legalNom">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
       <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
@@ -228,6 +242,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div class="who" id="sWho"></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
     <div id="sBox" aria-live="polite"></div>
+    <div class="sellos" id="sellosSt" hidden></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
     <p class="err" id="cancelErr" role="alert" hidden></p>
@@ -307,8 +322,31 @@ function renderPay(){
   if (!bizum) metodo = "efectivo";
   $("#payPill").textContent = "Pago en caja · efectivo";
   $("#payAlt").textContent = metodo === "bizum" ? "Mejor pago en efectivo en caja" : "¿No llevas efectivo? Pagar por Bizum";
-  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
+  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : $("#hora").value ? "Pagas en caja en efectivo. Tu pedido queda apuntado para esa hora." : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
 }
+
+/* Espera real, hora de recogida, sellos y repetir el último pedido */
+const esperaTxt = x => x && x.min ? (x.delante ? `${x.delante === 1 ? "1 pedido" : x.delante + " pedidos"} delante, unos ${x.min} min` : `Nadie delante, unos ${x.min} min`) : "";
+const horaDe = t => new Date(Number(t)).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Madrid"});
+function sellosHTML(x){
+  const falta = x.cada - 1 - x.van, prox = falta <= 0;
+  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis!" : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
+}
+function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (ok) $(sel).innerHTML = sellosHTML(x); }
+function renderExtra(data){
+  const e = esperaTxt(data.espera); $("#espera").hidden = !e; $("#espera").textContent = e;
+  const fr = Array.isArray(data.franjas) ? data.franjas : [], h = $("#hora"), v = h.value; $("#horaBox").hidden = !fr.length;
+  h.innerHTML = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
+  if ([...h.options].some(o => o.value === v && !o.disabled)) h.value = v;
+  let s = null; try { s = JSON.parse(ls.get("utopia_sellos") || "null"); } catch(e){}
+  pintaSellos("#sellos", data.fidelidad ? s : null);
+  if (data.fidelidad) $("#legalNom").textContent = "Tu nombre se usa para llamarte al recoger el pedido y para contar tus visitas en la tarjeta de sellos.";
+  const l = ultimo(); $("#repetir").hidden = !l.length;
+  $("#repetir").innerHTML = l.length ? `<button type="button" class="btn ghost">Repetir: ${l.map(i => `${Number(i.qty)||1}× ${esc(products.find(p => p.id === i.id).name)}`).join(", ")}</button>` : "";
+}
+function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "[]") || []; } catch(e){} return Array.isArray(l) ? l.filter(i => i && products.some(p => p.id === i.id)) : []; }
+$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; cart.clear(); ultimo().forEach(i => cart.set(i.id, {qty:Math.max(1, Math.min(10, Number(i.qty)||1)), note:String(i.note||"")})); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
+$("#hora").addEventListener("change", () => renderPay());
 
 function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
 
@@ -323,7 +361,7 @@ async function loadMenu(){
   if (!data.abierto){ show("vClosed"); return; }
   products = data.productos || []; bizum = data.bizum || null; renderPay();
   [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
-  renderMenu(); show("vMenu");
+  renderMenu(); renderExtra(data); show("vMenu");
 }
 const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
 function renderMenu(){
@@ -370,7 +408,7 @@ function ding(){
   try { navigator.vibrate && navigator.vibrate([250,120,250]); } catch(e){}
   try { if (!actx || actx.state !== "running") return; [880, 1175, 1568].forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; const t = actx.currentTime + i*.18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.25); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.27); }); } catch(e){}
 }
-const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
+const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora se acaba de llenar. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
 $("#order").addEventListener("click", async () => {
   unlock();
   const name = $("#name").value.trim(), err = $("#err"); err.hidden = true;
@@ -378,20 +416,21 @@ $("#order").addEventListener("click", async () => {
   if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").setAttribute("aria-invalid", "true"); $("#name").setAttribute("aria-describedby", "err"); $("#name").focus(); return; }
   const items = [...cart].map(([id, c]) => ({id, qty:c.qty, note:c.note || ""}));
   if (!items.length) return;
+  const recoger = Number($("#hora").value) || null;
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
-    const {data, error} = await sb.rpc("pedido_cliente_pago", {p_nombre:name, p_items:items, p_metodo:metodo});
+    const {data, error} = await sb.rpc("pedido_cliente_pago", {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})});
     if (error){
       const code = Object.keys(ERR).find(k => String(error.message).includes(k));
       err.textContent = code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
-      if (code === "agotado" || code === "cerrado") loadMenu();
+      if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
       return;
     }
-    ls.set("utopia_nombre", name);
+    ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
     current = {id:data.id, token:data.token};
     ls.set("utopia_pedido", JSON.stringify({...current, t:Date.now()}));
     cart.clear(); renderMenu();
-    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum}); startPoll();
+    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); startPoll();
   } catch(e){
     err.textContent = "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
@@ -406,6 +445,9 @@ function showStatus(s){
   $("#sItems").innerHTML = (s.items||[]).map(i => `<li><b>${i.qty}×</b> ${esc(i.name || (products.find(p => p.id === i.id)||{}).name || "")}${i.note ? ` · <span class="p">${esc(i.note)}</span>` : ""}</li>`).join("");
   const st = s.status, step = st === "porcobrar" ? 1 : st === "nuevo" ? 2 : (st === "listo" || st === "entregado") ? 3 : 0;
   ["t1","t2","t3"].forEach((t,i) => $("#"+t).classList.toggle("on", step > i));
+  const cola = esperaTxt(s.espera), para = s.recoger ? `<p class="para">Para las ${horaDe(s.recoger)}</p>` : "";
+  if (s.sellos) ls.set("utopia_sellos", JSON.stringify(s.sellos));
+  pintaSellos("#sellosSt", s.sellos);
   let box = "";
   if (st === "porcobrar" && s.metodo === "bizum" && s.bizum){
     box = `<div class="big pay"><b>Haz un Bizum de ${eur(s.total)}</b>
@@ -413,11 +455,12 @@ function showStatus(s){
       <div class="bz"><span>Importe</span><strong>${eur(s.total)}</strong><button type="button" class="copy" data-copy="${String(Number(s.total).toFixed(2)).replace(".", ",")}">Copiar</button></div>
       En cuanto nos llegue, empezamos a prepararlo. ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
-  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.</div>`;
-  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>Lo estamos preparando</b>Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.</div>`;
+  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${cola ? `<br>${cola}` : ""}</div>`;
+  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.</div>`;
   else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.</div>`;
   else if (st === "entregado") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-listo.webp" width="180" height="209" alt="Bimbo con su comida, con el pulgar arriba"><b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
+  if (para && (st === "porcobrar" || st === "nuevo")) box = para + box;
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
   $("#cancel").hidden = st !== "porcobrar";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;

@@ -418,6 +418,9 @@ body.in-setup .top .tabs,body.in-setup .cartbar{display:none!important}
 body.limpia #barTot:not(:empty){display:block}
 .exrow{display:flex;gap:8px;align-items:center;padding:4px 0}
 .exrow b{flex:1;min-width:0}
+.firow{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;color:var(--ink);font-size:1rem}
+.ficha{display:grid;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ficha p{margin:0}
 .notechips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px;font-size:.88rem;font-weight:600;color:var(--muted)}
 .kpi b,.change b,.sug b,.role b{font-weight:400}
 /* Bizum */
@@ -431,6 +434,7 @@ body.limpia #barTot:not(:empty){display:block}
 .deudor .dhead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .deudor .dline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.95rem}
 .bizumbox{background:var(--ready-soft);border:1.5px solid var(--ready);border-radius:10px;padding:12px 14px;font-size:1.05rem}
+.tag.hora{background:var(--accent);color:var(--accent-ink)}
 .tag.biz{background:var(--ready-soft);color:var(--ready)}
 /* Pedidos del móvil (QR) */
 .webord{border:1.5px solid var(--gold);background:var(--gold-soft)}
@@ -661,6 +665,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <datalist id="custList"></datalist>
           <div id="regularBox"></div></div>
         <div id="loyalBox"></div>
+        <div id="bonoBox"></div>
         <div class="total"><span>Total</span><span id="cartTotal">0,00 €</span></div>
         <div class="toggles">
           <button type="button" class="sw" id="invBtn" aria-pressed="false">Invitación</button>
@@ -851,6 +856,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </div>
 
     <section><details class="fold" id="f-cajasugs"><summary class="sec-h"><h2>Sugerencias de caja</h2><span class="count" id="cajaSugCount"></span></summary><div class="foldbody"><div class="sugs" id="cajaSugs"></div></div></details></section>
+    <section><details class="fold" id="f-clientes"><summary class="sec-h"><h2>Clientes y bonos</h2><span class="count" id="fiCount"></span></summary><div class="foldbody"><div class="ticket">
+      <div class="field"><label for="fiBusca">Busca un cliente</label><input type="text" id="fiBusca" autocomplete="off" maxlength="40" placeholder="Nombre"></div>
+      <div id="fiLista"></div></div></div></details></section>
     <section><details class="fold" id="f-closes"><summary class="sec-h"><h2>Cierres anteriores</h2></summary><div class="foldbody"><div id="closesList"></div><div id="corBox"></div></div></details></section>
   </div>
 
@@ -1103,6 +1111,8 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </section></div>
     <div data-ajp="qr" hidden><section><div class="card" style="display:grid;gap:12px">
         <div class="toggles"><button type="button" class="sw" id="webToggle" aria-pressed="true">Aceptar pedidos de clientes por QR</button></div>
+        <div class="toggles"><button type="button" class="sw" id="horaToggle" aria-pressed="true">Pueden pedir para una hora</button>
+          <label class="check" for="franjaMax">máximo <input type="number" id="franjaMax" min="1" max="20" step="1" style="width:70px"> pedidos cada 10 min</label></div>
         <div class="field" style="max-width:260px"><label for="bizumIn">Número de Bizum (vacío = sin Bizum)</label><input type="text" id="bizumIn" inputmode="tel" autocomplete="off" placeholder="600 00 00 00"></div>
         <div class="toggles"><button type="button" class="sw" id="fidToggle" aria-pressed="true">Fidelidad: una bebida gratis</button>
           <label class="check" for="fidCada">cada <input type="number" id="fidCada" min="2" max="30" step="1" style="width:70px"> visitas</label></div>
@@ -1137,7 +1147,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div>
         <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 103</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
+        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 104</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
         <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
           <b>Compartir la app de pedidos de los clientes</b>
@@ -1610,7 +1620,7 @@ function aggregate(list){
     if (!o.invitacion){ const ids = [...new Set((o.items||[]).map(i => i.id).filter(Boolean))].sort(); for (let x = 0; x < ids.length; x++) for (let y = x+1; y < ids.length; y++){ const k = ids[x] + "|" + ids[y]; a.pares[k] = (a.pares[k]||0) + 1; } }
     const h = new Date(o.createdAt).getHours(); const hh = a.horas[h] || (a.horas[h] = {n:0, c:0}); hh.n++; hh.c += tc;
     // Tiempo desde que cobras hasta que la barra lo marca listo
-    if (o.readyAt && (o.items||[]).some(i => i.station !== "cocina")){
+    if (o.readyAt && !o.recoger && (o.items||[]).some(i => i.station !== "cocina")){
       const w = o.readyAt - o.createdAt;
       if (w > 0 && w < 3*3600000){ a.espera.n++; a.espera.s += w; a.espera.max = Math.max(a.espera.max, w); if (w > 300000) a.espera.over++; hh.wn = (hh.wn||0)+1; hh.ws = (hh.ws||0)+w; }
     }
@@ -1661,6 +1671,11 @@ function merge(recs){
 let pedMode = lsGet("pedMode") === "entregar" ? "entregar" : "cobrar";
 // Pedidos abiertos de días anteriores (fecha de Madrid): van aparte, sin contar ni avisar (Ajustes → Equipo)
 const otrosDiasOn = () => !(config && config.otrosDias === false);
+// Pedido del móvil para una hora: cuenta como hecho 8 minutos antes, así se pone en su sitio de la cola y no sale como retrasado
+const turnoDe = o => o.recoger ? Math.max(o.createdAt||0, o.recoger - 8*60000) : (o.createdAt||0);
+const paraHora = o => o.recoger ? `<span class="tag hora">Para las ${hhmm(o.recoger)}</span>` : "";
+const aunNo = o => !!o.recoger && turnoDe(o) > Date.now();
+const minsDe = o => aunNo(o) ? "" : `<span class="mins" data-t="${turnoDe(o)}">${minsTxt(turnoDe(o))}</span>`;
 const deOtroDia = o => otrosDiasOn() && !!o.createdAt && dayKey(o.createdAt) < dayKey();
 const abiertos = st => orders.filter(o => o.status === st && !deOtroDia(o));
 function pendingForMe(){
@@ -1692,20 +1707,21 @@ let webOrderId = null;
 const WEB_CADUCA = 30*60000;
 function renderWeb(){
   const list = orders.filter(o => o.status === "porcobrar").sort((a,b) => a.createdAt - b.createdAt);
-  const live = list.filter(o => Date.now() - o.createdAt < WEB_CADUCA);
+  const live = list.filter(o => Date.now() - turnoDe(o) < WEB_CADUCA);
   $("#webSec").hidden = !list.length;
   $("#webCount").textContent = list.length || "";
   const b = $("#webBadge"); b.hidden = !live.length; b.textContent = live.length;
   $("#webList").innerHTML = list.map(o => {
-    const old = Date.now() - o.createdAt >= WEB_CADUCA, charging = webOrderId === o.id;
+    const old = Date.now() - turnoDe(o) >= WEB_CADUCA, charging = webOrderId === o.id;
     return `<div class="pend wrap webord ${old ? "old" : ""} ${charging ? "charging" : ""}">
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}</span>
-      <b>${eur(o.total)}</b>${o.metodo === "bizum" ? `<span class="tag biz">Bizum</span>` : ""}<span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span>
+      <b>${eur(o.total)}</b>${o.metodo === "bizum" ? `<span class="tag biz">Bizum</span>` : ""}${paraHora(o)}<span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span>
       <ul class="lines inorder">${(o.items||[]).map(it => `<li><span class="q">${it.qty}×</span><span class="iname"><span>${esc(it.name)}${it.note ? ` <span class="note">· ${esc(it.note)}</span>` : ""}</span></span></li>`).join("")}</ul>
       <div class="row" style="flex-basis:100%">
         ${charging ? `<span class="tag ok">Cobrando abajo…</span>` : o.metodo === "bizum"
           ? `<button type="button" class="btn primary" data-webbizum="${o.id}" style="flex:1">Bizum recibido</button><button type="button" class="btn small" data-webpay="${o.id}">Paga en efectivo</button>`
           : `<button type="button" class="btn primary" data-webpay="${o.id}" style="flex:1">${old ? "Ha venido: cobrar" : "Cobrar"}</button>`}
+        ${o.recoger && !charging && o.metodo !== "bizum" ? `<button type="button" class="btn small" data-websin="${o.id}">Preparar sin cobrar</button>` : ""}
         <button type="button" class="btn ghost danger" data-webcancel="${o.id}">${old ? "Descartar" : "Anular"}</button>
       </div>
     </div>`;
@@ -1753,6 +1769,13 @@ $("#v-pedidos").addEventListener("click", e => {
   if (bz && db){
     const o = orders.find(x => x.id === bz.dataset.webbizum && x.status === "porcobrar"); if (!o) return;
     confirmTap(bz, "bz"+o.id, `¿Te han llegado ${eur(o.total)}? Toca otra vez`, () => { bz.disabled = true; payWebBizum(o); });
+    return;
+  }
+  const ws = e.target.closest("[data-websin]");
+  if (ws && db){
+    const o = orders.find(x => x.id === ws.dataset.websin && x.status === "porcobrar"); if (!o) return;
+    confirmTap(ws, "ws"+o.id, "¿A la cafetera sin cobrar?", () => { const now = Date.now(), bar = (o.items||[]).some(i => i.station !== "cocina"); if (webOrderId === o.id) stopWebCharge();
+      upd(o.id, {status:bar ? "nuevo" : "listo", pay:"pendiente", metodo:"pendiente", received:0, change:0, propina:0, readyAt:bar ? null : now, createdAt:now, day:dayKey(now), pedidoEn:o.createdAt}, `#${pad(o.num)} ${o.customer} · a la cafetera, queda sin cobrar ${eur(o.total)}`); saveRegular(o.customer, o.items||[], now); });
     return;
   }
   if (stop){ stopWebCharge(); return; }
@@ -1913,10 +1936,25 @@ function cartAdd(id, qty = 1, note = "", ex = []){   // suma a la línea igual o
 }
 const sinExtras = (note, ex) => (ex||[]).reduce((t,x) => t.split(", ").filter((p, i, l) => p !== x.n || l.indexOf(p) !== i).join(", "), String(note||""));
 const itemsNota = c => [...(c.ex||[]).map(x => x.n), (c.note||"").trim()].filter(Boolean).join(", ");
+/* Bono de bebidas: se paga por adelantado y se va descontando. usos = {pedido: cuántas}, así un reintento no descuenta dos veces */
+let bonos = [], bonoOn = false;
+const bonoQueda = b => (Number(b.total)||0) - Object.values(b.usos||{}).reduce((a,x) => a + (Number(x)||0), 0);
+const bonoDe = name => { const k = slug(name); return k ? bonos.filter(b => b.k === k && !b.anulado && bonoQueda(b) > 0).sort((a,b) => a.t - b.t)[0] || null : null; };
+function bonoCubre(){   // qué bebidas del ticket paga: primero las más caras, y cada una hasta el tope del bono
+  const b = !invMode && !useNumber ? bonoDe($("#cust").value.trim()) : null, r = {b, n:0, c:0, max:0, por:{}}; if (!b) return r;
+  const u = [...cart].flatMap(([k,c]) => { const m = menu.find(x => x.id === cid(k)); return m && prepKind(m, m.name) !== "otro" ? Array(c.qty).fill({k, c:Math.min(cents(m.price), cents(b.tope) || Infinity)}) : []; }).sort((x,y) => y.c - x.c).slice(0, bonoQueda(b));
+  r.max = u.length; if (bonoOn) u.forEach(x => { r.n++; r.c += x.c; const p = r.por[x.k] || (r.por[x.k] = {n:0, c:x.c}); p.n++; });
+  return r;
+}
+function renderBono(){
+  const x = bonoCubre(), q = x.b ? bonoQueda(x.b) : 0;
+  setHTML($("#bonoBox"), !x.b ? "" : `<div class="loyal ${x.n ? "on" : ""}"><span><b>Bono de ${esc(x.b.nombre)}:</b> ${x.n ? `paga ${x.n} · ${q - x.n === 1 ? "queda 1" : `quedan ${q - x.n}`}` : `${q === 1 ? "queda 1" : `quedan ${q}`}`}</span>${x.max ? `<button type="button" class="btn small ${x.n ? "" : "primary"}">${x.n ? "Quitar" : "Usar el bono"}</button>` : ""}</div>`);
+}
+$("#bonoBox").addEventListener("click", e => { if (!e.target.closest("button")) return; bonoOn = !bonoOn; if (bonoOn) freeItemId = null; renderCart(); });
 /* Descuento del pedido: un % o unos euros, con su motivo */
 let dtoOn = false, dtoPct = 0;
 function dtoC(base){ if (!dtoOn || invMode) return 0; const v = parseMoney($("#dtoEur").value); return Math.max(0, Math.min(base, $("#dtoEur").value.trim() ? (isNaN(v) ? 0 : cents(v)) : Math.round(base*dtoPct/100))); }
-function limpiaCobro(){ dtoOn = false; dtoPct = 0; ["#dtoEur","#dtoMot","#bizParte"].forEach(x => $(x).value = ""); }
+function limpiaCobro(){ bonoOn = false; dtoOn = false; dtoPct = 0; ["#dtoEur","#dtoMot","#bizParte"].forEach(x => $(x).value = ""); }
 $("#dtoBtn").addEventListener("click", () => { dtoOn = !dtoOn; if (!dtoOn){ dtoPct = 0; $("#dtoEur").value = $("#dtoMot").value = ""; } else invMode = null; renderCart(); });
 $("#dtoBox").addEventListener("click", e => { const b = e.target.closest("[data-dto]"); if (!b) return; dtoPct = dtoPct === Number(b.dataset.dto) ? 0 : Number(b.dataset.dto); $("#dtoEur").value = ""; renderCart(); });
 $("#dtoEur").addEventListener("input", () => { dtoPct = 0; renderCart(); });
@@ -1939,12 +1977,13 @@ $("#mixArea").addEventListener("click", e => {
 });
 $("#bizParte").addEventListener("input", () => { renderMix(); renderCash(); });
 function cartTotal(){
+  if (bonoOn) freeItemId = null;
   let full = 0, n = 0;
   cart.forEach((c,k) => { const m = menu.find(x => x.id === cid(k)); if (m){ full += c.qty*cents(linP(m, c)); n += c.qty; } });
   const fk = freeItemId && cartKey(freeItemId), freeM = fk ? menu.find(x => x.id === freeItemId) : null;
-  const disc = freeM ? cents(linP(freeM, cart.get(fk))) : 0, dto = dtoC(full - disc);
-  const t = invMode ? 0 : Math.max(0, full - disc - dto);
-  return {t:t/100, n, full:full/100, disc:(disc + dto)/100, dto};
+  const disc = freeM ? cents(linP(freeM, cart.get(fk))) : 0, bono = bonoCubre().c, dto = dtoC(full - disc - bono);
+  const t = invMode ? 0 : Math.max(0, full - disc - bono - dto);
+  return {t:t/100, n, full:full/100, disc:(disc + bono + dto)/100, dto};
 }
 function renderCart(){
   [...cart.keys()].forEach(id => { if (gotMenu && !menu.find(m => m.id === cid(id))) cart.delete(id); });
@@ -1962,6 +2001,7 @@ function renderCart(){
     </div>`;
   }).join("");
   renderLoyal();   // antes del total: puede quitar el regalo si el cliente ya no es el mismo
+  renderBono();
   const {t, n, full, disc} = cartTotal();
   $("#cartTotal").innerHTML = (invMode || disc) && full ? `<s class="mins">${eur(full)}</s> ${eur(t)}` : eur(t);
   $("#invBtn").setAttribute("aria-pressed", String(invMode === "invitacion"));
@@ -2210,14 +2250,14 @@ function renderFinished(){
     </div>`; }).join("");
 }
 function renderPending(){
-  const list = abiertos("nuevo").sort((a,b) => a.createdAt-b.createdAt);
+  const list = abiertos("nuevo").sort((a,b) => turnoDe(a)-turnoDe(b));
   $("#pendCount").textContent = list.length || "";
   const cups = vasosCaja();
   $("#pendList").innerHTML = list.length ? list.map(o => {
     const bar = (o.items||[]).filter(i => !mine(i));
-    return `<div class="pend wrap ${mins(o.createdAt) >= 5 ? "late" : ""}">
+    return `<div class="pend wrap ${mins(turnoDe(o)) >= 5 ? "late" : ""}">
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}${o.pay === "pendiente" ? `<span class="unpaidtag">SIN COBRAR · ${eur(o.total)}</span>` : ""}</span>
-      <span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span>
+      ${paraHora(o)}${minsDe(o)}
       ${soloOn() ? `<button type="button" class="btn primary small" data-soloopen="${o.id}">Preparar</button>` : ""}
       <button type="button" class="btn ghost danger" data-cancel="${o.id}">Anular</button>
       <ul class="lines inorder">${(o.items||[]).map((it,i) => itemLine(o, it, i)).join("")}</ul>
@@ -2231,7 +2271,7 @@ function renderPending(){
 // «Trabajo solo»: el pedido recién cobrado, en grande, para prepararlo y entregarlo
 let soloId = null;
 const soloOn = () => lsGet("solo") === "1";
-const soloCola = sin => [...abiertos("nuevo"), ...abiertos("listo")].filter(o => o.id !== sin).sort((a,b) => a.createdAt - b.createdAt);
+const soloCola = sin => [...abiertos("nuevo"), ...abiertos("listo")].filter(o => o.id !== sin).sort((a,b) => turnoDe(a) - turnoDe(b));
 function renderSolo(){
   const o = soloId && orders.find(x => x.id === soloId), box = $("#soloPanel"), cola = soloOn() ? soloCola(soloId) : [], cb = $("#soloCola");
   cb.hidden = !cola.length;
@@ -2277,6 +2317,63 @@ $("#cartLines").addEventListener("input", e => { const id = e.target.dataset.not
 $("#toTicket").addEventListener("click", () => { $("#ticketSec").scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(() => { if (!$("#cust").value) $("#cust").focus({preventScroll:true}); }, 400); });
 
 function showErr(msg){ const e = $("#sendErr"); e.textContent = msg; e.hidden = !msg; }
+/* Dinero → Caja: ficha de cliente y bonos. Las visitas salen de los cierres (se guarda quién y cuánto) y de los pedidos de la caja abierta */
+let fiAbre = null, fiPer = 30;
+function visitasDe(k, dias){
+  const d0 = dias ? new Date(Date.now() - dias*864e5).setHours(0,0,0,0) : 0, l = [];
+  records(d0).forEach(r => (r.mins||[]).forEach(([m, c, q]) => { if (q === k && r.t >= d0) l.push({t:new Date(r.t).setHours(0, m, 0, 0), c}); }));
+  return l.sort((a,b) => b.t - a.t);
+}
+function debeDe(k){ return unpaidGroups().filter(g => slug(g.name) === k).reduce((a,g) => a + g.tc, 0); }
+function fichaHTML(k, nombre){
+  const c = clientes.find(x => x.id === k), v = visitasDe(k, fiPer), tot = v.reduce((a,x) => a + x.c, 0), debe = debeDe(k), bs = bonos.filter(b => b.k === k && !b.anulado).sort((a,b) => b.t - a.t);
+  const toma = Object.entries((c && c.toma) || {}).map(([id, q]) => [menu.find(m => m.id === id)?.name, q]).filter(x => x[0]).sort((a,b) => b[1] - a[1]).slice(0, 4);
+  const ti = tPedidos.filter(o => slug(o.cliente) === k && o.status !== "cancelado"), open = !!(shift && shift.open);
+  return `<div class="ficha"><div class="seg">${[[30,"30 días"],[90,"3 meses"],[0,"Todo"]].map(([d, t]) => `<button type="button" data-fiper="${d}" aria-pressed="${fiPer === d}">${t}</button>`).join("")}</div>
+    <p><b>${v.length} ${v.length === 1 ? "visita" : "visitas"}</b> · ${eurC(tot)}${v.length ? ` · ${eurC(Math.round(tot/v.length))} de media` : ""}</p>
+    ${debe ? `<p class="unpaidtag" style="justify-self:start">Debe ${eurC(debe)}</p>` : ""}
+    ${toma.length ? `<p>Suele tomar: ${toma.map(([t, q]) => `${esc(t)} (${q})`).join(", ")}</p>` : c && c.ultimo && c.ultimo.length ? `<p>Lo último: ${c.ultimo.map(i => esc(i.name)).join(", ")}</p>` : ""}
+    ${ti.length ? `<p>Tienda: ${ti.length} ${ti.length === 1 ? "pedido" : "pedidos"} · ${eurC(ti.reduce((a,o) => a + cents(o.total), 0))}</p>` : ""}
+    ${v.length ? `<p class="hint">${v.slice(0, 12).map(x => `${dmy(x.t)} ${eurC(x.c)}`).join(" · ")}</p>` : ""}
+    ${bs.map(b => `<p><b>Bono:</b> ${bonoQueda(b) === 1 ? "queda 1" : `quedan ${bonoQueda(b)}`} de ${b.total} · ${eur(b.precio)} el ${dmy(b.t)}</p>`).join("")}
+    ${open ? `<details class="fold" id="f-bonoNuevo"><summary><b>Vender un bono</b></summary><div class="addform">
+      <div class="field"><label for="boN">Bebidas</label><input type="text" id="boN" inputmode="numeric" value="${cfg("bonoN", 10)}"></div>
+      <div class="field"><label for="boP">Precio (€)</label><input type="text" id="boP" inputmode="decimal" value="${config && config.bonoP ? String(config.bonoP).replace(".", ",") : ""}" placeholder="20,00"></div>
+      <div class="field"><label for="boT">Cubre bebidas de hasta (€)</label><input type="text" id="boT" inputmode="decimal" value="${String(cfg("bonoT", 2.5)).replace(".", ",")}"></div>
+      <p class="hint" style="grid-column:1/-1">Si pide una más cara o con extras, paga la diferencia.</p>
+      <button type="button" class="btn primary" data-bovende="efectivo">Cobrado en efectivo</button>${bizumNum() ? `<button type="button" class="btn" data-bovende="bizum">Cobrado por Bizum</button>` : ""}</div></details>` : `<p class="hint">Para vender un bono, abre la caja.</p>`}</div>`;
+}
+function renderFichas(){
+  if ($("#fiLista").contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  const q = $("#fiBusca").value.trim(), k = slug(q), abierto = $("#f-bonoNuevo")?.open;
+  const con = new Set(bonos.filter(b => !b.anulado && bonoQueda(b) > 0).map(b => b.k)); $("#fiCount").textContent = con.size ? `${con.size} con bono` : "";
+  const todos = new Map(clientes.map(c => [c.id, c.nombre])); bonos.forEach(b => { if (!todos.has(b.k)) todos.set(b.k, b.nombre); });
+  let l = [...todos].map(([id, nombre]) => ({id, nombre})).filter(c => k ? c.id.includes(k) : con.has(c.id) || c.id === fiAbre).slice(0, 12);
+  if (k) l.sort((a,b) => (b.id === k) - (a.id === k)); if (k && !todos.has(k)) l.push({id:k, nombre:q, nueva:true});
+  setHTML($("#fiLista"), l.map(c => `<button type="button" class="firow" data-ficha="${esc(c.id)}" data-nom="${esc(c.nombre)}" aria-expanded="${fiAbre === c.id}"><b>${esc(c.nombre)}</b><span class="mins">${c.nueva && fiAbre !== c.id ? "Abrir ficha nueva" : con.has(c.id) ? "con bono" : ""}</span></button>${fiAbre === c.id ? fichaHTML(c.id, c.nombre) : ""}`).join("") || `<p class="hint">Escribe un nombre para ver su ficha o venderle un bono.</p>`);
+  if (abierto && $("#f-bonoNuevo")) $("#f-bonoNuevo").open = true;
+}
+$("#fiBusca").addEventListener("input", () => { fiAbre = null; renderFichas(); });
+$("#fiLista").addEventListener("click", e => {
+  const f = e.target.closest("[data-ficha]"), p = e.target.closest("[data-fiper]"), v = e.target.closest("[data-bovende]");
+  if (f){ fiAbre = fiAbre === f.dataset.ficha ? null : f.dataset.ficha; renderFichas(); return; }
+  if (p){ fiPer = Number(p.dataset.fiper); renderFichas(); return; }
+  if (!v) return;
+  const N = Math.round(parseMoney($("#boN").value)), P = parseMoney($("#boP").value), T = parseMoney($("#boT").value), nombre = $(`[data-ficha="${CSS.escape(fiAbre)}"]`).dataset.nom, k = fiAbre, m = v.dataset.bovende;
+  if (!(N > 0 && N <= 100) || !(P > 0) || !(T > 0)){ toast("Pon cuántas bebidas, el precio y hasta cuánto cubre"); return; }
+  confirmTap(v, ["bono", k, N, P, T, m].join("|"), `¿Cobrado ${eur(P)}?`, async () => {
+    if (!(shift && shift.open)){ toast("Abre la caja primero"); return; }
+    const now = Date.now(), oid = db.collection("orders").doc().id, bid = db.collection("bonos").doc().id, precio = cents(P)/100, num = today().reduce((x,o) => Math.max(x, o.num||0), 0) + 1;
+    v.disabled = true;
+    try {
+      // La venta es un pedido ya entregado: así suma hoy en ventas, en el cajón o en Bizum, como todo lo demás
+      await writeOrQueue({k:"set", col:"orders", id:oid, data:{num, customer:nombre, items:[{id:"bono", name:`Bono de ${N} bebidas`, group:"Bonos", station:"cocina", note:"", qty:1, price:precio}], total:precio, pay:m, metodo:m, received:precio, change:0, propina:0, invitacion:null, status:"entregado", readyAt:now, deliveredAt:now, entregados:[], bonoVenta:bid, createdAt:now, day:dayKey(now)}});
+      await writeOrQueue({k:"set", col:"bonos", id:bid, data:{k, nombre, total:N, precio, tope:cents(T)/100, t:now, usos:{}, pedido:oid}});
+      if (!config || config.bonoP !== precio || config.bonoN !== N || config.bonoT !== cents(T)/100) await setCfg({bonoP:precio, bonoN:N, bonoT:cents(T)/100});
+      document.activeElement && document.activeElement.blur(); toast(`Bono de ${nombre} · ${eur(precio)}${m === "bizum" ? " por Bizum" : " · entra en la caja"}${enCola()}`); $("#fiLista")._h = null; renderFichas();
+    } catch(err){ v.disabled = false; toast(saveErrMsg(err, "No se pudo guardar el bono.")); }
+  });
+});
 /* Almacén → Carta: extras de las bebidas */
 function renderExtras(){ setHTML($("#exList"), extrasCfg().map(x => `<div class="exrow"><b>${esc(x.n)}</b><span>${cents(x.p) ? "+" + eur(x.p) : "gratis"}</span><button type="button" class="btn small" data-exdel="${esc(x.id)}">Quitar</button></div>`).join("") || `<p class="hint">Sin extras.</p>`); }
 $("#exAdd").addEventListener("click", async () => {
@@ -2393,7 +2490,7 @@ function findRegular(name){ const k = slug(name); return k ? clientes.find(c => 
 async function saveRegular(name, items, now){
   const k = slug(name); if (!k || !db) return;
   const prev = clientes.find(c => c.id === k);
-  try { await db.collection("clientes").doc(k).set({nombre:name, ultimo: items.map(i => ({id:i.id, name:i.name, qty:i.qty, note:i.note||"", ...(i.extras ? {extras:i.extras} : {})})), veces:(prev?.veces||0)+1, t:now}); } catch(e){}
+  try { await db.collection("clientes").doc(k).set({nombre:name, toma: items.reduce((t,i) => i.id ? {...t, [i.id]:(t[i.id]||0) + i.qty} : t, prev?.toma || {}), ultimo: items.map(i => ({id:i.id, name:i.name, qty:i.qty, note:i.note||"", ...(i.extras ? {extras:i.extras} : {})})), veces:(prev?.veces||0)+1, t:now}); } catch(e){}
 }
 // Sugerencias de nombres: solo se rehacen cuando cambian los clientes, nunca al escribir
 // (en el Safari del iPad rehacer 200 opciones con cada letra deja el teclado muy lento)
@@ -2429,7 +2526,7 @@ function renderLoyal(){
 }
 $("#loyalBox").addEventListener("click", e => {
   const b = e.target.closest("[data-loyal]"); if (!b) return;
-  freeItemId = b.dataset.loyal === "off" ? null : b.dataset.loyal; renderCart();
+  freeItemId = b.dataset.loyal === "off" ? null : b.dataset.loyal; if (freeItemId) bonoOn = false; renderCart();
 });
 ["invBtn","casaBtn"].forEach(id => $("#"+id).addEventListener("click", () => {
   const mode = id === "invBtn" ? "invitacion" : "casa";
@@ -2463,7 +2560,7 @@ async function sendOrder(unpaid){
   const nextNum = webO ? webO.num : today().reduce((mx,o) => Math.max(mx, o.num||0), 0) + 1;
   const name = $("#cust").value.trim() || (useNumber ? "Nº " + nextNum : invMode === "casa" ? "Casa" : invMode === "invitacion" ? "Invitación" : "");
   if (!name){ showErr("Escribe el nombre del cliente o pulsa «Usar nº»."); $("#cust").focus(); return; }
-  const libre = freeItemId ? cartKey(freeItemId) : null;
+  const usa = bonoCubre(), libre = freeItemId ? cartKey(freeItemId) : null;
   const items = [...cart].flatMap(([k,c]) => {
     const id = cid(k), m = menu.find(x => x.id === id); if (!m) return [];
     const base = {id, name:m.name, group:m.especial ? "Edición limitada" : (m.group||""), station:m.station||"barra", note:itemsNota(c), ...((c.ex||[]).length ? {extras:c.ex} : {})}, price = linP(m, c);
@@ -2473,6 +2570,8 @@ async function sendOrder(unpaid){
       arr.push({...base, qty:1, price:0, precioCarta:price, gratis:"fidelidad", note:[base.note, "Gratis por fidelidad"].filter(Boolean).join(", ")});
       return arr;
     }
+    const bo = usa.por[k];
+    if (bo) return [...(c.qty > bo.n ? [{...base, qty:c.qty - bo.n, price}] : []), {...base, qty:bo.n, price:(cents(price) - bo.c)/100, precioCarta:price, bono:true}];
     return [{...base, qty:c.qty, price}];
   });
   const dto = cartTotal().dto, total = (items.reduce((s,i) => s + i.qty*cents(i.price), 0) - (invMode ? 0 : dto))/100;
@@ -2493,7 +2592,7 @@ async function sendOrder(unpaid){
   try {
     const pm = unpaid ? "pendiente" : mix ? "mixto" : biz ? "bizum" : debe ? "debe" : "efectivo";
     const fields = {num, customer:name, items, total, pay: pm, metodo: pm, received: debe || unpaid ? 0 : rc/100, change:(rc-tc-tip)/100, propina:tip/100, invitacion:invMode||null,
-      ...(mix ? {parteBizum:parte/100} : {}), ...(dto ? {descuento:dto/100, descMotivo:$("#dtoMot").value.trim()} : {}),
+      ...(usa.n ? {bonoId:usa.b.id, bonoN:usa.n} : {}), ...(mix ? {parteBizum:parte/100} : {}), ...(dto ? {descuento:dto/100, descMotivo:$("#dtoMot").value.trim()} : {}),
       status: st, readyAt: hasBar ? null : now, deliveredAt: st === "entregado" ? now : null, entregados:[]};
     // Un pedido del móvil se cobra ahora: cuenta desde este momento (para la caja y la espera en barra)
     const oid = webO ? webO.id : db.collection("orders").doc().id;
@@ -2501,6 +2600,7 @@ async function sendOrder(unpaid){
       ? await writeOrQueue({k:"update", col:"orders", id:oid, data:{...fields, createdAt:now, day:dayKey(now), pedidoEn:webO.createdAt}})
       : await writeOrQueue({k:"set", col:"orders", id:oid, data:{...fields, createdAt:now, day:dayKey(now)}});
     if (soloOn() && st !== "entregado") soloId = oid;
+    if (usa.n) writeOrQueue({k:"update", col:"bonos", id:usa.b.id, data:{usos:{[oid]:usa.n}}}).catch(() => toast("Ojo: no se pudo descontar del bono"));
     webOrderId = null;
     if (debe) addDebt({nombre:name, importe:total, concepto: items.map(i => `${i.qty > 1 ? i.qty + "× " : ""}${i.name}`).join(", "), t:now}).catch(() => toast("Ojo: no se pudo apuntar la deuda, apúntala a mano en Caja"));
     if (!useNumber && invMode !== "casa") saveRegular(name, items, now);
@@ -2522,13 +2622,18 @@ async function upd(id, data, okMsg){
 let outbox = []; try { outbox = JSON.parse(lsGet("outbox") || "[]"); if (!Array.isArray(outbox)) outbox = []; } catch(e){ outbox = []; }
 let flushing = false, ordersRaw = [];
 const saveOutbox = () => lsSet("outbox", JSON.stringify(outbox));
-const crudo = {deudas:[], tienda_pedidos:[], gastos:[], fuerte:[], dinero:[]}; let shiftCrudo = null;   // lo que hay en la base; encima va lo que está en cola
+const crudo = {deudas:[], tienda_pedidos:[], gastos:[], fuerte:[], dinero:[], bonos:[]}; let shiftCrudo = null;   // lo que hay en la base; encima va lo que está en cola
 const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const withTimeout = (p, ms = 8000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
 const isNetErr = e => !e || !e.code || ["unavailable", "timeout"].includes(e.code);
 function doOp(op){ const ref = db.collection(op.col).doc(op.id); return op.k === "caja" ? cajaEnvia(op) : op.k === "del" ? ref.delete() : op.k === "set" || op.k === "put" ? ref.set(op.data) : ref.update(op.data); }
 // Alta y borrado que también funcionan sin conexión
 async function nuevo(col, d){ const id = db.collection(col).doc().id; await writeOrQueue({k:"set", col, id, data:d}); return id; }
+// Anular o recuperar un pedido: el bono gastado vuelve (o se vuelve a gastar), y un bono vendido se anula con su venta
+async function bonoVuelve(o, anula){
+  if (o && o.bonoId) await writeOrQueue({k:"update", col:"bonos", id:o.bonoId, data:{usos:{[o.id]:anula ? 0 : o.bonoN}}});
+  if (o && o.bonoVenta) await writeOrQueue({k:"update", col:"bonos", id:o.bonoVenta, data:{anulado:anula}});
+}
 const borra = (col, id) => writeOrQueue({k:"del", col, id, data:{}});
 const enCola = () => outbox.length ? " · sin conexión: se envía al volver" : "";
 async function writeOrQueue(op){
@@ -2565,14 +2670,14 @@ renderNoEnv();
 function capa(col){   // los datos de la base con lo que está en cola encima
   const ops = outbox.filter(op => op.col === col); if (!ops.length) return crudo[col];
   const m = new Map(crudo[col].map(x => [x.id, x]));
-  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)) m.set(op.id, {...m.get(op.id), ...op.data}); });
+  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {})}); } });
   return [...m.values()];
 }
 function capaCaja(){
   const ops = outbox.filter(op => op.k === "caja"); if (!ops.length || !shiftCrudo || !shiftCrudo.open) return shiftCrudo;
   return ops.filter(op => op.turno === shiftCrudo.openedAt).reduce((t, op) => ({...t, ...cajaSuma(t, op)}), shiftCrudo);
 }
-function capas(){ deudas = capa("deudas"); tPedidos = capa("tienda_pedidos"); gastos = capa("gastos"); fuerte = capa("fuerte"); dineroCol = capa("dinero"); shift = capaCaja(); }
+function capas(){ deudas = capa("deudas"); tPedidos = capa("tienda_pedidos"); gastos = capa("gastos"); fuerte = capa("fuerte"); dineroCol = capa("dinero"); bonos = capa("bonos"); shift = capaCaja(); }
 addEventListener("online", flushOutbox);
 setInterval(flushOutbox, 15000);
 // Lo que está en cola se ve ya en pantalla, marcado como pendiente de enviar
@@ -2600,6 +2705,7 @@ $("#v-pedidos").addEventListener("click", e => {
     if (o && o.pay === "efectivo" && shift && shift.open && (o.createdAt||0) < shift.openedAt && (o.paidAt||0) >= shift.openedAt)
       cajaApunta({t:Date.now(), tipo:"entrada", importe:o.total, concepto:`Cobro pendiente de ${o.customer}: #${pad(o.num)}`, cobro:true, pedidos:[o.id]}).catch(() => toast("Ojo: apunta a mano en la caja la entrada de " + eur(o.total)));
     const st = recuperarDonde() && o && (o.prevStatus === "nuevo" || o.prevStatus === "listo") ? o.prevStatus : "entregado";
+    if (o) bonoVuelve(o, false).catch(() => toast("Ojo: revisa el bono de " + o.customer));
     upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
   if (gv){ gv.disabled = true; giveItem(gv.dataset.give, Number(gv.dataset.i), true); return; }
   if (ug){ giveItem(ug.dataset.ungive, Number(ug.dataset.i), false); return; }
@@ -2616,7 +2722,7 @@ $("#v-pedidos").addEventListener("click", e => {
     const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
     try { if (o && shift && shift.open && (shift.movs || []).some(m => m.pedidos && m.pedidos.includes(o.id))) await cajaMovs(l => l.map(m => m.pedidos && m.pedidos.includes(o.id) ? {...m, importe:(cents(m.importe) - cents(o.total))/100, pedidos:m.pedidos.filter(x => x !== o.id)} : m).filter(m => !m.pedidos || m.pedidos.length));
-      const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null}});
+      const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null}}); await bonoVuelve(o, true);
       toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
     catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
@@ -2766,17 +2872,17 @@ function renderMise(){
   $("#miseBox").innerHTML = `<p class="hint" style="margin-bottom:8px">Media de ${same.length >= 2 ? "los " + WEEKDAYS_L[wd] : "los últimos días abiertos"}${peak ? `. Hora punta: <b>${peak[0]}:00–${Number(peak[0])+1}:00</b>, tenlo todo listo antes` : ""}.</p><ul class="mise">${lines.join("")}</ul>`;
 }
 function renderBarra(){
-  const list = abiertos("nuevo").sort((a,b) => a.createdAt-b.createdAt);
+  const list = abiertos("nuevo").sort((a,b) => turnoDe(a)-turnoDe(b));
   const bc = $("#barCount"), bt = String(list.length || ""); if (bc.textContent !== bt) bc.textContent = bt;   // igual que antes: no se toca
-  renderProduction(list); renderMise();
+  renderProduction(list.filter(o => !aunNo(o))); renderMise();
   const sa = shiftAgg().espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";
   if (!list.length) $("#barGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
   else $("#barGrid").innerHTML = list.map(o => {
     const items = (o.items||[]).map((it,i) => ({...it, i}));
     const bar = items.filter(i => i.station !== "cocina"), food = items.filter(i => i.station === "cocina");
-    return `<article class="btk ${mins(o.createdAt) >= 5 ? "late" : ""}">
-      <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span></div>
+    return `<article class="btk ${mins(turnoDe(o)) >= 5 ? "late" : ""}">
+      <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span>${paraHora(o)} ${minsDe(o)}</span></div>
       ${o.vasos ? `<span class="tag rd">Vasos preparados por caja</span>` : ""}
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
         <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
@@ -2803,7 +2909,7 @@ $("#barGrid").addEventListener("click", e => {
   const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
   if (t){
     const k = t.dataset.tick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
-    renderProduction(abiertos("nuevo"));
+    renderProduction(abiertos("nuevo").filter(o => !aunNo(o)));
     // Al tachar la última bebida, se avisa a caja solo (2 s para deshacer el toque)
     const oid = k.split(":")[0], o = orders.find(x => x.id === oid);
     if (o && autoReady()){
@@ -2991,6 +3097,17 @@ $("#repaso").addEventListener("click", e => {
     toast(`${l.length} ${l.length === 1 ? "pedido entregado" : "pedidos entregados"} · el cobro no cambia`); $("#repaso")._h = null; renderRepaso();
   });
 });
+// Resumen del último cierre, listo para mandar por WhatsApp
+function resumenTxt(c){
+  const top = Object.values(c.productos||{}).sort((a,b) => b.qty - a.qty).slice(0, 5), gs = unpaidGroups();
+  const falta = insumos.filter(i => { try { const st = insState(i); return st.usedBy && st.left !== null && st.left <= (Number(i.minimo)||0); } catch(e){ return false; } }).map(i => i.nombre);
+  const biz = cents(c.ventasBizum), debe = cents(c.ventasDebe), dif = cents(c.diferencia), ds = (c.desc && c.desc.c) || 0;
+  return [`*Utopía · ${new Date(c.openedAt).toLocaleDateString("es-ES", {weekday:"long", day:"numeric", month:"long"})}*`,
+    `Ventas: ${eur(c.ventas)} · ${c.pedidos||0} pedidos`, `${eurC(cents(c.ventas) - biz - debe)} en efectivo · ${eurC(biz)} Bizum${debe ? ` · ${eurC(debe)} sin cobrar` : ""}`,
+    ds ? `${eurC(ds)} en descuentos` : "", c.contado !== undefined ? (dif ? `Caja: ${dif > 0 ? "sobran" : "faltan"} ${eurC(Math.abs(dif))}` : "Caja: cuadra") : "",
+    top.length ? `\n*Lo más vendido*\n${top.map(p => `${p.name} ${p.qty}`).join("\n")}` : "",
+    gs.length ? `\n*Falta por cobrar*\n${gs.map(g => `${g.name} ${eurC(g.tc)}`).join("\n")}` : "", falta.length ? `\n*Hay que comprar*\n${falta.join("\n")}` : ""].filter(Boolean).join("\n");
+}
 function renderCierre(){
   const open = !!(shift && shift.open);
   if (open) renderRepaso();
@@ -3007,6 +3124,7 @@ function renderCierre(){
       ${piezas ? `<div class="reparto">${colHTML("cajon", "En el cajón", q, true)}${colHTML("casa", "A casa", sumaPiezas(haveFrom(c.desglose), q, -1), true)}</div>` : ""}
       ${avisosFondoHTML(falta, q, piezas, c, Math.max(0, fc - v) - falta)}</div></section>`;
   }
+  if (c) h += `<section><a class="btn primary" id="resumenWa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(resumenTxt(c))}">Enviar el resumen por WhatsApp</a></section>`;
   $("#cierreCerrada").innerHTML = h;
 }
 const fuerteFalta = (faltaC, closedAt, t) => ({t, tipo:"salida", de:"casa", a:"cajon", importe:faltaC/100, concepto:"De casa al cajón para completar el fondo", cierreT:closedAt});
@@ -5048,7 +5166,7 @@ function renderAll(){
   if (view === "pedidos"){ renderWeb(); renderWebCharging(); renderReady(); renderMenuGrid(); renderCart(); renderPending(); }
   else if (view === "barra") renderBarra();
   else if (view === "tienda") renderTienda();
-  else if (view === "caja"){ renderClaude(); renderSafe(); renderCaja(); renderDebts(); }
+  else if (view === "caja"){ renderClaude(); renderSafe(); renderCaja(); renderDebts(); renderFichas(); }
   else if (view === "cierre") renderCierre();
   else if (view === "saldos") renderSaldos();
   else if (view === "gastos"){ renderGastos(); renderPrices(); }
@@ -5081,6 +5199,7 @@ function updateBanner(){
   if (document.activeElement !== $("#jugG")) $("#jugG").value = jugCap().g;
   const sea = (config && config.temporada) || "todo";
   document.querySelectorAll("#seasonSeg [data-season]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.season === sea)));
+  $("#horaToggle").setAttribute("aria-pressed", String(!(config && config.horaRecoger === false))); if (document.activeElement !== $("#franjaMax")) $("#franjaMax").value = cfg("franjaMax", 4);
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
   $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
   $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
@@ -5345,6 +5464,8 @@ $("#bizumIn").addEventListener("change", e => {
   setCfg({bizum:d}, d ? "Bizum: " + fmtTel(d) : "Bizum desactivado");
 });
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
+$("#horaToggle").addEventListener("click", () => { const on = !!config && config.horaRecoger === false; setCfg({horaRecoger:on}, on ? "Pueden pedir para una hora" : "Solo pedidos para ahora"); });
+$("#franjaMax").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20) setCfg({franjaMax:v}, `Máximo ${v} pedidos cada 10 minutos`); else toast("Pon un número de 1 a 20"); });
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
 $("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
 $("#notasToggle").addEventListener("click", async e => { const on = !notasOn(); await setCfg({notasDestacadas:on}, on ? "Notas destacadas en la Cafetera" : "Notas de la Cafetera como antes"); e.target.setAttribute("aria-pressed", String(notasOn())); });
@@ -5380,7 +5501,7 @@ setInterval(() => {
   });
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){
-    const late = abiertos("nuevo").filter(o => mins(o.createdAt) >= 5 && !lateWarned.has(o.id));
+    const late = abiertos("nuevo").filter(o => mins(turnoDe(o)) >= 5 && !lateWarned.has(o.id));
     if (late.length){ late.forEach(o => lateWarned.add(o.id)); beep("new"); toast(`${late.map(o => o.customer).join(", ")} ${late.length > 1 ? "llevan" : "lleva"} más de 5 min en la cafetera: echa una mano`); }
   }
 }, 30000);
@@ -5523,7 +5644,8 @@ async function boot(){
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { crudo.deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); deudas = capa("deudas"); renderDebts(); renderHoy(); if (view === "pedidos"){ renderCart(); renderUnpaid(); } if (view === "cierre") renderCierre(); }, err => {});
-  db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); }, err => {});
+  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); }, err => {});
+  db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "caja") renderFichas(); }, err => {});
 }
 boot();
 })();

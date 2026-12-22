@@ -33,9 +33,10 @@ module.exports = {
   "C · si falla el segundo pedido del grupo, al reintentar entran los dos en la caja": async (lib, assert) => {
     const {page, close} = await lib.open({rows:datos(lib, silvia()), hash:"tienda", init:red({falla:{"tienda_pedidos|s2":1}})});
     await cobraEfectivo(page, ".tgrupo"); await page.click("[data-tcharge]"); await page.waitForTimeout(400);
-    if (!await page.$("[data-tcharge]")) await cobraEfectivo(page, ".tgrupo");
-    await page.click("[data-tcharge]"); await page.waitForTimeout(400);
-    assert.deepEqual(await movs(page), [["s1", 20.9], ["s2", 30.9]]); await close();
+    // lo que falló queda en la cola del móvil y se envía solo: ya no hay que volver a cobrar
+    assert.equal(await page.$("[data-tcharge]"), null); await page.waitForTimeout(3500);
+    assert.deepEqual(await movs(page), [["s1", 20.9], ["s2", 30.9]]);
+    assert.equal(await page.evaluate(() => window.__rows.get("tienda_pedidos|s2").data.pagado), true); await close();
   },
   "L · lo mismo cobrando la tienda desde Mostrador → Sin cobrar": async (lib, assert) => {
     const {page, close} = await lib.open({rows:datos(lib, silvia().map(p => (p.data.status = "entregado", p.data.deliveredAt = n, p))), hash:"pedidos", init:red({falla:{"tienda_pedidos|s2":1}})});
