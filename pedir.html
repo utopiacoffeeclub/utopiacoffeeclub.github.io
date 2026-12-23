@@ -148,7 +148,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-width:2p
 .big b+.bz{border-top:1px solid var(--line);margin-top:12px}
 .bz+.bz{margin-bottom:12px}
 .bz span{font-size:1rem;color:var(--muted);min-width:4.6em}
-.bz strong{font-size:1.4rem;color:var(--text);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bz strong{-webkit-user-select:text;user-select:text;font-size:1.4rem;color:var(--text);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .copy{border:1px solid var(--ink);background:none;color:var(--ink);border-radius:999px;padding:4px 16px;min-height:44px;font-weight:600;transition:transform .14s var(--ease)}
 .summary{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}
 .summary b{display:inline-block;min-width:1.8em;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -201,7 +201,7 @@ body:not(.shop) #secShop, body:not(.shop) #shopBar{display:none!important}
 /* ficha de producto */
 .sheetbg{position:fixed;inset:0;z-index:30;background:rgba(59,10,18,.55);display:flex;align-items:flex-end;justify-content:center;animation:velo .18s ease-out}
 @keyframes velo{from{opacity:0}}
-.psheet{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:24px 24px 0 0;box-shadow:var(--sh2);padding:24px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:18px}
+.psheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;box-shadow:var(--sh2);padding:24px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:18px}
 .psheet .top{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
 .psheet .top img{width:120px;height:155px;object-fit:cover;border-radius:12px;background:var(--surface)}
 .psheet h3{margin:0;font-family:var(--display);font-weight:400;font-size:2.2rem;line-height:1;letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
@@ -283,7 +283,7 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
   <div id="vClosed" class="closed" hidden>
     <img class="bimbo" data-b="cerrado" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="230" height="160" alt="" decoding="async">
     <b>Ahora no tomamos pedidos por el móvil</b>
-    <p class="note">Pide directamente en el mostrador. ¡Te esperamos!</p>
+    <p class="note">Si estamos abiertos, pide directamente en el mostrador. ¡Te esperamos!</p>
   </div>
 
   <!-- Estado del pedido -->
@@ -662,7 +662,7 @@ setInterval(miraOtros, 10000);
 document.addEventListener("visibilitychange", miraOtros);
 pintaOtros(); miraOtros();
 $("#again").addEventListener("click", () => { aparta(); pintaOtros(); stopPoll(); $("#sRed").hidden = true; sinRed = 0; current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
-document.addEventListener("pointerdown", unlock, {once:true});
+["pointerdown","click"].forEach(x => document.addEventListener(x, unlock, {once:true}));   // Safari solo deja preparar el sonido con el toque completo (click)
 // La barra flotante se aparta cuando ya se ve el formulario (en los dos tercios de arriba) o su botón
 if (window.IntersectionObserver) [["#bar", "#checkout", "#order"], ["#shopBar", "#shopCheckout", "#shopOrder"]].forEach(([bar, form, btn]) => {
   const ve = {}, mira = (k, sel, m) => new IntersectionObserver(l => { ve[k] = l[l.length - 1].isIntersecting; $(bar).classList.toggle("fuera", !!(ve.f || ve.b)); }, {rootMargin:m}).observe($(sel));
@@ -737,7 +737,7 @@ async function load(){
     const {data, error} = await sb.rpc("tienda_publica");
     if (error) throw error;
     loaded = true; $("#shopLoading").hidden = true;
-    recogida = data.recogida || "";
+    recogida = data.recogida || ""; if (recogida) $("#shopPick").textContent = recogida;
     $("#shopNote").textContent = recogida + " Pagas al recogerlo, en efectivo o por Bizum.";
     cat = (data.productos || []).filter(p => p && Array.isArray(p.v) && p.v.length);
     byVar = new Map(); cat.forEach(p => p.v.forEach(v => byVar.set(v.id, {p, v})));
