@@ -92,6 +92,9 @@ button{cursor:pointer}
 .lowrow td{background:var(--danger-soft)}
 .esc input{width:100%;min-width:76px;max-width:120px;text-align:right}
 .esc td{vertical-align:middle}
+.shopck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.shopck input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--accent)}
+#shopList table.t td{padding-block:4px;vertical-align:middle}
 @media (max-width:640px){ table.t.esc{min-width:0} table.t.esc :is(th,td),table.t.esc :is(th,td).n{padding:8px 5px;white-space:normal} table.t.esc th{line-height:1.05} table.t.esc td.n:nth-child(3){white-space:nowrap} table.t.esc input{min-width:62px;width:68px;padding-inline:8px} }
 .ajnav{border-top:0;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .ajnav button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
@@ -4938,9 +4941,8 @@ function renderShop(){
   const rows = shopRows(), buy = rows.filter(r => !r.skip), rest = rows.filter(r => r.skip);
   const total = buy.reduce((a,r) => a + (r.coste||0), 0);
   $("#shopCount").textContent = buy.length ? `${buy.length} ${buy.length === 1 ? "cosa" : "cosas"}${total ? " · " + eur(total) : ""}` : "";
-  $("#shopList").innerHTML = (buy.length ? `<div class="tablewrap"><table class="t"><thead><tr><th></th><th>Suministro</th><th class="n">Comprar</th><th class="n">Coste aprox.</th><th>Por qué</th></tr></thead><tbody>${buy.map(r => `<tr class="${r.urgent ? "lowrow" : ""}">
-      <td><input type="checkbox" data-shop="${r.i.id}" ${shopTicks.has(r.i.id) ? "checked" : ""} aria-label="Comprado: ${esc(r.i.nombre)}"></td>
-      <td><b>${esc(r.i.nombre)}</b>${r.urgent ? ` <span class="mins up">urgente</span>` : ""}</td><td class="n">${shopQty(r)}</td><td class="n">${r.coste ? eur(r.coste) : "—"}</td><td class="mins">${r.why}${r.packs === null ? " · pon cuánto trae un paquete en Escandallos" : ""}</td></tr>`).join("")}
+  $("#shopList").innerHTML = (buy.length ? `<div class="tablewrap"><table class="t"><thead><tr><th colspan="2">Suministro</th><th class="n">Comprar</th><th class="n">Coste aprox.</th><th>Por qué</th></tr></thead><tbody>${buy.map(r => `<tr class="${r.urgent ? "lowrow" : ""}">
+      <td colspan="2"><label class="shopck"><input type="checkbox" data-shop="${r.i.id}" ${shopTicks.has(r.i.id) ? "checked" : ""} aria-label="Comprado: ${esc(r.i.nombre)}"><span><b>${esc(r.i.nombre)}</b>${r.urgent ? ` <span class="mins up">urgente</span>` : ""}</span></label></td><td class="n">${shopQty(r)}</td><td class="n">${r.coste ? eur(r.coste) : "—"}</td><td class="mins">${r.why}${r.packs === null ? " · pon cuánto trae un paquete en Escandallos" : ""}</td></tr>`).join("")}
       ${total ? `<tr><td></td><td><b>Total</b></td><td></td><td class="n"><b>${eur(total)}</b></td><td></td></tr>` : ""}</tbody></table></div>`
     : rest.some(r => !r.nodata) ? `<div class="empty">No hace falta comprar nada más para esos días.</div>` : `<div class="empty">Faltan datos para hacer la lista. Cuenta lo que tenéis en Inventario; el gasto diario sale solo al cerrar la caja.</div>`)
     + [["Os llega", rest.filter(r => !r.nodata).map(r => `${esc(r.i.nombre)} (${r.why})`).join(" · ")], ["Faltan datos de", rest.some(r => !r.nodata) || buy.length ? rest.filter(r => r.nodata).map(r => esc(r.i.nombre)).join(", ") : ""]].map(([t, l]) => l ? `<p class="hint" style="margin-top:10px">${t}: ${l}.</p>` : "").join("");
@@ -5073,10 +5075,11 @@ $("#addForm").addEventListener("submit", async e => {
   if (!name || isNaN(price)){ toast("Pon nombre y precio"); return; }
   const station = $("#nStation").value, especial = $("#nSpecial").checked;
   const group = $("#nGroup").value.trim() || (station === "cocina" ? "Repostería" : "Cafés");
+  const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;   // un doble toque con la red lenta creaba dos
   try {
     const ref = await db.collection("menu").add({name, price, group, station, especial, disponible:true, order: menu.length + 1, receta:{}});
     e.target.reset(); openRecipes.add(ref.id); toast(especial ? "Edición limitada añadida. Ponle receta." : "Producto añadido. Ponle receta.");
-  } catch(err){ toast("No se pudo añadir."); }
+  } catch(err){ toast("No se pudo añadir."); } finally { btn.disabled = false; }
 });
 $("#insEdit").addEventListener("change", async e => {
   const el = e.target, id = el.dataset.iid, f = el.dataset.f; if (!id || !db) return;
@@ -5100,7 +5103,7 @@ $("#insEdit").addEventListener("click", async e => {
   const b = e.target.closest("[data-buy]");
   if (b){
     const ins = insumos.find(x => x.id === b.dataset.buy); if (!ins) return;
-    const pk = Number(ins.paquete); if (!(pk > 0)){ toast("Pon antes cuánto trae un paquete"); $("#i-"+ins.id+"-k").focus(); return; }
+    const pk = Number(ins.paquete); if (!(pk > 0)){ toast("Pon antes cuánto trae un paquete"); if (!openIns.has(ins.id)){ openIns.add(ins.id); renderAjustes(); } $("#i-"+ins.id+"-k").focus(); return; }
     if (comprando) return;
     const n = Math.max(1, Math.round(Number($("#i-"+ins.id+"-b").value) || 1));
     comprando = true; b.disabled = true; $("#i-"+ins.id+"-b").value = 1;
@@ -5617,7 +5620,12 @@ async function saveStep(cur){
     if (has("cold-brew")) writes.push(["cold-brew", {cafe:q[5]}]);
     if (has("cloud-cold-brew")) writes.push(["cloud-cold-brew", {cafe:q[5]}]);
     if (has("batch")) writes.push(["batch", {cafe:q[6]}]);
-    for (const [id, r] of writes) await db.collection("menu").doc(id).update({receta:r});
+    // Solo lo que se haya cambiado aquí (o lo que aún no tenga cantidad): pasar de largo no iguala las recetas ya afinadas
+    const QS = id => MATCHAS.includes(id) ? {matcha:1, coco:2} : LATTES.includes(id) ? {cafe:3, leche:4} : {cafe: id === "batch" ? 6 : 5};
+    for (const [id, r] of writes){
+      const rec = menu.find(m => m.id === id).receta || {}, toca = Object.entries(r).filter(([k]) => { const x = $("#q" + QS(id)[k]); return x.value !== x.defaultValue || !(Number(rec[k]) > 0); });
+      if (toca.length) await db.collection("menu").doc(id).update({receta:Object.fromEntries(toca)});
+    }
     return true;
   }
   if (cur === 3){
