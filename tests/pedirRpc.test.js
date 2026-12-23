@@ -26,9 +26,11 @@ module.exports = {
   "los errores de la base y las respuestas rotas se explican": async (lib, a) => {
     let x = {status:400, data:{code:"P0001", message:"lleno"}}; const s = servidor(fn => fn === "carta_publica" ? {data:carta} : x);
     const {page, errors, close} = await lib.open({file:"pedir.html", real:s.f}); await page.click('[data-inc="solo"]'); await page.fill("#name", "Eva"); await page.click("#order"); await page.waitForTimeout(300); a.match(await page.textContent("#err"), /muchos pedidos/);
-    x = {status:502, crudo:"<html>"}; await page.click("#order"); await page.waitForTimeout(300); a.match(await page.textContent("#err"), /No se pudo enviar/); a.deepEqual(errors, []); await close();
+    x = {status:502, crudo:"<html>"}; await page.click("#order"); await page.waitForTimeout(300); a.match(await page.textContent("#err"), /no saldrá dos veces/);   // un 502 puede llegar con el pedido ya dentro
+    x = {status:401, data:{message:"Invalid API key"}}; await page.click("#order"); await page.waitForTimeout(300); a.match(await page.textContent("#err"), /No se pudo enviar/); a.deepEqual(errors, []); await close();
   },
   "privacidad enseña los datos del responsable": async (lib, a) => {
     const s = servidor(() => ({data:{titular:"Prueba SL", email:"hola@x.es"}})), {page, errors, close} = await lib.open({file:"privacidad.html", real:s.f}); a.match(await page.textContent("#resp"), /Prueba SL/); a.match(await page.textContent("main"), /Se conservan con las cuentas/); a.deepEqual(errors, []); await close();
   },
 };
+Object.defineProperty(module.exports, "ayuda", {value:{servidor, carta}});   // para pedirDuda.test.js (no es una prueba)
