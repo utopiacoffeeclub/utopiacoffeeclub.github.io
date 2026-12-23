@@ -8,7 +8,7 @@ App web instalable (PWA) de la cafetería takeaway Utopía Coffee Club (Valladol
 - `store.js` — adaptador de Supabase (imita `db.collection().doc()`); escrituras optimistas.
 - `sw.js` — service worker; `VERSION = "utopia-vNN"`.
 - `supabase/` — esquema y datos de ejemplo (`seed.sql`, lo usan las pruebas). La base real es el proyecto `inswxtucoxksnsacepfa`.
-- `tests/` — pruebas: `node tests/run.js` (o `node tests/run.js sacar` para un archivo). Supabase falso en memoria y Playwright.
+- `tests/` — pruebas: `node tests/run.js` (o `node tests/run.js sacar` para un archivo). Van varias a la vez; `A_LA_VEZ=1` delante las pasa de una en una. Supabase falso en memoria y Playwright.
 
 ## Ramas y publicación
 - `main` = lo que está en marcha. GitHub Pages lo publica solo en https://utopiacoffeeclub.github.io/ y se actualiza en el móvil y el iPad.
