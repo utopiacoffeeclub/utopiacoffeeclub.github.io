@@ -474,6 +474,7 @@ async function poll(){
   try {
     const {data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token});
     if (error) return;
+    if (!current) return;   // mientras contestaba ya se ha pulsado «Hacer otro pedido»
     if (!data){ stopPoll(); ls.del("utopia_pedido"); current = null; loadMenu(); return; }
     showStatus(data);
   } catch(e){}
@@ -501,7 +502,9 @@ $("#sBox").addEventListener("click", async e => {
   catch(err){ const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Seleccionado"; }
   setTimeout(() => b.textContent = "Copiar", 1800);
 });
-$("#retry").addEventListener("click", () => { $("#retry").hidden = true; $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
+$("#retry").addEventListener("click", () => { $("#retry").hidden = true;
+  if (current){ $("#loading").textContent = "Buscando tu pedido…"; poll().then(() => { if (current && $("#vStatus").hidden) sinEstado(); }); return; }
+  $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
 addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
 $("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
@@ -511,12 +514,16 @@ document.addEventListener("pointerdown", unlock, {once:true});
   let saved = null; try { saved = JSON.parse(ls.get("utopia_pedido") || "null"); } catch(e){}
   if (saved && sb && Date.now() - (saved.t||0) < 6*3600000){
     current = {id:saved.id, token:saved.token};
-    const {data} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token}).catch(() => ({data:null}));
+    let data = null, error = null;
+    try { ({data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token})); } catch(e){ error = e; }   // rpc() no tiene .catch()
+    if (error){ sinEstado(); startPoll(); loadMenuQuiet(); return; }   // sin cobertura: el pedido sigue guardado y se vuelve a mirar solo
     if (data && data.status !== "entregado" && data.status !== "anulado"){ lastStatus = data.status; showStatus(data); startPoll(); loadMenuQuiet(); return; }
+    if (data && data.sellos) ls.set("utopia_sellos", JSON.stringify(data.sellos));
     ls.del("utopia_pedido"); current = null;
   }
   loadMenu();
 })();
+function sinEstado(){ $("#loading").hidden = false; $("#loading").textContent = "No podemos ver cómo va tu pedido. Sigue apuntado: revisa tu conexión y vuelve a intentarlo."; $("#retry").hidden = false; }
 async function loadMenuQuiet(){ try { const {data} = await sb.rpc("carta_publica"); if (data) products = data.productos || []; } catch(e){} }
 })();
 </script>
