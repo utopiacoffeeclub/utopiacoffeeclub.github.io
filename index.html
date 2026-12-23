@@ -2813,34 +2813,44 @@ function jugPlan(n){
 }
 const jugTxt = j => [j.big && `${j.big} grande${j.big > 1 ? "s" : ""}`, j.small && `${j.small} pequeña`].filter(Boolean).join(" + ");
 const jugSeq = j => { const {g, p} = jugCap(); const seq = []; for (let i = 0; i < j.big; i++) seq.push(`grande (${g})`); if (j.small) seq.push(`pequeña (${p})`); return seq.join(" → "); };
+// Otra leche en vez de la normal, y descafeinado: se preparan aparte, así que se cuentan aparte
+const OTRA_LECHE = [["avena", "avena"], ["soja", "soja"], ["almendras?", "almendra"], ["coco", "coco"], ["arroz", "arroz"], ["avellanas?", "avellana"], ["vegetal", "vegetal"], ["(?:sin lactosa|deslactosada)", "sin lactosa"]].map(([re, n]) => [new RegExp(`\\b${re}\\b`), n]);
+const notaLlana = it => [...String(it.note || "")].map(sinTilde).join("").replace(/\bsin (leche de |bebida de )?(avena|soja|almendras?|coco|arroz|avellanas?|descaf\w*)\b/g, "");   // «sin avena» no es con avena
+const otraLeche = it => { const t = notaLlana(it), x = OTRA_LECHE.find(([re]) => re.test(t)); return x ? x[1] : ""; };
+const esDescaf = it => /\bdescaf/.test(notaLlana(it));
+const totNombre = it => { const l = otraLeche(it); return it.name + (l ? l === "sin lactosa" ? " sin lactosa" : " con " + l : "") + (esDescaf(it) ? (l ? ", " : " ") + "descafeinado" : ""); };
 // Vista limpia: cuántas bebidas de cada quedan por hacer, para prepararlas juntas
 function renderBarTot(list){
-  const t = {}; list.forEach(o => (o.items||[]).forEach((it, i) => { if (it.station !== "cocina" && !ticks.has(o.id + ":" + i)) t[it.name] = (t[it.name]||0) + it.qty; }));
+  const t = {}; list.forEach(o => (o.items||[]).forEach((it, i) => { if (it.station !== "cocina" && !ticks.has(o.id + ":" + i)) { const n = totNombre(it); t[n] = (t[n]||0) + it.qty; } }));
   setHTML($("#barTot"), Object.entries(t).sort((a,b) => b[1] - a[1]).map(([n, q]) => `${q} ${esc(n)}`).join(" · "));
 }
 function renderProduction(list){
   renderBarTot(list);
-  const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, cbLeche:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otros:{}};
+  const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, cbLeche:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otras:{}, descaf:0, otros:{}};
   list.forEach(o => (o.items||[]).forEach((it, i) => {
     if (it.station === "cocina" || ticks.has(o.id+":"+i)) return;
     const m = itemMenu(it), k = prepKind(m, it.name), cold = isCold(m, it.name), r = m?.receta || {};
-    if (k === "espresso" || k === "matcha"){ t[k][cold ? "c" : "h"] += it.qty; if (!cold){ t.leche += (Number(r.leche)||0)*it.qty; t.coco += (Number(r.coco)||0)*it.qty; if (Number(r.leche) > 0) t.nLeche += it.qty; if (Number(r.coco) > 0) t.nCoco += it.qty; } }
+    if (k === "espresso" && esDescaf(it)) t.descaf += it.qty;
+    if (k === "espresso" || k === "matcha"){ t[k][cold ? "c" : "h"] += it.qty; if (!cold){ t.leche += (Number(r.leche)||0)*it.qty; t.coco += (Number(r.coco)||0)*it.qty; const l = otraLeche(it); if (Number(r.leche) > 0){ if (l === "coco") t.nCoco += it.qty; else if (l) t.otras[l] = (t.otras[l]||0) + it.qty; else t.nLeche += it.qty; } if (Number(r.coco) > 0){ if (l && l !== "coco") t.otras[l] = (t.otras[l]||0) + it.qty; else t.nCoco += it.qty; } } }
     else if (k === "coldbrew" || k === "batch"){ t[k] += it.qty; if (k === "coldbrew" && Number(r.leche) > 0) t.cbLeche += it.qty; }
     else t.otros[it.name] = (t.otros[it.name]||0) + it.qty;
   }));
   const tiles = [];
   const esp = t.espresso.c + t.espresso.h, mat = t.matcha.c + t.matcha.h;
-  if (esp) tiles.push(`<div class="ptile"><b>${esp}</b><span>espresso${esp > 1 ? "s" : ""}</span><small>${[t.espresso.c && t.espresso.c+" frío"+(t.espresso.c>1?"s":""), t.espresso.h && t.espresso.h+" caliente"+(t.espresso.h>1?"s":"")].filter(Boolean).join(" · ")}</small></div>`);
+  if (esp) tiles.push(`<div class="ptile"><b>${esp}</b><span>espresso${esp > 1 ? "s" : ""}</span><small>${[t.espresso.c && t.espresso.c+" frío"+(t.espresso.c>1?"s":""), t.espresso.h && t.espresso.h+" caliente"+(t.espresso.h>1?"s":""), t.descaf && t.descaf+" descafeinado"+(t.descaf>1?"s":"")].filter(Boolean).join(" · ")}</small></div>`);
   if (mat) tiles.push(`<div class="ptile"><b>${mat}</b><span>matcha${mat > 1 ? "s" : ""}</span><small>${[t.matcha.c && t.matcha.c+" frío"+(t.matcha.c>1?"s":""), t.matcha.h && t.matcha.h+" caliente"+(t.matcha.h>1?"s":"")].filter(Boolean).join(" · ")}</small></div>`);
   const jl = jugPlan(t.nLeche), jc = jugPlan(t.nCoco);
   if (t.nLeche) tiles.push(`<div class="ptile"><b>${jl.big + jl.small}</b><span>${jl.big + jl.small > 1 ? "jarras" : "jarra"} de leche</span><small>${jugTxt(jl)} · ${t.nLeche} caliente${t.nLeche > 1 ? "s" : ""}</small></div>`);
-  if (t.nCoco) tiles.push(`<div class="ptile"><b>${jc.big + jc.small}</b><span>${jc.big + jc.small > 1 ? "jarras" : "jarra"} de coco</span><small>${jugTxt(jc)} · ${t.nCoco} matcha${t.nCoco > 1 ? "s" : ""}</small></div>`);
+  const otras = Object.entries(t.otras).map(([l, n]) => ({l, n, j:jugPlan(n)}));
+  otras.forEach(({l, n, j}) => tiles.push(`<div class="ptile"><b>${j.big + j.small}</b><span>${j.big + j.small > 1 ? "jarras" : "jarra"} ${l === "sin lactosa" ? l : "de " + l}</span><small>${jugTxt(j)} · ${n} caliente${n > 1 ? "s" : ""}</small></div>`));
+  if (t.nCoco) tiles.push(`<div class="ptile"><b>${jc.big + jc.small}</b><span>${jc.big + jc.small > 1 ? "jarras" : "jarra"} de coco</span><small>${jugTxt(jc)} · ${t.nCoco} caliente${t.nCoco > 1 ? "s" : ""}</small></div>`);
   if (t.coldbrew) tiles.push(`<div class="ptile"><b>${t.coldbrew}</b><span>cold brew</span><small>${t.cbLeche ? (t.cbLeche < t.coldbrew ? (t.coldbrew - t.cbLeche) + " servir · " : "") + t.cbLeche + " con leche" : "servir"}</small></div>`);
   if (t.batch) tiles.push(`<div class="ptile"><b>${t.batch}</b><span>batch</span><small>servir</small></div>`);
   Object.entries(t.otros).forEach(([n,q]) => tiles.push(`<div class="ptile"><b>${q}</b><span>${esc(n)}</span></div>`));
   const tips = [];
   if (esp >= 2) tips.push(`Saca los ${esp} espressos seguidos, sin parar entre pedidos.`);
   if (t.nLeche >= 2) tips.push(`Leche: ${jugSeq(jl)}. La grande da casi para dos: llénala hasta la marca y reparte entre los dos vasos.`);
+  otras.filter(x => x.n >= 2).forEach(({l, j}) => tips.push(`${l[0].toUpperCase() + l.slice(1)}: ${jugSeq(j)}.`));
   if (t.nCoco >= 2) tips.push(`Coco: ${jugSeq(jc)}.`);
   if (mat >= 2) tips.push(`Bate los ${mat} matchas uno detrás de otro, o usa concentrado si lo tienes hecho.`);
   if (t.coldbrew - t.cbLeche + t.batch) tips.push("Cold brew y batch primero: son solo servir y vacían la cola.");
