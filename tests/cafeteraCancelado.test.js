@@ -56,4 +56,21 @@ module.exports = {
     await page.evaluate(() => { window.__rows.get("turno|actual").data = {open:false, closedAt:Date.now()}; }); await red(page, true);
     await sigue(page, a, "Silvia"); const t = await aviso(page); a.match(t, /Entrada de caja: Tienda Puchero nº 007: Silvia, 13,00 €/); a.match(t, /se cobró 13,00 € en efectivo, pero estaba cancelado/); a.doesNotMatch(t, /sigue apuntado/); a.deepEqual(errors, []); await close();
   },
+  "al revés: se cancela aquí sin red lo que el otro ya cobró o entregó; no se cancela y sale el aviso": async (lib, a) => {
+    for (const [otro, re] of [[{pagado:true, pago:"efectivo"}, /ya estaba cobrado \(13,00 € en efectivo\)\. No se ha cancelado.*cancélalo otra vez/], [{pagado:true, pago:"bizum", status:"entregado"}, /ya estaba cobrado \(13,00 € por Bizum\) y entregado\. No se ha cancelado/], [{status:"entregado", sinCobrar:true}, /ya estaba entregado sin cobrar \(13,00 €\)\. No se ha cancelado/]]){
+      const {page, errors, close} = await lib.open({rows:datos(lib, tie("Silvia")), hash:"tienda"}); await red(page, false); await dos(page, '[data-tcancel="Silvia"]');
+      await page.evaluate(d => Object.assign(window.__rows.get("tienda_pedidos|Silvia").data, d), otro); await red(page, true);
+      const t = await dato(page, "tienda_pedidos|Silvia"); a.deepEqual([t.status, t.pagado], [otro.status || "nuevo", !!otro.pagado]);
+      const v = await aviso(page); a.match(v, re); a.equal(veces(v, "Silvia"), 1); a.doesNotMatch(v, /No se pudo guardar/);
+      await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForTimeout(300); a.equal(await aviso(page), v); a.equal(await page.evaluate(() => JSON.parse(localStorage.outbox).length), 0); a.deepEqual(errors, []); await close();
+    }
+  },
+  "cancelar sin red lo que ya se veía cobrado, o lo cobrado aquí mismo, sí se aplica y sin aviso": async (lib, a) => {
+    for (const antes of [true, false]){
+      const {page, errors, close} = await lib.open({rows:datos(lib, tie("Silvia", antes ? {pagado:true, pago:"bizum"} : {})), hash:"tienda"}); await red(page, false);
+      if (!antes) await dos(page, '[data-tcobrar="Silvia"][data-m="bizum"]');
+      await dos(page, '[data-tcancel="Silvia"]'); await red(page, true);
+      a.equal((await dato(page, "tienda_pedidos|Silvia")).status, "cancelado"); a.equal(await page.isVisible("#noEnviado"), false); a.deepEqual(errors, []); await close();
+    }
+  },
 };
