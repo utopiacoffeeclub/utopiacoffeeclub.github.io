@@ -381,6 +381,8 @@ async function loadMenu(){
   pintaCarta(data);
 }
 let cartaK = "";
+// Lo que estaba a medio pedir sigue ahí si se cierra la pestaña (3 horas; otro día se empieza de cero)
+try { const g = JSON.parse(ls.get("utopia_cesta") || "null"); if (g && Date.now() - g.t < 3*3600000) g.c.forEach(([id, c]) => { const q = Math.min(10, Math.floor(Number(c.qty))); if (q > 0) cart.set(id, {qty:q, note:String(c.note || "")}); }); } catch(e){}
 function pintaCarta(data){
   if (!data.abierto){ show("vClosed"); return; }
   const antes = products, fuera = [], k = JSON.stringify(data.productos || []);
@@ -395,6 +397,7 @@ function renderMenu(){
   const groups = new Map(), n = cartInfo().n;
   products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
     .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
+  const foco = $("#menu").contains(document.activeElement) ? {...document.activeElement.dataset} : null;
   $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
     return `<div class="item"><span class="n">${esc(p.name)}<br><span class="p">${eur(p.price)}</span></span>
@@ -402,6 +405,11 @@ function renderMenu(){
       ${q && p.frio ? `<span class="chips">${["Sin hielo","Poco hielo"].map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${c.note === t}">${t}</button>`).join("")}</span>` : ""}
     </div>`;
   }).join("")).join("");
+  if (foco){   // al repintar, el foco vuelve al mismo producto (si no, se iría al principio de la página)
+    const id = foco.inc || foco.dec || foco.note, b = [...$("#menu").querySelectorAll("button:not(:disabled)")], q = f => b.find(f);
+    (q(x => foco.note ? x.dataset.note === id && x.dataset.t === foco.t : foco.dec ? x.dataset.dec === id : x.dataset.inc === id) || q(x => x.dataset.inc === id || x.dataset.dec === id))?.focus({preventScroll:true});
+  }
+  if (cart.size) ls.set("utopia_cesta", JSON.stringify({t:Date.now(), c:[...cart]})); else ls.del("utopia_cesta");
   const lleno = [...cart.values()].some(c => c.qty >= MAX_UNO);
   $("#limit").hidden = !(n >= MAX_TOTAL || lleno);
   $("#limit").textContent = n >= MAX_TOTAL ? "Como mucho 20 en total por pedido. Si necesitas más, pide en el mostrador." : "Como mucho 10 de cada cosa por pedido.";
@@ -435,6 +443,9 @@ function ding(){
   try { navigator.vibrate && navigator.vibrate([250,120,250]); } catch(e){}
   try { if (!actx || actx.state !== "running") return; [880, 1175, 1568].forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; const t = actx.currentTime + i*.18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.25); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.27); }); } catch(e){}
 }
+// Si la red se corta a medias, el pedido puede haber llegado: no se dice que no, para que no lo repita
+const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregunta en el mostrador antes de repetirlo.";
+const cortada = e => /failed to fetch|load failed|network|abort/i.test(String(e && e.message));
 const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora ya no está libre. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
 $("#order").addEventListener("click", async () => {
   unlock();
@@ -445,12 +456,13 @@ $("#order").addEventListener("click", async () => {
   if (!items.length) return;
   if ($("#hora").value === "otra" || $("#hora").selectedIndex < 0){ err.textContent = "Elige otra hora o «Lo antes posible»."; err.hidden = false; $("#hora").focus(); return; }
   const recoger = Number($("#hora").value) || null;
+  if (navigator.onLine === false){ err.textContent = "No tienes conexión: tu pedido no se ha enviado."; err.hidden = false; return; }
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
     const {data, error} = await sb.rpc("pedido_cliente_pago", {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})});
     if (error){
       const code = Object.keys(ERR).find(k => String(error.message).includes(k));
-      err.textContent = code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
+      err.textContent = code ? ERR[code] : cortada(error) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
       sinAviso(); if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
       return;
     }
@@ -458,9 +470,9 @@ $("#order").addEventListener("click", async () => {
     current = {id:data.id, token:data.token};
     ls.set("utopia_pedido", JSON.stringify({...current, t:Date.now()}));
     cart.clear(); renderMenu();
-    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); startPoll();
+    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); window.scrollTo(0, 0); startPoll();
   } catch(e){
-    err.textContent = "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
+    err.textContent = NOSE; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
 });
 
@@ -493,7 +505,7 @@ function showStatus(s){
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
   $("#cancel").hidden = st !== "porcobrar";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;
-  $("#again").hidden = !(st === "entregado" || st === "anulado");
+  $("#again").hidden = !(st === "listo" || st === "entregado" || st === "anulado");
   if (lastStatus && lastStatus !== st && st === "listo") ding();
   lastStatus = st;
   if (st === "entregado" || st === "anulado"){ stopPoll(); ls.del("utopia_pedido"); }
