@@ -25,15 +25,16 @@ module.exports = {
       sinErrores(assert, errors); await close();
     }
   },
+  // utopia_cache_: la copia de la base, que se guarda 0,4 s después; no es un ajuste del aparato
   "los interruptores de todos guardan en la configuración y no en el aparato": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"ajustes"});
     for (const [id, k] of TODOS){
       await abrir(page, id);
-      const antes = await page.getAttribute(id, "aria-pressed"), local = await page.evaluate(() => JSON.stringify({...localStorage}));
+      const antes = await page.getAttribute(id, "aria-pressed"), local = await page.evaluate(() => JSON.stringify(Object.entries({...localStorage}).filter(([k]) => !k.startsWith("utopia_cache_"))));
       await page.click(id); await page.waitForTimeout(120);
       const ahora = await page.getAttribute(id, "aria-pressed");
       assert.notEqual(ahora, antes, id); assert.equal(String((await conf(page))[k]), ahora, id);
-      assert.equal(await page.evaluate(() => JSON.stringify({...localStorage})), local, id + " no toca lo del aparato");
+      assert.equal(await page.evaluate(() => JSON.stringify(Object.entries({...localStorage}).filter(([k]) => !k.startsWith("utopia_cache_")))), local, id + " no toca lo del aparato");
       await page.click(id); await page.waitForTimeout(120); assert.equal(await page.getAttribute(id, "aria-pressed"), antes, id);
     }
     sinErrores(assert, errors); await close();
