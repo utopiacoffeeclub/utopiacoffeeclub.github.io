@@ -711,6 +711,8 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .pcard .phead .sw{order:3}
 .pcard .pp{font-family:var(--display);font-weight:400;font-size:1.4rem;line-height:1.1;color:var(--ink)}
 #menuEdit,#insEdit{margin-top:12px}
+/* Un aviso que sale encima de un botón no se queda con el toque (sus propios botones sí) */
+.toast{pointer-events:none}.toast button{pointer-events:auto}
 .pcard .phead .sw{border:0;background:none;padding:0;min-height:44px;font-size:.92rem;gap:6px}
 .pcard .phead .btn{min-height:44px;border:0;background:none;box-shadow:none;padding-inline:4px}
 .pcard > :last-child:not(.phead){margin-bottom:8px}
