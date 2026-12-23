@@ -1,10 +1,5 @@
--- PROPUESTA (sin aplicar, espera el sí de Mario). Va después de xmas_box.sql.
--- Tienda: un envío repetido por un corte de red devuelve el pedido que ya entró, en vez de crear otro. Igual que p_clave en pedidos_y_datos.sql.
--- Compatible con la página publicada: p_clave es opcional. Orden: 1) este SQL; 2) la página. Al revés, la tienda dejaría de admitir pedidos.
--- Antes de aplicarlo: comparar con la función que hay en la base (pg_get_functiondef), por si ha cambiado desde xmas_box.sql,
--- y mirar que el aviso por correo salga al insertar el pedido (el repetido no inserta nada, así que no avisa dos veces).
-
-begin;
+-- Aprobado por Mario y aplicado el 23/12/2026. Va después de xmas_box.sql.
+-- Tienda: un envío repetido por un corte de red devuelve el pedido que ya entró, en vez de crear otro (como p_clave en pedidos_y_datos.sql).
 -- Se quita la de 5 datos: si quedaran las dos, la llamada sin p_clave sería ambigua y fallaría
 drop function if exists public.pedido_tienda_correo(text, text, jsonb, text, boolean);
 create function public.pedido_tienda_correo(p_nombre text, p_email text, p_items jsonb, p_nota text default ''::text, p_acepta boolean default false, p_clave text default null)
@@ -77,8 +72,5 @@ begin
 end $function$;
 revoke all on function public.pedido_tienda_correo(text, text, jsonb, text, boolean, text) from public;
 grant execute on function public.pedido_tienda_correo(text, text, jsonb, text, boolean, text) to anon, authenticated, service_role;
-commit;
 notify pgrst, 'reload schema';
 
--- Después, en pedir.html (tienda): mandar p_clave como en la cafetería (claveDe con nombre, correo, productos y nota; otra clave distinta, «utopia_tienda_clave»),
--- guardarla 24 h, borrarla solo cuando llegue el pedido, y cambiar el aviso de corte por «Vuelve a pulsar: si ya nos había llegado, no saldrá dos veces».

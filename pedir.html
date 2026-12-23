@@ -837,7 +837,13 @@ $("#shopToCheckout").addEventListener("click", () => $("#shopCheckout").scrollIn
 $("#sName").value = ls.get("utopia_tienda_nombre") || ""; $("#sMail").value = ls.get("utopia_tienda_correo") || "";
 
 /* ---------- pedir ---------- */
-const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregúntanos en el mostrador antes de repetirlo.";
+const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Vuelve a enviarlo sin cambiar nada: si ya lo teníamos, no saldrá dos veces.";
+// Clave del envío: el mismo pedido lleva la misma hasta que llega, y la base devuelve el que ya entró en vez de crear otro
+function claveTienda(firma){
+  let c = null; try { c = JSON.parse(ls.get("utopia_tienda_clave") || "null"); } catch(e){}
+  if (!c || c.firma !== firma || Date.now() - (c.t||0) > 86400000){ c = {k:Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""), firma, t:Date.now()}; ls.set("utopia_tienda_clave", JSON.stringify(c)); }
+  return c.k;
+}
 // La base todavía no reconoce un envío repetido de la tienda: la duda se recuerda un día, también si se cierra la página
 const enDuda = () => Date.now() - Number(ls.get("utopia_tienda_duda") || 0) < 86400000, botonTxt = () => enDuda() ? "Enviarlo otra vez" : "Hacer pedido";
 const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu nombre.", correo:"Escribe un correo electrónico válido para poder avisarte.", privacidad:"Marca la casilla de la política de privacidad para poder hacer el pedido.", agotado:"Algo de tu pedido se acaba de agotar. Hemos actualizado la tienda: revísalo.", lleno:"Estamos recibiendo muchos pedidos. Prueba dentro de un rato, por favor.", productos:"Revisa tu pedido: hay demasiados productos."};
@@ -854,10 +860,10 @@ $("#shopOrder").addEventListener("click", async () => {
   const duda = () => { ls.set("utopia_tienda_duda", String(Date.now())); return NOSE; };
   const btn = $("#shopOrder"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
-    const {data, error} = await sb.rpc("pedido_tienda_correo", {p_nombre:name, p_email:mail, p_items:items, p_nota:nota, p_acepta:true});
+    const {data, error} = await sb.rpc("pedido_tienda_correo", {p_nombre:name, p_email:mail, p_items:items, p_nota:nota, p_acepta:true, p_clave:claveTienda(JSON.stringify([name, mail, items, nota]))});
     if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : error.incierto || /failed to fetch|load failed|network|abort/i.test(error.message) ? duda() : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
     if (!data || !data.id) throw new Error("respuesta vacía");
-    ls.set("utopia_tienda_duda", "0"); ls.set("utopia_tienda_nombre", name); ls.set("utopia_tienda_correo", mail); try { localStorage.removeItem("utopia_tienda_tel"); } catch(e){}
+    ls.set("utopia_tienda_clave", "null"); ls.set("utopia_tienda_duda", "0"); ls.set("utopia_tienda_nombre", name); ls.set("utopia_tienda_correo", mail); try { localStorage.removeItem("utopia_tienda_tel"); } catch(e){}
     const lines = [...cart].map(([id, q]) => { const x = byVar.get(id); return {q, n:x.p.nombre, l:vLabel(x.v)}; });
     let mine = []; try { mine = JSON.parse(ls.get("utopia_tienda_pedidos") || "[]") || []; } catch(e){}
     mine.unshift({id:data.id, token:data.token, t:Date.now()}); ls.set("utopia_tienda_pedidos", JSON.stringify(mine.slice(0, 6)));

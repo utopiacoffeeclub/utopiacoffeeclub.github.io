@@ -34,11 +34,19 @@ module.exports = {
     await page.evaluate(async () => { const f = __rpc.estado_pedido, mira = () => document.dispatchEvent(new Event("visibilitychange")); __rpc.estado_pedido = async () => { await new Promise(r => setTimeout(r, 500)); return {data:{status:"nuevo", num:7, items:[]}, error:null}; }; mira(); __rpc.estado_pedido = f; mira(); await new Promise(r => setTimeout(r, 900)); });
     a.match(await page.textContent("#sBox"), /está listo/); a.deepEqual(errors, []); await close();
   },
-  "tienda: con un 504 o una respuesta vacía no se invita a repetir, y al volver a abrir se recuerda": async (lib, a) => {
+  "tienda: con un 504 o una respuesta vacía se puede repetir sin duplicar, y al volver a abrir se recuerda": async (lib, a) => {
     for (const malo of [{status:504, crudo:""}, {crudo:""}]){
       const s = servidor(fn => fn === "carta_publica" ? {data:carta} : fn === "tienda_publica" ? {data:tienda} : malo), {page, errors, close} = await lib.open({file:"pedir.html", hash:"tienda", real:s.f});
       await llena(page); a.match(await page.textContent("#shopErr"), /no sabemos si/); a.equal(await page.textContent("#shopOrder"), "Enviarlo otra vez");
       await page.reload(); await page.waitForTimeout(900); a.match(await page.textContent("#shopErr"), /no sabemos si/); a.equal(await page.isVisible("#shopErr"), true); a.deepEqual(errors, []); await close();
     }
+  },
+  "tienda: repetir tras un corte manda la misma clave, también al recargar; otro pedido lleva otra": async (lib, a) => {
+    const claves = []; let malo = true;
+    const s = servidor((fn, x) => fn === "carta_publica" ? {data:carta} : fn === "tienda_publica" ? {data:tienda} : fn === "pedido_tienda_correo" ? (claves.push(x && x.p_clave), malo ? {status:504, crudo:""} : {data:{id:"t-1", token:"x", num:9, total:13}}) : {data:null});
+    const {page, errors, close} = await lib.open({file:"pedir.html", hash:"tienda", real:s.f}); await llena(page); a.match(await page.textContent("#shopErr"), /sin cambiar nada.*no saldrá dos veces/);
+    await page.click("#shopOrder"); await page.waitForTimeout(400); malo = false; await page.click("#shopOrder"); await page.waitForTimeout(500);
+    a.equal(await page.isVisible("#shopDone"), true); a.equal(new Set(claves).size, 1); a.match(claves[0], /^[0-9a-f]{32}$/); a.equal(claves.length >= 3, true);
+    a.equal(await page.evaluate(() => localStorage.getItem("utopia_tienda_clave")), "null"); a.deepEqual(errors, []); await close();
   },
 };

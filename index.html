@@ -912,7 +912,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="ticket">
         <div id="cartLines"></div>
         <div class="field"><label for="cust">Nombre del cliente</label>
-          <div class="row" style="flex-wrap:nowrap"><input type="text" id="cust" autocomplete="off" placeholder="Ej. Lucía" maxlength="40" list="custList" enterkeyhint="send" style="flex:1">
+          <div class="row" style="flex-wrap:nowrap"><input type="text" id="cust" autocomplete="off" placeholder="Ej. Lucía" maxlength="40" list="custList" enterkeyhint="done" style="flex:1">
           <button type="button" class="btn small" id="useNum" title="Sin nombre: usar el número de pedido">Usar nº</button></div>
           <datalist id="custList"></datalist>
           <div id="regularBox"></div></div>
@@ -1376,7 +1376,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 106</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 107</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -3010,7 +3010,7 @@ $("#loyalBox").addEventListener("click", e => {
   invMode = invMode === mode ? null : mode; if (invMode){ freeItemId = null; dtoOn = false; dtoPct = 0; $("#dtoEur").value = $("#dtoMot").value = ""; }
   renderCart(); if (invMode) toast(invMode === "casa" ? "Consumo propio: 0 €, cuenta para el stock" : "Invitación: 0 €, cuenta para el stock");
 }));
-$("#cust").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#sendBtn").click(); } });
+$("#cust").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); e.target.blur(); } });   // solo cierra el teclado: cobrar es siempre con su botón
 $("#regularBox").addEventListener("click", e => {
   if (!e.target.closest("#loadRegular")) return;
   const c = findRegular($("#cust").value.trim()); if (!c) return;
