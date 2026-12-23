@@ -54,3 +54,9 @@ Formato:
 - Por qué esta: la primera línea libre (Corregir cierre cuando el total no llega para el cajón) pide que decidas tú qué hacer con el dinero del cajón; le puse 🔒 y no la toqué. Revisé las pantallas a 412, 360, en oscuro y en el iPad y vi que esta lista era la única de pedidos abiertos sin la etiqueta.
 - Pruebas: `node tests/run.js` → 232 bien, 0 mal (1 nueva en `tests/esperandoSinCobrar.test.js`).
 - Sin probar en el móvil: en el S26 real con nombres largos. A 360 px, con la etiqueta, «Anular» baja a la línea de abajo (no se corta nada).
+
+## 2026-12-23 · Mostrador: a 360 px, «Anular» ya no baja solo a otra línea
+- En Mostrador → Entregar → «Esperando a la cafetera», en pantallas estrechas (360 px) la etiqueta «SIN COBRAR · X €» baja bajo el nombre, y «hace N min» y «Anular» siguen arriba, en la línea del número. Antes «Anular» se iba solo a una línea de abajo y la tarjeta crecía. A 412 px se ve igual que antes. Solo cambia el estilo de esa lista: no toca cobros, importes ni pasos.
+- Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; esto era lo único que se veía mal (lo apunté el 22/12 al poner la etiqueta).
+- Pruebas: `node tests/run.js` → 584 bien, 0 mal (1 nueva en `tests/esperando360.test.js`).
+- Sin probar en el móvil: en el S26 real con nombres largos y el tamaño de letra del sistema subido.

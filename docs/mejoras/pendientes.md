@@ -30,3 +30,4 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Mostrador → «Esperando a la cafetera»: los pedidos SIN COBRAR no llevan la etiqueta (sí en «Para entregar»). Que salga «SIN COBRAR · X €» también ahí, para cobrar mientras se espera la bebida.
 - [ ] 🔒 Tienda abierta en Mostrador: cuando Laura termina un pedido el globo ya cambia, pero no suena. Preguntar a Mario si quiere que suene también ahí.
 - [ ] 🔒 `pedir.html`, tienda: si se corta la red justo después de llegar un pedido, el cliente podría repetirlo (en la cafetería ya no pasa). Propuesta escrita en `docs/mejoras/tienda_clave.sql`; falta el sí de Mario.
+- [x] Mostrador → «Esperando a la cafetera» a 360 px: con la etiqueta «SIN COBRAR · X €», «Anular» se va solo a una línea de abajo y la tarjeta crece. Que la etiqueta baje bajo el nombre y «hace N min» y «Anular» sigan arriba, en la línea del número. (Visto el 22/12; elegida el 23/12 tras revisar las pantallas.)
