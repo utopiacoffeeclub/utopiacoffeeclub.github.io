@@ -398,6 +398,7 @@ body.ipad-barra #modeBar{display:none!important}
 .ajr input{flex:none;min-height:44px}
 .ajr input[type=number]{width:76px;text-align:center}
 .ajr input[type=text]{width:140px}
+.ajr input[type=time]{width:112px;text-align:center}
 .ajr .btn{flex:none;min-height:44px;min-width:92px}
 /* Interruptor: posición, relleno y palabra (no depende solo del color) */
 .ajk{flex:none;position:relative;box-sizing:border-box;width:62px;height:32px;border:2px solid var(--muted);border-radius:999px;color:var(--muted);font-weight:700;font-size:.9rem;line-height:28px}
@@ -1176,6 +1177,8 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="webToggle" aria-pressed="true"><span class="ajt"><b>Aceptar pedidos por QR</b><small>Los clientes piden desde su móvil</small></span><span class="ajk" aria-hidden="true"></span></button>
           <button type="button" class="ajr dep" id="horaToggle" aria-pressed="true"><span class="ajt"><b>Pueden pedir para una hora</b><small>Eligen a qué hora lo recogen</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr dep dep2"><label class="ajt" for="franjaMax"><b>Máximo cada 10 minutos</b><small>Pedidos para la misma hora</small></label><input type="number" id="franjaMax" min="1" max="20" step="1" inputmode="numeric"></div>
+          <div class="ajr dep dep2"><label class="ajt" for="horaAbre"><b>Abrís a las</b><small>Primera hora para recoger</small></label><input type="time" id="horaAbre" step="600"></div>
+          <div class="ajr dep dep2"><label class="ajt" for="horaCierre"><b>Cerráis a las</b><small>No se ofrecen horas desde aquí</small></label><input type="time" id="horaCierre" step="600"></div>
           <div class="ajr"><span class="ajt"><b>Enlace para pedir</b><small id="shareUrl"></small></span><button type="button" class="btn" id="shareClient" aria-label="Enlace para pedir: compartir">Compartir</button></div>
           <div class="ajr"><span class="ajt"><b>Enlace de la tienda</b><small>Café en grano y chocolate</small></span><button type="button" class="btn" id="shareShop" aria-label="Enlace de la tienda: compartir">Compartir</button></div>
         </div></details>
@@ -1752,6 +1755,7 @@ function tocaYa(){   // llega la hora de un pedido sin que cambie ningún dato: 
   if (!ya.length) return;
   softRender(); if (view === "barra" || role === "barra"){ alertUser("new"); toast(`Ya toca: ${ya.map(o => `${o.customer}, para las ${hhmm(o.recoger)}`).join(" · ")}`); }
 }
+const HORARIO = [["horaAbre", "09:30"], ["horaCierre", "13:00"]];   // horas de recogida que ofrece la página de clientes (mismo valor de partida que en la base)
 const deOtroDia = o => otrosDiasOn() && !!o.createdAt && dayKey(o.createdAt) < dayKey();
 const abiertos = st => orders.filter(o => o.status === st && !deOtroDia(o));
 function pendingForMe(){
@@ -5325,6 +5329,7 @@ function updateBanner(){
   const sea = (config && config.temporada) || "todo";
   document.querySelectorAll("#seasonSeg [data-season]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.season === sea)));
   $("#horaToggle").setAttribute("aria-pressed", String(!(config && config.horaRecoger === false))); if (document.activeElement !== $("#franjaMax")) $("#franjaMax").value = cfg("franjaMax", 4);
+  HORARIO.forEach(([k, d]) => { if (document.activeElement !== $("#"+k)) $("#"+k).value = (config && config[k]) || d; });
   $("#fidToggle").setAttribute("aria-pressed", String(fidOn()));
   $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn()));
   $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn();
@@ -5340,7 +5345,7 @@ function updateBanner(){
   $("#roleTxt").textContent = uso ? uso.join(": ") : "Sin elegir todavía"; $("#ajcUso").textContent = uso ? uso[0] : "";
   // Lo que depende de otro interruptor se desactiva si el principal está apagado
   const web = webOn();
-  $("#horaToggle").disabled = !web; $("#franjaMax").disabled = !web || $("#horaToggle").getAttribute("aria-pressed") !== "true"; $("#fidCada").disabled = !fidOn();
+  $("#horaToggle").disabled = !web; $("#franjaMax").disabled = $("#horaAbre").disabled = $("#horaCierre").disabled = !web || $("#horaToggle").getAttribute("aria-pressed") !== "true"; $("#fidCada").disabled = !fidOn();
   $("#ajcQr").textContent = web ? "Activados" : "Apagados"; $("#ajcQr").classList.toggle("no", !web);
   const lg = (config && config.legal) || {}, falta = !!config && !["titular","nif","direccion","email"].every(k => lg[k]);
   $("#ajcDatos").textContent = falta ? "Faltan datos" : ""; $("#ajcDatos").classList.toggle("no", falta);
@@ -5597,6 +5602,10 @@ $("#bizumIn").addEventListener("change", e => {
 });
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#horaToggle").addEventListener("click", () => { const on = !!config && config.horaRecoger === false; setCfg({horaRecoger:on}, on ? "Pueden pedir para una hora" : "Solo pedidos para ahora"); });
+HORARIO.forEach(([k, d]) => $("#"+k).addEventListener("change", e => {
+  const v = e.target.value, a = k === "horaAbre" ? v : $("#horaAbre").value, c = k === "horaCierre" ? v : $("#horaCierre").value;
+  if (/^\d\d:\d\d$/.test(v) && a < c) setCfg({[k]:v}, k === "horaAbre" ? `Primera hora: ${v}` : `Sin horas desde las ${v}`); else { e.target.value = (config && config[k]) || d; toast("Abrir tiene que ser antes que cerrar"); }
+}));
 $("#franjaMax").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20) setCfg({franjaMax:v}, `Máximo ${v} pedidos cada 10 minutos`); else { e.target.value = cfg("franjaMax", 4); toast("Pon un número de 1 a 20"); } });
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
 $("#miseToggle").addEventListener("click", async () => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });

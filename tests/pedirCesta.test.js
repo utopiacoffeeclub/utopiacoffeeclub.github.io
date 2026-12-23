@@ -12,10 +12,10 @@ module.exports = {
     await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("utopia_cesta")); c.t -= 4 * 3600e3; localStorage.setItem("utopia_cesta", JSON.stringify(c)); }); await page.reload(); await page.waitForTimeout(800);
     a.equal(await page.isVisible("#bar"), false); a.deepEqual(errors, []); await close();
   },
-  "si se corta la red al enviar, no se dice que no ha llegado: que pregunte antes de repetir": async (lib, a) => {
+  "si se corta la red al enviar, se dice que puede repetirlo sin que salga dos veces": async (lib, a) => {
     for (const error of ["TypeError: Failed to fetch", "TypeError: Load failed"]){
       const {page, errors, close} = await abrir(lib, {error, falla:{pedido_cliente_pago:1}}); await llena(page); await page.click("#order"); await page.waitForTimeout(300);
-      a.match(await page.textContent("#err"), /no sabemos si.*pregunta en el mostrador/i); a.match(await page.textContent("#barTxt"), /1 producto/); a.deepEqual(errors, []); await close();
+      a.match(await page.textContent("#err"), /vuelve a pulsar.*no saldrá dos veces/i); a.match(await page.textContent("#barTxt"), /1 producto/); a.deepEqual(errors, []); await close();
     }
   },
   "sin conexión no se intenta enviar y se dice que no ha salido": async (lib, a) => {

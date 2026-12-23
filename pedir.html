@@ -445,7 +445,13 @@ function ding(){
   try { if (!actx || actx.state !== "running") return; [880, 1175, 1568].forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; const t = actx.currentTime + i*.18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.25); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.27); }); } catch(e){}
 }
 // Si la red se corta a medias, el pedido puede haber llegado: no se dice que no, para que no lo repita
-const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregunta en el mostrador antes de repetirlo.";
+const NOSE = "Se ha cortado la conexión. Vuelve a pulsar «Hacer pedido»: si ya nos había llegado, no saldrá dos veces.";
+// Clave del envío: mientras no cambie el pedido se repite la misma, y la base devuelve el que ya entró en vez de crear otro
+function claveDe(firma){
+  let c = null; try { c = JSON.parse(ls.get("utopia_clave") || "null"); } catch(e){}
+  if (!c || c.firma !== firma || Date.now() - (c.t||0) > 3600000){ c = {k:Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""), firma, t:Date.now()}; ls.set("utopia_clave", JSON.stringify(c)); }
+  return c.k;
+}
 const cortada = e => /failed to fetch|load failed|network|abort/i.test(String(e && e.message));
 const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora ya no está libre. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
 $("#order").addEventListener("click", async () => {
@@ -460,14 +466,15 @@ $("#order").addEventListener("click", async () => {
   if (navigator.onLine === false){ err.textContent = "No tienes conexión: tu pedido no se ha enviado."; err.hidden = false; return; }
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
-    const {data, error} = await sb.rpc("pedido_cliente_pago", {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})});
+    const envio = {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})};
+    const {data, error} = await sb.rpc("pedido_cliente_pago", {...envio, p_clave:claveDe(JSON.stringify(envio))});
     if (error){
       const code = Object.keys(ERR).find(k => String(error.message).includes(k));
       err.textContent = code ? ERR[code] : cortada(error) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
       sinAviso(); if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
       return;
     }
-    ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
+    ls.del("utopia_clave"); ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
     current = {id:data.id, token:data.token};
     ls.set("utopia_pedido", JSON.stringify({...current, t:Date.now()}));
     cart.clear(); renderMenu();
