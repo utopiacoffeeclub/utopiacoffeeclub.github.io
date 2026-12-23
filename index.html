@@ -2771,6 +2771,10 @@ async function flushOutbox(){
       // Un alta que llegó a guardarse antes de cortarse no se repite
       if (op.k === "set"){ const snap = await withTimeout(db.collection(op.col).doc(op.id).get()); if (!snap.exists) await withTimeout(doOp(op)); }
       else if (op.si){ const snap = await withTimeout(db.collection(op.col).doc(op.id).get()); if (snap.exists && snap.data().status === op.si) await withTimeout(doOp(op)); }
+      else if (op.k === "update" && op.col === "tienda_pedidos" && (op.data.pagado || op.data.status === "entregado")){
+        const snap = await withTimeout(db.collection(op.col).doc(op.id).get()), x = snap.exists ? snap.data() : null;
+        if (x && x.status === "cancelado"){ tardeCancelado(op, x); continue; }
+        await withTimeout(doOp(op)); }
       else await withTimeout(doOp(op));
       outbox.shift(); saveOutbox();
     } catch(e){ if (isNetErr(e)){ setTimeout(flushOutbox, 5000); break; } outbox.shift(); saveOutbox(); noLlega(op); }
@@ -2780,7 +2784,19 @@ async function flushOutbox(){
 }
 // Lo que la base rechaza (p. ej. la caja ya se cerró en el otro aparato) se queda a la vista hasta que lo apuntéis a mano
 let noEnv = []; try { noEnv = JSON.parse(lsGet("noEnviado") || "[]"); if (!Array.isArray(noEnv)) noEnv = []; } catch(e){}
-function renderNoEnv(){ const b = $("#noEnviado"); b.hidden = !noEnv.length; b.innerHTML = noEnv.length ? `<span>No se pudo guardar al volver la conexión. Apúntalo a mano:<br>${noEnv.map(esc).join("<br>")}</span><button type="button" class="btn small">Ya está</button>` : ""; }
+const CANCELADO = "Tienda · ";
+function renderNoEnv(){ const b = $("#noEnviado"), can = noEnv.filter(x => x.startsWith(CANCELADO)), l = noEnv.filter(x => !can.includes(x)); b.hidden = !noEnv.length;
+  b.innerHTML = noEnv.length ? `<span>${[l.length ? `No se pudo guardar al volver la conexión. Apúntalo a mano:<br>${l.map(esc).join("<br>")}` : "", ...can.map(esc)].filter(Boolean).join("<br>")}</span><button type="button" class="btn small">Ya está</button>` : ""; }
+// Tienda: se cobró o entregó sin red un pedido que el otro aparato ya había cancelado. Sigue cancelado; el efectivo se queda apuntado en la caja.
+// Todo lo que espera de ese pedido se quita de la cola a la vez, para avisar una sola vez con lo que pasó al final
+function tardeCancelado(op, x){
+  const es = q => q.k === "update" && q.col === op.col && q.id === op.id, f = Object.assign({}, ...outbox.filter(es).map(q => q.data));
+  outbox = outbox.filter(q => !es(q)); saveOutbox();
+  const dado = f.status === "entregado", e = eur(x.total); if (f.status === "cancelado" || !(f.pagado || dado)) return;
+  const que = f.pagado ? `se cobró ${e} ${f.pago === "bizum" ? "por Bizum" : "en efectivo"}${dado ? " y se entregó" : ""}` : x.pagado ? `se entregó (${e} ya cobrados)` : `se entregó sin cobrar ${e}`;
+  noEnv.push(`${CANCELADO}${x.cliente || "Sin nombre"} (${tNum(x)}): ${que}, pero estaba cancelado en el otro aparato. ${f.pagado || x.pagado ? "Devuelve el dinero o vuelve a apuntar el pedido a mano." : "Cóbralo: vuelve a apuntar el pedido a mano."}${f.pagado && f.pago !== "bizum" && !noEnv.some(l => l.startsWith("Entrada de caja") && l.includes(`${tNum(x)}: ${x.cliente}`)) ? " El efectivo sigue apuntado en la caja: quita ese apunte si lo devuelves o si vuelves a cobrarlo." : ""}`);
+  lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv();
+}
 function noLlega(op){
   const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
     : op.k === "set" && ["gastos","deudas","fuerte","dinero"].includes(op.col) ? [`${op.data.concepto || op.data.nombre || "Apunte"}: ${eur(op.data.importe)}`] : op.k === "set" && op.col === "orders" ? [`Pedido de ${op.data.customer}: ${eur(op.data.total)}`] : [];
