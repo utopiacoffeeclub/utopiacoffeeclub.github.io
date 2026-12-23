@@ -139,7 +139,8 @@ ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent
 .tp .h .tot{font-family:var(--display);font-size:1.6rem;color:var(--ink);letter-spacing:.04em}
 .tpay{font-weight:700;letter-spacing:.04em;font-size:.9rem;color:var(--danger)}
 .tpay.ok{color:var(--ready)}
-.tp .nota{border-left:3px solid var(--accent);padding:4px 10px;font-style:italic}
+.tp .nota{justify-self:start;background:var(--accent-soft);color:var(--ink);border:1.5px solid var(--accent);border-radius:8px;padding:5px 12px;font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+@media (min-width:700px){#v-tienda button.btn,#v-tienda .tmini,#v-tienda .quick button{min-height:46px}#v-tienda .tmini{font-size:1rem;padding:8px 10px}#v-tienda ul.lleva .chk{min-height:52px;font-size:1.15rem}}
 .tp a.btn{text-decoration:none;display:inline-block}
 .tcat{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tcat img{width:44px;height:56px;object-fit:cover;border-radius:6px;background:var(--surface)}
@@ -263,18 +264,34 @@ body.concobro .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 .bar-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));align-items:start}
 .btk{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:var(--r);padding:14px;display:grid;gap:10px}
 .btk.late{border-top-color:var(--ready)}
+.btk.luego{border-style:dashed;border-color:var(--muted);background:none}
+#deshaz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 18px;font-weight:700;font-size:1.1rem;width:max-content;max-width:calc(100% - 32px)}
+#deshaz[hidden]{display:none}
+#deshaz .btn{min-height:52px;padding:10px 20px;font-size:1.1rem;color:var(--ink);background:var(--bg)}
+.btk .aunno{font-weight:700;color:var(--muted)}
 .btk.late .mins{color:var(--ready);font-weight:700;font-size:1rem}
 .btk .who{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
-.btk .name{font-size:2.5rem}
+.btk .name{font-size:2.5rem;overflow-wrap:anywhere}
 .bitem{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;font-size:1.15rem}
-.bitem .q{font-family:var(--display);font-weight:400;letter-spacing:.03em;min-width:2.4ch}
-.bitem .t{display:grid;gap:2px}
+.bitem .q{flex:none;font-family:var(--display);font-weight:400;letter-spacing:.03em;min-width:2.4ch}
+.bitem .t{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 .bitem.done{opacity:.45}
 .bitem.done .t>span:first-child{text-decoration:line-through}
 .btk .foodnote{font-size:.85rem;color:var(--muted)}
 .bnote{justify-self:start;background:var(--accent-soft);color:var(--ink);border:1.5px solid var(--accent);border-radius:8px;padding:3px 10px;margin-top:3px;font-size:1rem;font-weight:600;font-style:normal;line-height:1.35}
 .bnote b{background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 5px;font-weight:800}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:1.15rem;padding:14px}
+/* iPad de la cafetera: se lee de lejos y se toca con las manos ocupadas */
+@media (min-width:700px){
+  #barGrid .bitem{font-size:1.55rem;line-height:1.2;padding:14px 12px;min-height:64px}
+  #barGrid .bnote{font-size:1.3rem}
+  #barGrid .bitem .note{font-size:1.2rem}
+  #barGrid .add,#barGrid .aunno{font-size:1.1rem}
+  #barGrid .mins{font-size:1.15rem}
+  #barGrid .tag.hora{font-size:1.05rem;padding:4px 12px}
+  #barGrid .btn.go{font-size:1.3rem;min-height:64px}
+  #barTot{font-size:1.6rem}
+}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.92rem}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -767,6 +784,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <button type="button" class="btn ghost" data-printmenu>Carta A4 para imprimir</button>
     </div></section>
     <button type="button" class="btn ghost" id="limpiaBtn">Ver solo los pedidos</button>
+    <div id="deshaz" role="status" hidden></div>
   </div>
 
   <!-- OFICINA · CAJA -->
@@ -1727,6 +1745,13 @@ const turnoDe = o => o.recoger ? Math.max(o.createdAt||0, o.recoger - 8*60000) :
 const paraHora = o => o.recoger ? `<span class="tag hora">Para las ${hhmm(o.recoger)}</span>` : "";
 const aunNo = o => !!o.recoger && turnoDe(o) > Date.now();
 const minsDe = o => aunNo(o) ? "" : `<span class="mins" data-t="${turnoDe(o)}">${minsTxt(turnoDe(o))}</span>`;
+const luego = new Set();   // pedidos con hora que aún no tocaban la última vez que se miró
+const apuntaLuego = () => orders.forEach(o => { if (o.status === "nuevo" && aunNo(o)) luego.add(o.id); });
+function tocaYa(){   // llega la hora de un pedido sin que cambie ningún dato: se repinta y la cafetera avisa
+  const ya = abiertos("nuevo").filter(o => luego.has(o.id) && !aunNo(o)); luego.clear(); apuntaLuego();
+  if (!ya.length) return;
+  softRender(); if (view === "barra" || role === "barra"){ alertUser("new"); toast(`Ya toca: ${ya.map(o => `${o.customer}, para las ${hhmm(o.recoger)}`).join(" · ")}`); }
+}
 const deOtroDia = o => otrosDiasOn() && !!o.createdAt && dayKey(o.createdAt) < dayKey();
 const abiertos = st => orders.filter(o => o.status === st && !deOtroDia(o));
 function pendingForMe(){
@@ -2340,7 +2365,7 @@ function renderSolo(){
 }
 $("#soloPanel").addEventListener("click", e => {
   const t = e.target.closest("[data-solotick]"), d = e.target.closest("[data-solodone]"), c = e.target.closest("[data-soloclose]");
-  if (t){ const k = t.dataset.solotick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); renderSolo(); }
+  if (t){ const k = t.dataset.solotick; ponTick(k); renderSolo(); }
   else if (d && db){ const o = orders.find(x => x.id === d.dataset.solodone); if (!o) return; d.disabled = true; const now = Date.now();
     const sig = soloCola(o.id)[0]; soloId = sig ? sig.id : null; renderSolo(); window.scrollTo({top:0});   // el que más espera se abre solo
     upd(o.id, {status:"entregado", readyAt:o.readyAt || now, deliveredAt:now}, `#${pad(o.num)} ${o.customer} · entregado${o.pay === "pendiente" ? " · queda sin cobrar " + eur(o.total) : ""}`); }
@@ -2664,8 +2689,9 @@ async function sendOrder(unpaid){
     showErr(saveErrMsg(err, "No se pudo enviar. Revisa la conexión y vuelve a intentarlo."));
   } finally { btn.disabled = false; enviando = false; }
 }
-async function upd(id, data, okMsg){
-  try { const r = await writeOrQueue({k:"update", col:"orders", id, data}); if (r === "queued") toast("Sin conexión: se guardará al volver"); else if (okMsg) toast(okMsg); }
+// si: estado que debía tener el pedido. Lo que se envía tarde, tras estar sin red, no pisa lo que ya hizo el otro aparato
+async function upd(id, data, okMsg, si){
+  try { const r = await writeOrQueue({k:"update", col:"orders", id, data, ...(si ? {si} : {})}); if (r === "queued") toast("Sin conexión: se guardará al volver"); else if (okMsg) toast(okMsg); }
   catch(e){ toast(saveErrMsg(e, "No se pudo guardar. Revisa la conexión.")); }
 }
 
@@ -2677,7 +2703,7 @@ const crudo = {deudas:[], tienda_pedidos:[], gastos:[], fuerte:[], dinero:[], bo
 const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const withTimeout = (p, ms = 8000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
 const isNetErr = e => !e || !e.code || ["unavailable", "timeout"].includes(e.code);
-function doOp(op){ const ref = db.collection(op.col).doc(op.id); return op.k === "caja" ? cajaEnvia(op) : op.k === "del" ? ref.delete() : op.k === "set" || op.k === "put" ? ref.set(op.data) : ref.update(op.data); }
+function doOp(op){ const ref = db.collection(op.col).doc(op.id); return op.k === "caja" ? cajaEnvia(op) : op.k === "compra" ? ref.get().then(s => s.exists ? ref.update(op.data) : ref.set(op.data)) : op.k === "del" ? ref.delete() : op.k === "set" || op.k === "put" ? ref.set(op.data) : ref.update(op.data); }
 // Alta y borrado que también funcionan sin conexión
 async function nuevo(col, d){ const id = db.collection(col).doc().id; await writeOrQueue({k:"set", col, id, data:d}); return id; }
 // Anular o recuperar un pedido: el bono gastado vuelve (o se vuelve a gastar), y un bono vendido se anula con su venta
@@ -2701,6 +2727,7 @@ async function flushOutbox(){
     try {
       // Un alta que llegó a guardarse antes de cortarse no se repite
       if (op.k === "set"){ const snap = await withTimeout(db.collection(op.col).doc(op.id).get()); if (!snap.exists) await withTimeout(doOp(op)); }
+      else if (op.si){ const snap = await withTimeout(db.collection(op.col).doc(op.id).get()); if (snap.exists && snap.data().status === op.si) await withTimeout(doOp(op)); }
       else await withTimeout(doOp(op));
       outbox.shift(); saveOutbox();
     } catch(e){ if (isNetErr(e)){ setTimeout(flushOutbox, 5000); break; } outbox.shift(); saveOutbox(); noLlega(op); }
@@ -2738,7 +2765,7 @@ function applyOrders(){
     if (op.k === "set"){ if (!map.has(op.id)) map.set(op.id, {id:op.id, ...op.data, _local:true}); }
     else if (map.has(op.id)) map.set(op.id, {...map.get(op.id), ...op.data, _local:true});
   });
-  orders = [...map.values()]; capas();
+  orders = [...map.values()]; capas(); apuntaLuego();
   const n = outbox.length, b = $("#outboxBanner");
   b.hidden = !n; b.textContent = n ? `Sin conexión: ${n} ${n === 1 ? "cambio guardado" : "cambios guardados"} en el móvil. Se envían solos al volver la cobertura.` : "";
   softRender();
@@ -2855,34 +2882,44 @@ function jugPlan(n){
 }
 const jugTxt = j => [j.big && `${j.big} grande${j.big > 1 ? "s" : ""}`, j.small && `${j.small} pequeña`].filter(Boolean).join(" + ");
 const jugSeq = j => { const {g, p} = jugCap(); const seq = []; for (let i = 0; i < j.big; i++) seq.push(`grande (${g})`); if (j.small) seq.push(`pequeña (${p})`); return seq.join(" → "); };
+// Otra leche en vez de la normal, y descafeinado: se preparan aparte, así que se cuentan aparte
+const OTRA_LECHE = [["avena", "avena"], ["soja", "soja"], ["almendras?", "almendra"], ["coco", "coco"], ["arroz", "arroz"], ["avellanas?", "avellana"], ["vegetal", "vegetal"], ["(?:sin lactosa|deslactosada)", "sin lactosa"]].map(([re, n]) => [new RegExp(`\\b${re}\\b`), n]);
+const notaLlana = it => [...String(it.note || "")].map(sinTilde).join("").replace(/\bsin (leche de |bebida de )?(avena|soja|almendras?|coco|arroz|avellanas?|descaf\w*)\b/g, "");   // «sin avena» no es con avena
+const otraLeche = it => { const t = notaLlana(it), x = OTRA_LECHE.find(([re]) => re.test(t)); return x ? x[1] : ""; };
+const esDescaf = it => /\bdescaf/.test(notaLlana(it));
+const totNombre = it => { const l = otraLeche(it); return it.name + (l ? l === "sin lactosa" ? " sin lactosa" : " con " + l : "") + (esDescaf(it) ? (l ? ", " : " ") + "descafeinado" : ""); };
 // Vista limpia: cuántas bebidas de cada quedan por hacer, para prepararlas juntas
 function renderBarTot(list){
-  const t = {}; list.forEach(o => (o.items||[]).forEach((it, i) => { if (it.station !== "cocina" && !ticks.has(o.id + ":" + i)) t[it.name] = (t[it.name]||0) + it.qty; }));
+  const t = {}; list.forEach(o => (o.items||[]).forEach((it, i) => { if (it.station !== "cocina" && !ticks.has(o.id + ":" + i)) { const n = totNombre(it); t[n] = (t[n]||0) + it.qty; } }));
   setHTML($("#barTot"), Object.entries(t).sort((a,b) => b[1] - a[1]).map(([n, q]) => `${q} ${esc(n)}`).join(" · "));
 }
 function renderProduction(list){
   renderBarTot(list);
-  const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, cbLeche:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otros:{}};
+  const t = {espresso:{c:0, h:0}, matcha:{c:0, h:0}, coldbrew:0, cbLeche:0, batch:0, leche:0, coco:0, nLeche:0, nCoco:0, otras:{}, descaf:0, otros:{}};
   list.forEach(o => (o.items||[]).forEach((it, i) => {
     if (it.station === "cocina" || ticks.has(o.id+":"+i)) return;
     const m = itemMenu(it), k = prepKind(m, it.name), cold = isCold(m, it.name), r = m?.receta || {};
-    if (k === "espresso" || k === "matcha"){ t[k][cold ? "c" : "h"] += it.qty; if (!cold){ t.leche += (Number(r.leche)||0)*it.qty; t.coco += (Number(r.coco)||0)*it.qty; if (Number(r.leche) > 0) t.nLeche += it.qty; if (Number(r.coco) > 0) t.nCoco += it.qty; } }
+    if (k === "espresso" && esDescaf(it)) t.descaf += it.qty;
+    if (k === "espresso" || k === "matcha"){ t[k][cold ? "c" : "h"] += it.qty; if (!cold){ t.leche += (Number(r.leche)||0)*it.qty; t.coco += (Number(r.coco)||0)*it.qty; const l = otraLeche(it); if (Number(r.leche) > 0){ if (l === "coco") t.nCoco += it.qty; else if (l) t.otras[l] = (t.otras[l]||0) + it.qty; else t.nLeche += it.qty; } if (Number(r.coco) > 0){ if (l && l !== "coco") t.otras[l] = (t.otras[l]||0) + it.qty; else t.nCoco += it.qty; } } }
     else if (k === "coldbrew" || k === "batch"){ t[k] += it.qty; if (k === "coldbrew" && Number(r.leche) > 0) t.cbLeche += it.qty; }
     else t.otros[it.name] = (t.otros[it.name]||0) + it.qty;
   }));
   const tiles = [];
   const esp = t.espresso.c + t.espresso.h, mat = t.matcha.c + t.matcha.h;
-  if (esp) tiles.push(`<div class="ptile"><b>${esp}</b><span>espresso${esp > 1 ? "s" : ""}</span><small>${[t.espresso.c && t.espresso.c+" frío"+(t.espresso.c>1?"s":""), t.espresso.h && t.espresso.h+" caliente"+(t.espresso.h>1?"s":"")].filter(Boolean).join(" · ")}</small></div>`);
+  if (esp) tiles.push(`<div class="ptile"><b>${esp}</b><span>espresso${esp > 1 ? "s" : ""}</span><small>${[t.espresso.c && t.espresso.c+" frío"+(t.espresso.c>1?"s":""), t.espresso.h && t.espresso.h+" caliente"+(t.espresso.h>1?"s":""), t.descaf && t.descaf+" descafeinado"+(t.descaf>1?"s":"")].filter(Boolean).join(" · ")}</small></div>`);
   if (mat) tiles.push(`<div class="ptile"><b>${mat}</b><span>matcha${mat > 1 ? "s" : ""}</span><small>${[t.matcha.c && t.matcha.c+" frío"+(t.matcha.c>1?"s":""), t.matcha.h && t.matcha.h+" caliente"+(t.matcha.h>1?"s":"")].filter(Boolean).join(" · ")}</small></div>`);
   const jl = jugPlan(t.nLeche), jc = jugPlan(t.nCoco);
   if (t.nLeche) tiles.push(`<div class="ptile"><b>${jl.big + jl.small}</b><span>${jl.big + jl.small > 1 ? "jarras" : "jarra"} de leche</span><small>${jugTxt(jl)} · ${t.nLeche} caliente${t.nLeche > 1 ? "s" : ""}</small></div>`);
-  if (t.nCoco) tiles.push(`<div class="ptile"><b>${jc.big + jc.small}</b><span>${jc.big + jc.small > 1 ? "jarras" : "jarra"} de coco</span><small>${jugTxt(jc)} · ${t.nCoco} matcha${t.nCoco > 1 ? "s" : ""}</small></div>`);
+  const otras = Object.entries(t.otras).map(([l, n]) => ({l, n, j:jugPlan(n)}));
+  otras.forEach(({l, n, j}) => tiles.push(`<div class="ptile"><b>${j.big + j.small}</b><span>${j.big + j.small > 1 ? "jarras" : "jarra"} ${l === "sin lactosa" ? l : "de " + l}</span><small>${jugTxt(j)} · ${n} caliente${n > 1 ? "s" : ""}</small></div>`));
+  if (t.nCoco) tiles.push(`<div class="ptile"><b>${jc.big + jc.small}</b><span>${jc.big + jc.small > 1 ? "jarras" : "jarra"} de coco</span><small>${jugTxt(jc)} · ${t.nCoco} caliente${t.nCoco > 1 ? "s" : ""}</small></div>`);
   if (t.coldbrew) tiles.push(`<div class="ptile"><b>${t.coldbrew}</b><span>cold brew</span><small>${t.cbLeche ? (t.cbLeche < t.coldbrew ? (t.coldbrew - t.cbLeche) + " servir · " : "") + t.cbLeche + " con leche" : "servir"}</small></div>`);
   if (t.batch) tiles.push(`<div class="ptile"><b>${t.batch}</b><span>batch</span><small>servir</small></div>`);
   Object.entries(t.otros).forEach(([n,q]) => tiles.push(`<div class="ptile"><b>${q}</b><span>${esc(n)}</span></div>`));
   const tips = [];
   if (esp >= 2) tips.push(`Saca los ${esp} espressos seguidos, sin parar entre pedidos.`);
   if (t.nLeche >= 2) tips.push(`Leche: ${jugSeq(jl)}. La grande da casi para dos: llénala hasta la marca y reparte entre los dos vasos.`);
+  otras.filter(x => x.n >= 2).forEach(({l, j}) => tips.push(`${l[0].toUpperCase() + l.slice(1)}: ${jugSeq(j)}.`));
   if (t.nCoco >= 2) tips.push(`Coco: ${jugSeq(jc)}.`);
   if (mat >= 2) tips.push(`Bate los ${mat} matchas uno detrás de otro, o usa concentrado si lo tienes hecho.`);
   if (t.coldbrew - t.cbLeche + t.batch) tips.push("Cold brew y batch primero: son solo servir y vacían la cola.");
@@ -2929,37 +2966,67 @@ function renderBarra(){
   const sa = shiftAgg().espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";
   if (!list.length) $("#barGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
-  else $("#barGrid").innerHTML = list.map(o => {
+  else pintaComandas(list.map(o => {
     const items = (o.items||[]).map((it,i) => ({...it, i}));
     const bar = items.filter(i => i.station !== "cocina"), food = items.filter(i => i.station === "cocina");
-    return `<article class="btk ${mins(turnoDe(o)) >= 5 ? "late" : ""}">
+    return `<article class="btk ${aunNo(o) ? "luego" : mins(turnoDe(o)) >= 5 ? "late" : ""}">
       <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span>${paraHora(o)} ${minsDe(o)}</span></div>
+      ${aunNo(o) ? `<span class="aunno">Aún no: empieza a las ${hhmm(turnoDe(o))}</span>` : ""}
       ${o.vasos ? `<span class="tag rd">Vasos preparados por caja</span>` : ""}
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
         <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
       ${food.length ? `<div class="foodnote">Lo sirve el mostrador: ${food.map(f => f.qty + "× " + esc(f.name) + (deliveredSet(o).has(f.i) ? " ✓" : "")).join(", ")}</div>` : ""}
       <button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>
     </article>`;
-  }).join("");
+  }), list);
   // Toda la carta, por grupos (bebidas de barra, las que sirve caja y la bollería)
   const stockGroups = groupsOf(sortMenu(menu));
   const nOff = menu.filter(m => !isOn(m)).length;
   $("#soldCount").textContent = nOff ? `${nOff} agotado${nOff > 1 ? "s" : ""}` : "";
-  $("#barStock").innerHTML = menu.length ? [...stockGroups].map(([g, items]) => `<span class="chiph">${esc(g)}</span>` +
+  setHTML($("#barStock"), menu.length ? [...stockGroups].map(([g, items]) => `<span class="chiph">${esc(g)}</span>` +
     items.map(m => `<button type="button" class="chip ${isOn(m)?"":"off"}" data-stock="${m.id}" aria-pressed="false">${esc(m.name)}</button>`).join("")).join("")
-    : `<div class="empty">La carta está vacía.</div>`;
+    : `<div class="empty">La carta está vacía.</div>`);
+}
+// Solo se rehace la comanda que cambia: si entra otra con el dedo puesto en un botón, el toque no se pierde
+function pintaComandas(htmls, list){
+  const g = $("#barGrid"), antes = new Map([...g.children].filter(c => c._oid).map(c => [c._oid, c]));
+  const nodos = htmls.map((h, i) => { const id = list[i].id, k = h.replace(/(data-t="\d+">)[^<]*/g, "$1").replace('class="btk late"', 'class="btk "'), ya = antes.get(id);   // los minutos y el retraso van aparte
+    if (ya && ya._h === k) return ya;
+    const t = document.createElement("template"); t.innerHTML = h.trim(); const n = t.content.firstChild; n._oid = id; n._h = k; return n; });
+  [...g.children].forEach(c => { if (!nodos.includes(c)) c.remove(); });
+  nodos.forEach((n, i) => { if (g.children[i] !== n) g.insertBefore(n, g.children[i] || null); });
+  pintaMins(g);
 }
 // Vista limpia de la Cafetera (por dispositivo): solo los pedidos, sin paneles
 const limpiaOn = () => lsGet("limpia") === "1";
 function syncLimpia(){ const on = limpiaOn(); document.body.classList.toggle("limpia", on); $("#limpiaBtn").textContent = on ? "Mostrar todo" : "Ver solo los pedidos"; $("#limpiaToggle").setAttribute("aria-pressed", String(on)); }
 function setLimpia(on){ lsSet("limpia", on ? "1" : "0"); syncLimpia(); window.scrollTo({top:0}); toast(on ? "Cafetera: solo los pedidos" : "Cafetera: se ve todo"); }
 syncLimpia();
-const autoT = {};
+const autoT = {}, deshecho = new Set();   // deshecho: lo que se devuelve desde aquí no vuelve a sonar
+// Lo tachado se guarda en el aparato: si el iPad recarga la app a media cola, no se repiten bebidas
+try { JSON.parse(lsGet("ticks") || "[]").forEach(k => ticks.add(k)); } catch(e){}
+const guardaTicks = () => lsSet("ticks", JSON.stringify([...ticks]));
+const ponTick = k => { ticks.has(k) ? ticks.delete(k) : ticks.add(k); guardaTicks(); };
+// «Listo» con un toque sin querer: unos segundos para devolverlo, con lo que ya estaba tachado
+let dzT, dzO = null;
+function avisaListo(o){
+  dzO = {id:o.id, ticks:[...ticks].filter(k => k.startsWith(o.id + ":"))};
+  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
+  clearTimeout(dzT); dzT = setTimeout(() => { b.hidden = true; }, 10000);
+  return upd(o.id, {status:"listo", readyAt:Date.now()}, "", "nuevo");
+}
+$("#deshaz").addEventListener("click", e => {
+  if (!e.target.closest("button") || !dzO) return;
+  const d = dzO, o = orders.find(x => x.id === d.id); dzO = null; $("#deshaz").hidden = true;
+  if (!o || o.status !== "listo"){ toast("Ya no se puede: el mostrador lo ha entregado o anulado"); return; }
+  deshecho.add(d.id); d.ticks.forEach(k => ticks.add(k)); guardaTicks();
+  upd(d.id, {status:"nuevo", readyAt:null}, `${o.customer} vuelve a la cafetera`, "listo");
+});
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
   const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
   if (t){
-    const k = t.dataset.tick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
+    const k = t.dataset.tick; ponTick(k); t.closest(".btk")._h = null; t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
     renderProduction(abiertos("nuevo").filter(o => !aunNo(o)));
     // Al tachar la última bebida, se avisa a caja solo (2 s para deshacer el toque)
     const oid = k.split(":")[0], o = orders.find(x => x.id === oid);
@@ -2969,11 +3036,11 @@ $("#barGrid").addEventListener("click", e => {
       if (all){ toast("Todo hecho: aviso a caja en 2 s"); autoT[oid] = setTimeout(() => {
         const still = (o.items||[]).every((it,i) => it.station === "cocina" || ticks.has(oid+":"+i));
         const cur = orders.find(x => x.id === oid);
-        if (still && cur && cur.status === "nuevo" && db) upd(oid, {status:"listo", readyAt:Date.now()}, "Avisado en el mostrador");
+        if (still && cur && cur.status === "nuevo" && db) avisaListo(cur);
       }, 2000); }
     }
   }
-  else if (d && db){ d.disabled = true; upd(d.dataset.done, {status:"listo", readyAt:Date.now()}, "Avisado en el mostrador"); }
+  else if (d && db){ const o = orders.find(x => x.id === d.dataset.done); if (!o || o.status !== "nuevo") return; d.disabled = true; d.closest(".btk")._h = null; clearTimeout(autoT[o.id]); avisaListo(o); }
 });
 async function setAvail(id, on){
   const m = menu.find(x => x.id === id); if (!m || !db) return;
@@ -4222,23 +4289,31 @@ function tCompraLista(peds = tPedidos.filter(o => o.status === "nuevo")){
   return [...m.values()].sort((a, b) => a.k.localeCompare(b.k, "es"));
 }
 // Al preparar o entregar un pedido, lo suyo ya está gastado: se descuenta de lo pedido a Puchero. Si vuelve a «nuevo», se suma
+// Solo se envía lo que cambia (0 = quitado): así lo que tacha un aparato sin red no borra lo que tachó el otro
+function tCompraGuarda(hecho){
+  const antes = (tCompra && tCompra.hecho) || {}, cambia = {};
+  new Set([...Object.keys(antes), ...Object.keys(hecho)]).forEach(k => { if ((antes[k] || 0) !== (hecho[k] || 0)) cambia[k] = hecho[k] || 0; });
+  tCompra = {...tCompra, hecho}; renderCompra();
+  return Object.keys(cambia).length ? writeOrQueue({k:"compra", col:"tienda", id:"compra", data:{hecho:cambia}}) : null;
+}
+const tCompraCapa = base => outbox.reduce((t, op) => op.k === "put" ? op.data : op.k === "compra" ? {...t, hecho:{...t.hecho, ...op.data.hecho}} : t, base);
 async function tCompraMueve(peds, s){
   if (!peds.length) return [];
   const usado = []; const hecho = {...((tCompra && tCompra.hecho) || {})}; let c = false;
   (s > 0 ? peds.flatMap(o => (o.compraUsada || []).map(x => ({k:x.k, q:x.q}))) : tCompraLista(peds)).forEach(x => { const v = Math.max(0, (hecho[x.k] || 0) + s*x.q); usado.push({k:x.k, q:Math.abs(v - (hecho[x.k] || 0))}); if (v !== (hecho[x.k] || 0)){ c = true; if (v) hecho[x.k] = v; else delete hecho[x.k]; } });
-  if (c){ tCompra = {...tCompra, hecho}; await writeOrQueue({k:"put", col:"tienda", id:"compra", data:tCompra}); }
+  if (c) await tCompraGuarda(hecho);
   return usado;
 }
 function renderCompra(){
   const ls = tCompraLista(), hecho = (tCompra && tCompra.hecho) || {};
-  if (!ls.length){ $("#tCompra").innerHTML = ""; return; }
+  if (!ls.length){ setHTML($("#tCompra"), ""); return; }
   const ok = ls.filter(x => (hecho[x.k] || 0) >= x.q).length;
   const falta = Math.round(ls.reduce((a,x) => a + Math.max(0, x.q - (hecho[x.k] || 0))*(x.p || 0), 0)*tPct());
-  $("#tCompra").innerHTML = `<div class="card tcompra ${ok === ls.length ? "todo" : ""}"><div class="h"><b>Compra a Puchero</b><span>${ok} de ${ls.length} ${ok === ls.length ? "· ✓ todo pedido" : "productos pedidos"}</span></div>
+  setHTML($("#tCompra"), `<div class="card tcompra ${ok === ls.length ? "todo" : ""}"><div class="h"><b>Compra a Puchero</b><span>${ok} de ${ls.length} ${ok === ls.length ? "· ✓ todo pedido" : "productos pedidos"}</span></div>
     <p class="hint" style="margin:2px 0 6px">Todo lo que hace falta para los pedidos nuevos, sumado por producto. Tacha lo que ya hayas pedido a Puchero.</p>
     ${falta ? `<p style="margin:0 0 6px">Lo que falta por pedir os cuesta unos <b>${eurC(falta)}</b>.</p>` : ""}
     <ul class="lleva">${ls.map(x => { const h = hecho[x.k] || 0, done = h >= x.q;
-      return `<li><button type="button" class="chk" data-tcompra="1" data-key="${esc(x.k)}" data-q="${x.q}" aria-pressed="${done}"><span><span class="q">${x.q}×</span> <span class="n">${esc(x.k)}</span>${h && !done ? ` <em>· ya pedidas ${h}, faltan ${x.q - h}</em>` : ""}<small> para ${esc([...x.para].join(", "))}</small></span></button></li>`; }).join("")}</ul></div>`;
+      return `<li><button type="button" class="chk" data-tcompra="1" data-key="${esc(x.k)}" data-q="${x.q}" aria-pressed="${done}"><span><span class="q">${x.q}×</span> <span class="n">${esc(x.k)}</span>${h && !done ? ` <em>· ya pedidas ${h}, faltan ${x.q - h}</em>` : ""}<small> para ${esc([...x.para].join(", "))}</small></span></button></li>`; }).join("")}</ul></div>`);
 }
 let tUnir = null;   // pedido (o grupo) con el «unir con otro» abierto
 function tUnirHTML(id){
@@ -4311,18 +4386,18 @@ function renderTienda(){
   if (tCalc && ![...grupos, ...gDebt].some(g => { const u = tUno(g); return u.id === tCalc && !u.pagado; })){ tCalc = null; tRecv = ""; if (document.activeElement === $("#tRecv")){ $("#tRecv").blur(); toast("Ha cambiado el pedido: revisa el total"); } }
   if (document.activeElement !== $("#tRecv")){ // no se repinta mientras teclea lo que le dan
     renderCompra();
-    $("#tNew").innerHTML = gNew.length ? gNew.map(tGrupo).join("") : `<p class="hint">No hay pedidos nuevos.</p>`;
-    $("#tReady").innerHTML = gRdy.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + gRdy.map(tGrupo).join("") : "";
-    $("#tDebt").innerHTML = deben.length ? `<h3 style="margin:6px 0 0">Pendientes de cobrar</h3><p class="hint" style="margin:2px 0 0">Ya se lo llevaron. Cuando paguen, cóbralo aquí: si es en efectivo entra en la caja de ese día.</p>` + gDebt.map(tGrupo).join("") : "";
+    setHTML($("#tNew"), gNew.length ? gNew.map(tGrupo).join("") : `<p class="hint">No hay pedidos nuevos.</p>`);
+    setHTML($("#tReady"), gRdy.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + gRdy.map(tGrupo).join("") : "");
+    setHTML($("#tDebt"), deben.length ? `<h3 style="margin:6px 0 0">Pendientes de cobrar</h3><p class="hint" style="margin:2px 0 0">Ya se lo llevaron. Cuando paguen, cóbralo aquí: si es en efectivo entra en la caja de ese día.</p>` + gDebt.map(tGrupo).join("") : "");
     tCash();
   }
   // lo que suman los pedidos nuevos
   const sum = new Map(); nuevos.forEach(o => (o.items || []).forEach(i => { const k = tItemTxt(i); sum.set(k, (sum.get(k) || 0) + i.qty); }));
   const lines = [...sum].sort((a, b) => a[0].localeCompare(b[0]));
-  $("#tPrep").innerHTML = lines.length ? `<div class="card"><ul style="margin:0;padding-left:18px">${lines.map(([k, q]) => `<li><b>${q}×</b> ${esc(k)}</li>`).join("")}</ul><div class="row" style="margin-top:10px"><button type="button" class="btn" id="tPrepCopy">Copiar lista</button></div></div>` : `<p class="hint">Nada pendiente.</p>`;
+  setHTML($("#tPrep"), lines.length ? `<div class="card"><ul style="margin:0;padding-left:18px">${lines.map(([k, q]) => `<li><b>${q}×</b> ${esc(k)}</li>`).join("")}</ul><div class="row" style="margin-top:10px"><button type="button" class="btn" id="tPrepCopy">Copiar lista</button></div></div>` : `<p class="hint">Nada pendiente.</p>`);
   $("#tPrep").dataset.txt = lines.map(([k, q]) => `${q}× ${k}`).join("\n");
   const done = tPedidos.filter(o => (o.status === "entregado" && o.pagado) || o.status === "cancelado").sort((a, b) => (b.deliveredAt || b.createdAt || 0) - (a.deliveredAt || a.createdAt || 0)).slice(0, 30);
-  $("#tDone").innerHTML = done.length ? done.map(tCard).join("") : `<p class="hint">Todavía no hay ninguno.</p>`;
+  setHTML($("#tDone"), done.length ? done.map(tCard).join("") : `<p class="hint">Todavía no hay ninguno.</p>`);
   // catálogo
   const e = tEstado || {}, ocultos = Array.isArray(tAjustes.ocultos) ? tAjustes.ocultos : [], prods = (tCatalogo && tCatalogo.productos) || [];
   $("#tSync").innerHTML = (tCatalogo ? `<b>${prods.length} productos</b> copiados de somospuchero.com el ${dmy(tCatalogo.t)} a las ${hhmm(tCatalogo.t)}. Se actualiza solo cada 6 horas: lo que se agota o cambia de precio en su web, cambia aquí.` : "Todavía no se ha copiado el catálogo.")
@@ -4367,10 +4442,10 @@ async function tmGuarda(b){
   if (!tmItems.length){ toast("Añade algún producto"); return; }
   b.disabled = true;
   try {
-    const num = tPedidos.reduce((m,o) => Math.max(m, Number(o.num) || 0), 0) + 1, ref = db.collection("tienda_pedidos").doc();
-    if (tSeen) tSeen.add(ref.id);   // lo apuntáis vosotros: no suena como pedido nuevo en este aparato
-    await ref.set({num, cliente, tel:"", nota:$("#tmNota").value.trim(), items:tmItems, total:tmTot()/100, status:"nuevo", pagado:false, manual:true, createdAt:Date.now()});
-    tmItems = []; $("#tmNombre").value = ""; $("#tmNota").value = ""; tmAbre(false); toast(`Apuntado: ${cliente} · nº ${String(num).padStart(3, "0")}`);
+    const num = tPedidos.reduce((m,o) => Math.max(m, Number(o.num) || 0), 0) + 1, id = db.collection("tienda_pedidos").doc().id;
+    if (tSeen) tSeen.add(id);   // lo apuntáis vosotros: no suena como pedido nuevo en este aparato
+    await writeOrQueue({k:"set", col:"tienda_pedidos", id, data:{num, cliente, tel:"", nota:$("#tmNota").value.trim(), items:tmItems, total:tmTot()/100, status:"nuevo", pagado:false, manual:true, createdAt:Date.now()}});
+    tmItems = []; $("#tmNombre").value = ""; $("#tmNota").value = ""; tmAbre(false); toast(`Apuntado: ${cliente} · nº ${String(num).padStart(3, "0")}${enCola()}`);
   } finally { b.disabled = false; }
 }
 $("#v-tienda").addEventListener("input", e => { if (e.target.id === "tRecv"){ tRecv = e.target.value; tCash(); } });
@@ -4387,16 +4462,16 @@ async function tSaveAj(patch){ tAjustes = {...tAjustes, ...patch}; await db.doc(
 $("#v-tienda").addEventListener("click", async e => {
   if (!db) return;
   const b = e.target.closest("button"); if (!b) return;
-  const tNuevos = ids => tIds(ids).filter(o => o.status === "nuevo"), find = ids => { const l = tIds(ids); return l.length ? tUno(l) : null; }, upd = async (ids, d) => { for (const id of String(ids).split(",")) await writeOrQueue({k:"update", col:"tienda_pedidos", id, data:d}); };
+  const tNuevos = ids => tIds(ids).filter(o => o.status === "nuevo"), find = ids => { const l = tIds(ids); return l.length ? tUno(l) : null; }, upd = async (ids, d, si) => { for (const id of String(ids).split(",")) await writeOrQueue({k:"update", col:"tienda_pedidos", id, data:d, ...(si ? {si} : {})}); };
   try {
     if (b.dataset.tunir){ tUnir = tUnir === b.dataset.tunir ? null : b.dataset.tunir; renderTienda(); }
     else if (b.dataset.tseparar){ await upd(b.dataset.tseparar, {grupo:null, suelto:true}); toast("Pedidos separados"); }
-    else if (b.dataset.tready){ const l = tNuevos(b.dataset.tready); for (const o of l) await upd(o.id, {status:"preparado", readyAt:Date.now(), compraUsada:await tCompraMueve([o], -1)}); toast("Marcado como preparado: avisa al cliente"); }
-    else if (b.dataset.tback){ const l = tIds(b.dataset.tback).filter(o => o.status === "preparado"); await upd(b.dataset.tback, {status:"nuevo"}); await tCompraMueve(l, 1); }
+    else if (b.dataset.tready){ const l = tNuevos(b.dataset.tready); for (const o of l) await upd(o.id, {status:"preparado", readyAt:Date.now(), compraUsada:await tCompraMueve([o], -1)}, "nuevo"); toast("Marcado como preparado: avisa al cliente"); }
+    else if (b.dataset.tback){ const l = tIds(b.dataset.tback).filter(o => o.status === "preparado"); await upd(b.dataset.tback, {status:"nuevo"}, "preparado"); await tCompraMueve(l, 1); }
     else if (b.dataset.tcompra){ const k = b.dataset.key, q = Number(b.dataset.q), vivos = new Set(tCompraLista().map(x => x.k));
       const hecho = Object.fromEntries(Object.entries((tCompra && tCompra.hecho) || {}).filter(([kk]) => vivos.has(kk)));
       if ((hecho[k] || 0) >= q) delete hecho[k]; else hecho[k] = q;
-      tCompra = {...tCompra, hecho}; renderCompra(); await writeOrQueue({k:"put", col:"tienda", id:"compra", data:tCompra}); }
+      await tCompraGuarda(hecho); }
     else if (b.dataset.tmonta){ const o = tPedidos.find(x => x.id === b.dataset.tmonta); if (!o) return; const k = b.dataset.k, h = Array.isArray(o.montado) ? o.montado : [];
       const nuevo = h.includes(k) ? h.filter(x => x !== k) : [...h, k]; o.montado = nuevo; renderTienda(); await upd(o.id, {montado:nuevo}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
@@ -5551,14 +5626,18 @@ $("#irExtras").addEventListener("click", () => { goView("carta"); setTimeout(() 
 $("#changeRole").addEventListener("click", () => startSetup("role"));
 let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender){ pendingRender = false; softRenderNow(); } }, 50));
-const lateWarned = new Set();
-setInterval(() => {
-  document.querySelectorAll(".mins[data-t]").forEach(el => {
-    el.textContent = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t));
+function pintaMins(donde){
+  donde.querySelectorAll(".mins[data-t]").forEach(el => {
+    const t = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t)); if (el.textContent !== t) el.textContent = t;
     // En la cafetera y en «Esperando a la cafetera», el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
     const tk = el.closest(".btk, #pendList .pend"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
     const rd = el.closest("#readyList .ready"); if (rd) rd.classList.toggle("late", mins(Number(el.dataset.t)) >= READY_LATE);
   });
+}
+const lateWarned = new Set();
+setInterval(() => {
+  tocaYa();
+  pintaMins(document);
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){
     const late = abiertos("nuevo").filter(o => mins(turnoDe(o)) >= 5 && !lateWarned.has(o.id));
@@ -5659,19 +5738,19 @@ async function boot(){
     ordersRaw = snap.docs.map(d => ({id:d.id, ...d.data()}));
     applyOrders();
     if (primed){
-      let newOne = false, readyOne = false, webOne = [];
+      const nuevas = []; let readyOne = false, webOne = [];
       orders.forEach(o => {
         const p = prevStatus.get(o.id);
-        if ((p === undefined || p === "porcobrar") && o.status === "nuevo") newOne = true;
+        if (p !== "nuevo" && o.status === "nuevo" && !deshecho.delete(o.id)) nuevas.push(o.customer);   // también lo que el mostrador devuelve
         if (p === undefined && o.status === "porcobrar") webOne.push(o.customer + (o.metodo === "bizum" ? " (Bizum " + eur(o.total) + ")" : ""));
         if (p !== undefined && p !== "listo" && o.status === "listo") readyOne = true;
       });
-      if (view === "barra" && newOne) alertUser("new");
+      if ((view === "barra" || role === "barra") && nuevas.length){ alertUser("new"); if (view !== "barra") toast(`A la cafetera: ${nuevas.join(", ")}`); }
       if (webOne.length && role !== "barra"){ alertUser("new"); toast(`Pedido del móvil: ${webOne.join(", ")}`); }
       if (view === "pedidos" && readyOne){ alertUser("ready"); if (pedMode === "cobrar" && !cart.size && !$("#cust").value.trim()) setMode("entregar"); }
     }
     prevStatus = new Map(orders.map(o => [o.id, o.status]));
-    [...ticks].forEach(k => { if (prevStatus.get(k.split(":")[0]) !== "nuevo") ticks.delete(k); });
+    if (!snap.metadata.fromCache){ const n = ticks.size; [...ticks].forEach(k => { if (prevStatus.get(k.split(":")[0]) !== "nuevo") ticks.delete(k); }); if (ticks.size !== n) guardaTicks(); }
     if (!snap.metadata.fromCache){ gotOrders = true; primed = true; if (gotShift && !pruned){ pruned = true; prune(); } }
     settle();
   }, err => { clearTimeout(slow); setNotice("Se perdió la conexión con las comandas. Recarga la página.", true); });
@@ -5700,7 +5779,7 @@ async function boot(){
   }, err => {});
   db.collection("tienda").onSnapshot(snap => {
     const g = id => { const d = snap.docs.find(x => x.id === id); return d ? d.data() : null; };
-    tCatalogo = g("catalogo"); tCajas = g("cajas"); tEstado = g("estado"); tAjustes = g("ajustes") || {}; tCompra = (outbox.filter(op => op.k === "put").pop() || {}).data || g("compra") || {};
+    tCatalogo = g("catalogo"); tCajas = g("cajas"); tEstado = g("estado"); tAjustes = g("ajustes") || {}; tCompra = tCompraCapa(g("compra") || {});
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { crudo.deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); deudas = capa("deudas"); renderDebts(); renderHoy(); if (view === "pedidos"){ renderCart(); renderUnpaid(); } if (view === "cierre") renderCierre(); }, err => {});

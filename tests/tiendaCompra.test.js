@@ -40,7 +40,7 @@ module.exports = {
     assert.deepEqual(await page.evaluate(() => window.__rows.get("tienda|compra").data.hecho), {"Tableta Croissant 48%":4});
     assert.ok((await page.textContent("#tCompra")).includes("1 de 8"));
     await page.click(sel); await page.waitForTimeout(300);
-    assert.deepEqual(await page.evaluate(() => window.__rows.get("tienda|compra").data.hecho), {});
+    assert.deepEqual(await page.evaluate(() => window.__rows.get("tienda|compra").data.hecho), {"Tableta Croissant 48%":0});   // 0 = quitado (se manda solo lo que cambia)
     assert.deepEqual(errors, []); await close();
   },
 };
