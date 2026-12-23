@@ -1142,6 +1142,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="field"><label for="salAcc">Qué haces</label><select id="salAcc">
         <option value="ingreso">Ingresar en el banco</option><option value="pago">Pagar a un proveedor</option><option value="cambio">Llevar cambio al cajón</option>
         <option value="beneficio">Sacar beneficios</option><option value="entrada">Meter dinero</option><option value="cuadre">Cuadrar con el saldo real</option></select></div>
+      <p class="hint" id="salExplica"></p>
       <div id="salSitioBox"><p class="hint" id="salSitioTxt"></p><div class="seg" id="salSitio"><button type="button" data-sitio="casa" aria-pressed="true">Casa</button><button type="button" data-sitio="banco" aria-pressed="false">Banco</button></div></div>
       <div class="field" id="salCatBox" hidden><label for="salCat">Categoría del gasto</label><select id="salCat"></select></div>
       <div class="movform" id="salMov">
@@ -3456,10 +3457,11 @@ $("#denoms").addEventListener("input", e => {
 function renderArqueo(){
   const s = shiftSummary(); if (!s){ $("#arqueo").innerHTML = ""; return; }
   const c = countedCents(), diff = c - s.esperado;
-  const txt = diff === 0 ? "Cuadra" : (diff > 0 ? "Sobran " : "Faltan ") + eurC(Math.abs(diff));
+  const sin = !c && s.esperado > 0;   // aún no se ha contado nada: no es que falte dinero
+  const txt = sin ? "Sin contar" : diff === 0 ? "Cuadra" : (diff > 0 ? "Sobran " : "Faltan ") + eurC(Math.abs(diff));
   $("#arqueo").innerHTML = `<div><span>Contado</span><b>${eurC(c)}</b></div>
     <div><span>Debe haber</span><b>${eurC(s.esperado)}</b></div>
-    <div><span>Diferencia</span><span class="diff ${diff === 0 ? "ok" : "bad"}">${txt}</span></div>`;
+    <div><span>Diferencia</span><span class="diff ${sin ? "" : diff === 0 ? "ok" : "bad"}">${txt}</span></div>`;
   const fh = Math.round(cfg("fondoHabitual", 150)*100), out = c - fh;
   $("#sacarLive").innerHTML = !closeExpress && out > 0 ? retiradaHTML(Object.fromEntries(DENOMS_C.map((d,i) => [d, counts[i]||0])), out).replace("Saca del cajón", `Para dejar ${eurC(fh)} de fondo, saca`) : "";
   if (dineroOn() && view === "cierre") renderCierrePasos(s, c);
@@ -3532,7 +3534,7 @@ function renderCierrePasos(s, c){
     <div><span>Entradas del turno</span><b>+${eurC(s.entradas)}</b></div>
     <div><span>Salidas del turno</span><b>−${eurC(s.salidas)}</b></div>`;
   const r = repartoActual(), fc = fondoCierre();
-  $("#cierreReparto").innerHTML = (r.piezas
+  $("#cierreReparto").innerHTML = !c && s.esperado > 0 ? `<p class="hint">Cuenta el cajón y aquí verás qué se queda y qué va a casa.</p>` : (r.piezas
     ? `<p class="hint">Toca una pieza para pasarla al otro lado.</p><div class="reparto">${colHTML("cajon", "Se queda en el cajón", r.queda)}${colHTML("casa", "Va a casa", r.aCasa)}</div>`
     : `<div class="sacar"><div><span>Se queda en el cajón</span><b>${eurC(Math.min(c, fc))}</b></div><div><span>Va a casa</span><b>${eurC(r.aCasaC)}</b></div>
        <p class="hint">Con «Solo el total» no hay piezas: cuenta billete a billete para saber qué monedas dejar.</p></div>`)
@@ -3664,9 +3666,12 @@ function faltanEnCasaHTML(traer, vaCasa){
 const conCeros = (n, v) => ({...Object.fromEntries(Object.keys(v||{}).map(k => [k, 0])), ...n});
 const setHTML = (el, h) => { if (el._h !== h){ el._h = h; el.innerHTML = h; } };   // sin repintar si no cambia (no se pierde lo que se está escribiendo)
 const SITIOS = {cajon:"Cajón", casa:"Casa", banco:"Banco"};
+const SAL_EXPLICA = {ingreso:"Lleváis billetes de casa al banco. Baja Casa, sube Banco y el total no cambia.", pago:"Pagáis café, leche, vasos… Baja el total. Sale también en Gastos: no lo apuntes allí otra vez.",
+  cambio:"Lleváis dinero de casa al cajón. El total no cambia.", beneficio:"Os quedáis dinero para vosotros. Baja el total, pero no cuenta como gasto.",
+  entrada:"Ponéis dinero vuestro. Sube el total, pero no cuenta como venta.", cuadre:"Has contado y no coincide con lo que dice la app: pon lo que hay de verdad y sigue desde ahí."};
 function syncSalForm(){
   const acc = $("#salAcc").value, open = !!(shift && shift.open), conSitio = !["ingreso","cambio"].includes(acc);
-  $("#salSitioBox").hidden = !conSitio;
+  $("#salSitioBox").hidden = !conSitio; $("#salExplica").textContent = SAL_EXPLICA[acc] || "";
   $("#salSitioTxt").textContent = ({pago:"Se paga desde", beneficio:"Sale de", entrada:"Entra en", cuadre:"Qué has contado"})[acc] || "";
   $("#salSitio").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sitio === salSitio)));
   $("#salCatBox").hidden = acc !== "pago";
@@ -3689,14 +3694,14 @@ function renderSaldos(){
   const k = (id, v, lbl, extra = "", cls = "") => `<div class="kpi ${cls}${v !== null && v < 0 ? " neg" : ""}" data-sal="${id}"><b>${v === null ? "—" : eurC(v)}</b><span>${lbl}</span>${extra}</div>`;
   const ds = [...new Set([...Object.keys(ideal), ...Object.keys(pz || {})].map(Number))].filter(d => (pz && pz[d]) || ideal[d]).sort((a,b) => b-a);
   const piezas = pz ? `<div class="piezas">${ds.map(d => { const n = pz[d]||0, i = ideal[d]||0;
-      return `<span class="pieza${n < i ? " corta" : ""}" data-pieza="${d}">${n} × ${nombrePieza(d)}${n < i ? ` · faltan ${i - n}` : ""}</span>`; }).join("")}</div>
-      <span>${open ? "Piezas del último cierre: con la caja abierta van cambiando." : `En rojo, lo que falta para el fondo de ${eurC(piezasValor(ideal))}.`}</span>`
+      return `<span class="pieza${n < i && !open ? " corta" : ""}" data-pieza="${d}">${n} × ${nombrePieza(d)}${n < i && !open ? ` · faltan ${i - n}` : ""}</span>`; }).join("")}</div>
+      <span>${open ? "Esto es lo que quedó en el último cierre: con la caja abierta va cambiando." : `En rojo, lo que falta para el fondo de ${eurC(piezasValor(ideal))}.`}</span>`
     : `<span><br>El último cierre no guardó las piezas.</span>`;
   const suelto = pz && !open ? s.cajon - piezasValor(pz) : 0, fdif = piezasValor(ideal) !== fondoCierre();
   $("#salKpis").innerHTML = k("cajon", s.cajon, open ? "en el cajón · caja abierta, lo que debe haber" : "en el cajón", piezas + (suelto ? `<span>${suelto > 0 ? `Y ${eurC(suelto)} más sin contar por piezas (traídos de casa).` : `Faltan ${eurC(-suelto)} que salieron sin apuntar qué piezas.`}</span>` : "")
       + (fdif ? `<span class="warn">El fondo de Ajustes (${eurC(fondoCierre())}) no coincide con el reparto de monedas (${eurC(piezasValor(ideal))}).</span>` : ""), "wide")
     + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco")
-    + k("total", s.total, "en total", "", "key wide");
+    + k("total", s.total, "en total, sumando todo", "", "key wide");
   setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
     + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
       <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>` : ""));
@@ -4355,7 +4360,7 @@ function renderMesRes(){
   const f = (k, t, resta) => { const d = a[k] - b[k], v = x => resta && x ? "−" + eurC(x) : eurC(x).replace("-", "−"), bien = resta ? d <= 0 : d >= 0;
     return `<tr data-r="${k}"${k === "limpio" ? ' class="tot"' : ""}><th scope="row">${t}</th><td>${v(a[k])}</td><td>${v(b[k])}</td><td${d ? ` style="color:var(${bien ? "--ready" : "--danger"})"` : ""}>${d ? (d > 0 ? "+" : "−") + eurC(Math.abs(d)) : "="}</td></tr>`; };
   $("#mesTabla").innerHTML = `<thead><tr><th></th><th>${esc(corto(a.label))}</th><th>${esc(corto(b.label))}</th><th>Cambio</th></tr></thead><tbody>${f("cafe", "Cafetería")}${f("tienda", "Tienda")}${f("ccafe", "Coste de lo vendido", true)}${f("ctienda", "Coste de la tienda", true)}${f("otros", "Otros gastos", true)}${f("fijo", "Gastos fijos", true)}${f("limpio", "Queda limpio")}</tbody>`;
-  $("#mesNota").textContent = (monthOffset === 0 ? `El mes va por el día ${new Date().getDate()} y se compara con el anterior entero. ` : "") + "La tienda cuenta cuando se cobra. Las compras de producto no se restan aparte: ya van en los costes.";
+  $("#mesNota").textContent = (monthOffset === 0 ? `El mes va por el día ${new Date().getDate()} y se compara con el anterior entero. ` : "") + "La tienda cuenta cuando se cobra. Las compras de producto no se restan aparte: ya van en los costes. Esto es lo que ganáis; el dinero que tenéis está en Saldos.";
 }
 function renderGastos(){
   const r = monthRange(monthOffset);
@@ -4374,7 +4379,7 @@ function renderGastos(){
     <div class="kpi"><b>${eurC(cv.c)}</b><span>coste de lo vendido${ms.ventas ? ` · ${Math.round(cv.c/ms.ventas*100)}%` : ""}<br><span class="mins">ingredientes, vaso, pegatina, hielo, agua… (también lo invitado)${cv.sin ? ` · ${cv.sin} sin receta o sin precio` : ""}</span></span></div>
     <div class="kpi"><b>${eurC(otros)}</b><span>otros gastos<br><span class="mins">limpieza, reparaciones…</span></span></div>
     <div class="kpi"><b>${eurC(fijo)}</b><span>gastos fijos</span></div>
-    <div class="kpi key ${ben < 0 ? "neg" : "pos"}"><b>${eurC(ben)}</b><span>beneficio${margen !== null ? ` · ${margen}% de las ventas` : ""}</span></div>
+    <div class="kpi key ${ben < 0 ? "neg" : "pos"}"><b>${eurC(ben)}</b><span>beneficio de la cafetería, sin la tienda${margen !== null ? ` · ${margen}% de las ventas` : ""}</span></div>
     <div class="kpi"><b>${eurC(compras)}</b><span>compras de suministros este mes<br><span class="mins">dinero que ha salido; no se resta dos veces</span></span></div>`;
   // Por categoría (gastos del mes + fijos)
   const byCat = {};
@@ -4392,7 +4397,7 @@ function renderGastos(){
     const ratio = Math.min(.95, (cv.c + otros)/ms.ventas), contrib = 1 - ratio;
     const needV = fijo / contrib, perDay = needV / Math.max(Math.round(cfg("diasSemana", 6)*4.33), 1);
     const pedDay = Math.ceil(perDay / ticket);
-    out.push(sug(ben < 0 ? "warn" : "", `Punto de equilibrio: ${eurC(Math.round(needV))} al mes`, `Con lo que te cuesta cada venta este mes (${Math.round(ratio*100)}%) y tus fijos, necesitas vender unos ${eurC(Math.round(perDay))} por día abierto, unos ${pedDay} pedidos con tu ticket medio de ${eurC(Math.round(ticket))}.`));
+    out.push(sug(ben < 0 ? "warn" : "", `Para no perder dinero: vende ${eurC(Math.round(needV))} al mes`, `Con lo que te cuesta cada venta este mes (${Math.round(ratio*100)}%) y tus fijos, necesitas vender unos ${eurC(Math.round(perDay))} por día abierto, unos ${pedDay} pedidos de ${eurC(Math.round(ticket))}. Cuenta con que abrís ${cfg("diasSemana", 6)} días a la semana.`));
   } else if (!fijos.length){
     out.push(sug("", "Añade tus gastos fijos", "Con el alquiler, autónomos y suministros del local la app te dice cuánto tienes que vender al día para no perder dinero."));
   }
@@ -4960,7 +4965,7 @@ function renderDatos(){
   $("#statKpis").innerHTML = `
     <div class="kpi key"><b>${eurC(m.ventas)}</b><span>ventas${m.bizum ? ` · ${eurC(m.bizum)} por Bizum` : ""}</span></div>
     <div class="kpi"><b>${m.n}</b><span>pedidos · ${units} productos</span></div>
-    <div class="kpi"><b>${eurC(m.n ? Math.round(m.ventas/m.n) : 0)}</b><span>ticket medio</span></div>
+    <div class="kpi"><b>${eurC(m.n ? Math.round(m.ventas/m.n) : 0)}</b><span>de media por pedido</span></div>
     <div class="kpi"><b>${dayList.length ? eurC(Math.round(m.ventas/dayList.length)) : eur(0)}</b><span>media por día abierto</span></div>
     ${best && dayList.length > 1 ? `<div class="kpi"><b>${eurC(best[1].ventas)}</b><span>mejor día · ${dmy(best[1].t)}</span></div>` : ""}
     ${m.espera.n ? `<div class="kpi ${m.espera.over/m.espera.n > .2 ? "neg" : ""}"><b>${fmtWait(m.espera.s/m.espera.n)}</b><span>espera media en cafetera · ${Math.round(m.espera.over/m.espera.n*100)}% más de 5 min</span></div>` : ""}
