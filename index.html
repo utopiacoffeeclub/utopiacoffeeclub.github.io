@@ -2285,12 +2285,21 @@ const cajaEnvia = op => enFila(() => cajaEnviaYa(op));
 async function cajaEnviaYa(op){
   const f = (await db.doc("turno/actual").get()).data();
   if (!f || !f.open || f.openedAt !== op.turno) throw {code:"caja-cerrada"};
-  await db.doc("turno/actual").update(cajaSuma(f, op));
+  await db.doc("turno/actual").update(cajaSuma(f, op)); setTimeout(cajaRepasa, 1500, op);
 }
+// Si el otro aparato guardó la caja en el mismo instante, pisó este apunte: se mira al rato y, si falta, se vuelve a poner
+const quitados = new Set();
+const cajaRepasa = op => enFila(async () => {
+  const f = (await db.doc("turno/actual").get()).data(); if (!f || !f.open || f.openedAt !== op.turno) return;
+  const hay = new Set([...(f.movs || []), ...(f.propinas || [])].map(m => m.mid)), claves = new Set((f.movs || []).map(movClave).filter(Boolean));
+  const movs = op.movs.filter(m => !hay.has(m.mid) && !claves.has(movClave(m)) && !quitados.has(m.mid)), props = op.props.filter(m => !hay.has(m.mid));
+  if (movs.length || props.length) await db.doc("turno/actual").update(cajaSuma(f, {movs, props}));
+}).catch(() => setTimeout(cajaRepasa, 5000, op));
 // Quitar o cambiar apuntes: primero los que aún están en cola y luego los que ya están en la base
 async function cajaMovs(fn){
   for (let i = 0; flushing && i < 80; i++) await new Promise(r => setTimeout(r, 100));
-  const cambia = l => JSON.stringify(fn(l)) !== JSON.stringify(l);
+  const cambia = l => JSON.stringify(fn(l)) !== JSON.stringify(l), vistos = (shift && shift.movs) || [], quedan = new Set(fn(vistos).map(m => m.mid));
+  vistos.forEach(m => { if (m.mid && !quedan.has(m.mid)) quitados.add(m.mid); });
   if (cambia((shiftCrudo && shiftCrudo.movs) || [])) await enFila(async () => {
     const f = (await db.doc("turno/actual").get()).data();
     if (!f || !f.open) throw {code:"caja-cerrada"};
