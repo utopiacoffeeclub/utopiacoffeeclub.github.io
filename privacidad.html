@@ -68,7 +68,8 @@ th{color:var(--muted);font-weight:600}
 
   <h2>Cuánto tiempo los guardamos</h2>
   <ul>
-    <li><b>Pedidos de cafetería:</b> se borran a los pocos días, salvo los que queden sin pagar. De cada visita guardamos tu nombre, la fecha y el importe.</li>
+    <li><b>Pedidos de cafetería:</b> se borran a los pocos días, salvo los que queden sin pagar.</li>
+    <li><b>Tus visitas en las cuentas del negocio:</b> al cerrar la caja se guardan tu nombre, la fecha y el importe de cada visita. Se conservan con las cuentas.</li>
     <li><b>Pedidos de tienda:</b> cuando está entregado y cobrado, borramos tu nombre, tu correo y tu teléfono a los 90 días. Si lo cancelas, los guardamos solo el tiempo necesario para atender posibles reclamaciones.</li>
     <li><b>Tu ficha de cliente (cuántas veces vienes y lo que sueles pedir):</b> se borra si pasas un año sin venir, salvo que quede algo por pagar o te queden bebidas de un bono.</li>
   </ul>
@@ -104,16 +105,14 @@ th{color:var(--muted);font-weight:600}
   <p><a href="pedir.html">← Volver a los pedidos</a></p>
 </main>
 <script src="config.js"></script>
-<script src="vendor/supabase.js"></script>
+<script src="rpc.js"></script>
 <script>
 (async () => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const box = document.getElementById("resp");
   let l = {};
   try {
-    const CFG = window.UTOPIA_CONFIG || {};
-    const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:false, autoRefreshToken:false}});
-    const {data} = await sb.rpc("legal_publica"); l = data || {};
+    const {data} = await window.utopiaRpc.rpc("legal_publica"); l = data || {};
   } catch(e){}
   const filas = [];
   filas.push(`<p><b>${esc(l.titular || "Utopía Coffee Club")}</b>${l.nif ? ` · NIF ${esc(l.nif)}` : ""}</p>`);
