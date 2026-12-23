@@ -317,7 +317,8 @@ const sb = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG
 window.utopiaSb = sb;
 const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
-const fmtTel = t => String(t||"").replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
+const tel9 = t => String(t||"").replace(/^(00)?34(?=\d{9}$)/, "");   // sin el prefijo de España
+const fmtTel = t => tel9(t).replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
 const PAGO_HORA = "Si pagas antes, lo preparamos para esa hora. Si pagas al llegar, puede que lo preparemos en ese momento.";
 function renderPay(){
   const conHora = !!Number($("#hora").value);
@@ -354,7 +355,7 @@ function renderExtra(data){
   $("#repetir").innerHTML = l.length ? `<button type="button" class="btn ghost">Repetir: ${l.map(i => `${Number(i.qty)||1}× ${esc(products.find(p => p.id === i.id).name)}`).join(", ")}</button>` : "";
 }
 function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "[]") || []; } catch(e){} return Array.isArray(l) ? l.filter(i => i && products.some(p => p.id === i.id)) : []; }
-$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; cart.clear(); ultimo().forEach(i => cart.set(i.id, {qty:Math.max(1, Math.min(10, Number(i.qty)||1)), note:String(i.note||"")})); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
+$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; ultimo().forEach(i => { const c = cart.get(i.id), ya = c ? c.qty : 0, q = Math.min(MAX_UNO - ya, MAX_TOTAL - cartInfo().n, Math.max(1, Number(i.qty)||1)); if (q > 0) cart.set(i.id, {qty:ya + q, note:c ? c.note : String(i.note||"")}); }); sinAviso(); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
 $("#hora").addEventListener("change", () => { sinAviso(); $("#err").hidden = true; renderPay(); });
 
 function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
@@ -491,9 +492,9 @@ function showStatus(s){
   let box = "";
   if (st === "porcobrar" && s.metodo === "bizum" && s.bizum){
     box = `<div class="big pay"><b>Haz un Bizum de ${eur(s.total)}</b>
-      <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${s.bizum}">Copiar</button></div>
+      <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${tel9(s.bizum)}">Copiar</button></div>
       <div class="bz"><span>Importe</span><strong>${eur(s.total)}</strong><button type="button" class="copy" data-copy="${String(Number(s.total).toFixed(2)).replace(".", ",")}">Copiar</button></div>
-      ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
+      Pon «${esc(s.customer)}» en el concepto. ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
   else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
   else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
@@ -502,7 +503,7 @@ function showStatus(s){
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
   if (para && (st === "porcobrar" || st === "nuevo")) box = para + box;
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
-  $("#cancel").hidden = st !== "porcobrar";
+  $("#cancel").hidden = st !== "porcobrar"; $("#cancel").dataset.biz = s.metodo === "bizum" ? "1" : "";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;
   $("#again").hidden = !(st === "listo" || st === "entregado" || st === "anulado");
   if (lastStatus && lastStatus !== st && st === "listo") ding();
@@ -524,7 +525,7 @@ function stopPoll(){ clearInterval(pollT); pollT = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && current) poll(); });
 $("#cancel").addEventListener("click", async e => {
   const b = e.currentTarget;
-  if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
+  if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = b.dataset.biz ? "Si ya has hecho el Bizum, no canceles: avisa en caja. Toca otra vez para cancelar" : "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
   b.disabled = true; $("#cancelErr").hidden = true;
   try {
     const {error} = await sb.rpc("cancelar_pedido", {p_id:current.id, p_token:current.token});
