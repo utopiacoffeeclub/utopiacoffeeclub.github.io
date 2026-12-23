@@ -1700,10 +1700,13 @@ function aggregate(list){
       const w = o.readyAt - o.createdAt;
       if (w > 0 && w < 3*3600000){ a.espera.n++; a.espera.s += w; a.espera.max = Math.max(a.espera.max, w); if (w > 300000) a.espera.over++; hh.wn = (hh.wn||0)+1; hh.ws = (hh.ws||0)+w; }
     }
+    // El descuento del pedido se reparte entre sus productos: así suman lo vendido de verdad
+    let bruto = (o.items||[]).reduce((s,i) => s + cents(i.price)*i.qty, 0), dto = Math.min(cents(o.descuento), bruto);
     (o.items||[]).forEach(i => {
+      const linea = cents(i.price)*i.qty, d = bruto > 0 ? Math.round(dto*linea/bruto) : 0; bruto -= linea; dto -= d;
       const key = i.id || i.name; const m = menu.find(x => x.id === i.id);
       const p = a.productos[key] || (a.productos[key] = {name:i.name, group: i.group || m?.group || "", station:i.station || "barra", qty:0, c:0});
-      p.qty += i.qty; p.c += cents(i.price)*i.qty;
+      p.qty += i.qty; p.c += linea - d;
     });
     if (o.change) Object.entries(changeBreakdown(cents(o.change))).forEach(([d,n]) => a.vueltas[d] = (a.vueltas[d]||0)+n);
   });
@@ -2026,20 +2029,21 @@ function cartAdd(id, qty = 1, note = "", ex = []){   // suma a la línea igual o
 const sinExtras = (note, ex) => (ex||[]).reduce((t,x) => t.split(", ").filter((p, i, l) => p !== x.n || l.indexOf(p) !== i).join(", "), String(note||""));
 const itemsNota = c => [...(c.ex||[]).map(x => x.n), (c.note||"").trim()].filter(Boolean).join(", ");
 /* Bono de bebidas: se paga por adelantado y se va descontando. usos = {pedido: cuántas}, así un reintento no descuenta dos veces */
-let bonos = [], bonoOn = false, cobroDe = "";   // cobroDe: de quién es el bono o el regalo puesto, para que no pase al siguiente nombre
+let bonos = [], bonoOn = false, cobroDe = "";   // bonoOn: el id del bono que se está usando. cobroDe: de quién es el bono o el regalo puesto, para que no pase al siguiente nombre
 const bonoQueda = b => (Number(b.total)||0) - Object.values(b.usos||{}).reduce((a,x) => a + (Number(x)||0), 0);
 const bonoDe = name => { const k = slug(name); return k ? bonos.filter(b => b.k === k && !b.anulado && bonoQueda(b) > 0).sort((a,b) => a.t - b.t)[0] || null : null; };
 function bonoCubre(){   // qué bebidas del ticket paga: primero las más caras, y cada una hasta el tope del bono
   const b = !invMode && !useNumber ? bonoDe($("#cust").value.trim()) : null, r = {b, n:0, c:0, max:0, por:{}}; if (!b) return r;
   const u = [...cart].flatMap(([k,c]) => { const m = menu.find(x => x.id === cid(k)); return m && prepKind(m, m.name) !== "otro" ? Array(c.qty).fill({k, c:Math.min(cents(m.price), cents(b.tope) || Infinity)}) : []; }).sort((x,y) => y.c - x.c).slice(0, bonoQueda(b));
-  r.max = u.length; if (bonoOn) u.forEach(x => { r.n++; r.c += x.c; const p = r.por[x.k] || (r.por[x.k] = {n:0, c:x.c}); p.n++; });
+  r.max = u.length; if (bonoOn && bonoOn !== b.id) bonoOn = false;
+  if (bonoOn) u.forEach(x => { r.n++; r.c += x.c; const p = r.por[x.k] || (r.por[x.k] = {n:0, c:x.c}); p.n++; });
   return r;
 }
 function renderBono(){
   const x = bonoCubre(), q = x.b ? bonoQueda(x.b) : 0;
   setHTML($("#bonoBox"), !x.b ? "" : `<div class="loyal ${x.n ? "on" : ""}"><span><b>Bono de ${esc(x.b.nombre)}:</b> ${x.n ? `paga ${x.n} · ${q - x.n === 1 ? "queda 1" : `quedan ${q - x.n}`}` : `${q === 1 ? "queda 1" : `quedan ${q}`}`}</span>${x.max ? `<button type="button" class="btn small ${x.n ? "" : "primary"}">${x.n ? "Quitar" : "Usar el bono"}</button>` : ""}</div>`);
 }
-$("#bonoBox").addEventListener("click", e => { if (!e.target.closest("button")) return; bonoOn = !bonoOn; cobroDe = slug($("#cust").value.trim()); if (bonoOn) freeItemId = null; renderCart(); });
+$("#bonoBox").addEventListener("click", e => { if (!e.target.closest("button")) return; bonoOn = bonoOn ? false : (bonoDe($("#cust").value.trim()) || {}).id || false; cobroDe = slug($("#cust").value.trim()); if (bonoOn) freeItemId = null; renderCart(); });
 /* Descuento del pedido: un % o unos euros, con su motivo */
 let dtoOn = false, dtoPct = 0;
 function dtoC(base){ if (!dtoOn || invMode) return 0; const v = parseMoney($("#dtoEur").value); return Math.max(0, Math.min(base, $("#dtoEur").value.trim() ? (isNaN(v) ? 0 : cents(v)) : Math.round(base*dtoPct/100))); }
@@ -2264,7 +2268,11 @@ function cajaSuma(t, op){   // la caja con los apuntes de op: con la misma clave
   const k = new Set(op.movs.map(movClave).filter(Boolean)), ids = new Set([...op.movs, ...op.props].map(m => m.mid)), l = x => Array.isArray(x) ? x : [];
   return {...(op.movs.length ? {movs:[...l(t.movs).filter(m => !k.has(movClave(m)) && !(m.mid && ids.has(m.mid))), ...op.movs]} : {}), ...(op.props.length ? {propinas:[...l(t.propinas).filter(m => !(m.mid && ids.has(m.mid))), ...op.props]} : {})};
 }
-async function cajaEnvia(op){
+// De uno en uno: leer y guardar la caja a la vez dos veces (dos propinas seguidas) perdería una
+let cajaTurno = Promise.resolve();
+const enFila = fn => { const p = cajaTurno.then(fn); cajaTurno = p.catch(() => {}); return p; };
+const cajaEnvia = op => enFila(() => cajaEnviaYa(op));
+async function cajaEnviaYa(op){
   const f = (await db.doc("turno/actual").get()).data();
   if (!f || !f.open || f.openedAt !== op.turno) throw {code:"caja-cerrada"};
   await db.doc("turno/actual").update(cajaSuma(f, op));
@@ -2273,11 +2281,11 @@ async function cajaEnvia(op){
 async function cajaMovs(fn){
   for (let i = 0; flushing && i < 80; i++) await new Promise(r => setTimeout(r, 100));
   const cambia = l => JSON.stringify(fn(l)) !== JSON.stringify(l);
-  if (cambia((shiftCrudo && shiftCrudo.movs) || [])){
+  if (cambia((shiftCrudo && shiftCrudo.movs) || [])) await enFila(async () => {
     const f = (await db.doc("turno/actual").get()).data();
     if (!f || !f.open) throw {code:"caja-cerrada"};
     await db.doc("turno/actual").update({movs:fn(Array.isArray(f.movs) ? f.movs : [])});
-  }
+  });
   outbox.forEach(op => { if (op.k === "caja") op.movs = fn(op.movs); });
   outbox = outbox.filter(op => op.k !== "caja" || op.movs.length || op.props.length); saveOutbox(); applyOrders();
 }
@@ -2409,7 +2417,7 @@ $("#toTicket").addEventListener("click", () => { $("#ticketSec").scrollIntoView(
 
 function showErr(msg){ const e = $("#sendErr"); e.textContent = msg; e.hidden = !msg; }
 /* Dinero → Caja: ficha de cliente y bonos. Las visitas salen de los cierres (se guarda quién y cuánto) y de los pedidos de la caja abierta */
-let fiAbre = null, fiPer = 30;
+let fiAbre = null, fiPer = 30, bonoVende = false;
 function visitasDe(k, dias){
   const d0 = dias ? new Date(Date.now() - dias*864e5).setHours(0,0,0,0) : 0, l = [];
   records(d0).forEach(r => (r.mins||[]).forEach(([m, c, q]) => { if (q === k && r.t >= d0) l.push({t:new Date(r.t).setHours(0, m, 0, 0), c}); }));
@@ -2454,6 +2462,8 @@ $("#fiLista").addEventListener("click", e => {
   if (!(N > 0 && N <= 100) || !(P > 0) || !(T > 0)){ toast("Pon cuántas bebidas, el precio y hasta cuánto cubre"); return; }
   confirmTap(v, ["bono", k, N, P, T, m].join("|"), `¿Cobrado ${eur(P)}?`, async () => {
     if (!(shift && shift.open)){ toast("Abre la caja primero"); return; }
+    if (bonoVende){ toast("Espera: se está guardando el bono anterior"); return; }
+    bonoVende = true;
     const now = Date.now(), oid = db.collection("orders").doc().id, bid = db.collection("bonos").doc().id, precio = cents(P)/100, num = today().reduce((x,o) => Math.max(x, o.num||0), 0) + 1;
     v.disabled = true;
     try {
@@ -2463,6 +2473,7 @@ $("#fiLista").addEventListener("click", e => {
       if (!config || config.bonoP !== precio || config.bonoN !== N || config.bonoT !== cents(T)/100) await setCfg({bonoP:precio, bonoN:N, bonoT:cents(T)/100});
       document.activeElement && document.activeElement.blur(); toast(`Bono de ${nombre} · ${eur(precio)}${m === "bizum" ? " por Bizum" : " · entra en la caja"}${enCola()}`); $("#fiLista")._h = null; renderFichas();
     } catch(err){ v.disabled = false; toast(saveErrMsg(err, "No se pudo guardar el bono.")); }
+    finally { bonoVende = false; }
   });
 });
 /* Almacén → Carta: extras de las bebidas */
@@ -2761,7 +2772,8 @@ async function writeOrQueue(op){
   try { await withTimeout(doOp(op)); return "ok"; }
   catch(e){ if (isNetErr(e)){ queueOp(op); setTimeout(flushOutbox, 3000); return "queued"; } throw e; }
 }
-function queueOp(op){ outbox.push({...op, t:Date.now()}); saveOutbox(); applyOrders(); }
+function queueOp(op){ const venta = op.col === "orders" && op.data.total !== 0 && (op.data.pay || op.data.status === "anulado");   // de qué caja es, por si al enviarlo ya está cerrada
+  outbox.push({...op, ...(venta && shift && shift.open ? {deCaja:shift.openedAt} : {}), t:Date.now()}); saveOutbox(); applyOrders(); }
 async function flushOutbox(){
   if (!db || flushing || !outbox.length || !navigator.onLine) return;
   flushing = true;
@@ -2776,6 +2788,7 @@ async function flushOutbox(){
         if (x && x.status === "cancelado"){ tardeCancelado(op, x); continue; }
         await withTimeout(doOp(op)); }
       else await withTimeout(doOp(op));
+      if (op.deCaja){ const f = (await withTimeout(db.doc("turno/actual").get())).data(); if (!f || !f.open || f.openedAt !== op.deCaja) avisaNoEnv([cobroTxt(op) + " · llegó con la caja ya cerrada: revisa ese cierre"]); }
       outbox.shift(); saveOutbox();
     } catch(e){ if (isNetErr(e)){ setTimeout(flushOutbox, 5000); break; } outbox.shift(); saveOutbox(); noLlega(op); }
   }
@@ -2786,7 +2799,13 @@ async function flushOutbox(){
 let noEnv = []; try { noEnv = JSON.parse(lsGet("noEnviado") || "[]"); if (!Array.isArray(noEnv)) noEnv = []; } catch(e){}
 const CANCELADO = "Tienda · ";
 function renderNoEnv(){ const b = $("#noEnviado"), can = noEnv.filter(x => x.startsWith(CANCELADO)), l = noEnv.filter(x => !can.includes(x)); b.hidden = !noEnv.length;
-  b.innerHTML = noEnv.length ? `<span>${[l.length ? `No se pudo guardar al volver la conexión. Apúntalo a mano:<br>${l.map(esc).join("<br>")}` : "", ...can.map(esc)].filter(Boolean).join("<br>")}</span><button type="button" class="btn small">Ya está</button>` : ""; }
+  b.innerHTML = noEnv.length ? `<span>${[l.length ? `Revisa esto: al volver la conexión no se pudo guardar o llegó tarde. Apúntalo a mano:<br>${l.map(esc).join("<br>")}` : "", ...can.map(esc)].filter(Boolean).join("<br>")}</span><button type="button" class="btn small">Ya está</button>` : ""; }
+const avisaNoEnv = l => { noEnv.push(...l); lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); };
+function cobroTxt(op){   // qué era un cobro o una anulación de la cola, con nombre e importe
+  const x = {...((op.col === "orders" ? orders : crudo[op.col] || []).find(y => y.id === op.id) || {}), ...op.data}, m = x.pay || x.pago || x.metodoPago;
+  const q = ["anulado","cancelado"].includes(op.data.status) ? "Anular" : op.data.pagado === false ? "Quitar el cobro de" : m === "pendiente" ? "Sin cobrar" : "Cobro de";
+  return `${q} ${x.customer || x.cliente || x.nombre || "un pedido"}: ${eur(x.total ?? x.importe ?? 0)}${({efectivo:" (efectivo)", bizum:" (Bizum)", mixto:" (repartido)"})[m] || ""}`;
+}
 // Tienda: se cobró o entregó sin red un pedido que el otro aparato ya había cancelado. Sigue cancelado; el efectivo se queda apuntado en la caja.
 // Todo lo que espera de ese pedido se quita de la cola a la vez, para avisar una sola vez con lo que pasó al final
 function tardeCancelado(op, x){
@@ -2794,13 +2813,13 @@ function tardeCancelado(op, x){
   outbox = outbox.filter(q => !es(q)); saveOutbox();
   const dado = f.status === "entregado", e = eur(x.total); if (f.status === "cancelado" || !(f.pagado || dado)) return;
   const que = f.pagado ? `se cobró ${e} ${f.pago === "bizum" ? "por Bizum" : "en efectivo"}${dado ? " y se entregó" : ""}` : x.pagado ? `se entregó (${e} ya cobrados)` : `se entregó sin cobrar ${e}`;
-  noEnv.push(`${CANCELADO}${x.cliente || "Sin nombre"} (${tNum(x)}): ${que}, pero estaba cancelado en el otro aparato. ${f.pagado || x.pagado ? "Devuelve el dinero o vuelve a apuntar el pedido a mano." : "Cóbralo: vuelve a apuntar el pedido a mano."}${f.pagado && f.pago !== "bizum" && !noEnv.some(l => l.startsWith("Entrada de caja") && l.includes(`${tNum(x)}: ${x.cliente}`)) ? " El efectivo sigue apuntado en la caja: quita ese apunte si lo devuelves o si vuelves a cobrarlo." : ""}`);
-  lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv();
+  avisaNoEnv([`${CANCELADO}${x.cliente || "Sin nombre"} (${tNum(x)}): ${que}, pero estaba cancelado en el otro aparato. ${f.pagado || x.pagado ? "Devuelve el dinero o vuelve a apuntar el pedido a mano." : "Cóbralo: vuelve a apuntar el pedido a mano."}${f.pagado && f.pago !== "bizum" && !noEnv.some(l => l.startsWith("Entrada de caja") && l.includes(`${tNum(x)}: ${x.cliente}`)) ? " El efectivo sigue apuntado en la caja: quita ese apunte si lo devuelves o si vuelves a cobrarlo." : ""}`]);
 }
 function noLlega(op){
-  const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
-    : op.k === "set" && ["gastos","deudas","fuerte","dinero"].includes(op.col) ? [`${op.data.concepto || op.data.nombre || "Apunte"}: ${eur(op.data.importe)}`] : op.k === "set" && op.col === "orders" ? [`Pedido de ${op.data.customer}: ${eur(op.data.total)}`] : [];
-  if (l.length){ noEnv.push(...l); lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); }
+  const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}${m.gastoId ? " (el gasto ya está en Gastos: aquí solo la salida)" : ""}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
+    : op.k === "set" && ["gastos","deudas","fuerte","dinero"].includes(op.col) ? [`${op.data.concepto || op.data.nombre || "Apunte"}: ${eur(op.data.importe)}`] : op.k === "set" && op.col === "orders" ? [`Pedido de ${op.data.customer}: ${eur(op.data.total)}`]
+    : op.k === "update" && (op.data.pay || op.data.pagado !== undefined || ["anulado","cancelado"].includes(op.data.status)) ? [cobroTxt(op)] : op.col === "bonos" ? [`Bono de ${(crudo.bonos.find(b => b.id === op.id) || {}).nombre || "un cliente"}: revisa cuántas le quedan`] : [];
+  if (l.length) avisaNoEnv(l);
 }
 $("#noEnviado").addEventListener("click", e => { if (e.target.closest("button")){ noEnv = []; lsSet("noEnviado", "[]"); renderNoEnv(); } });
 renderNoEnv();
@@ -3947,7 +3966,9 @@ $("#movSeg").addEventListener("click", e => {
 async function openShift(fondo, btn){
   if (!db) return;
   if (btn) btn.disabled = true;
-  try { await db.doc("turno/actual").set({open:true, openedAt:Date.now(), fondo, movs:[]}); $("#fondo").value = ""; fondoPrefill = null; toast("Caja abierta con " + eur(fondo)); }
+  try {
+    const f = (await db.doc("turno/actual").get()).data(); if (f && f.open){ toast("La caja ya está abierta en el otro aparato"); return; }
+    await db.doc("turno/actual").set({open:true, openedAt:Date.now(), fondo, movs:[]}); $("#fondo").value = ""; fondoPrefill = null; toast("Caja abierta con " + eur(fondo)); }
   catch(e){ toast(saveErrMsg(e, "No se pudo abrir la caja. Revisa la conexión.")); } finally { if (btn) btn.disabled = false; }
 }
 $("#openBtn").addEventListener("click", () => {
@@ -3972,7 +3993,7 @@ $("#movBtn").addEventListener("click", async () => {
     }
     try { await cajaApunta(mov); } catch(e){ if (mov.gastoId) await borra("gastos", mov.gastoId); throw e; }
     $("#movAmt").value = ""; $("#movTxt").value = ""; toast((mov.gastoId ? "Apuntado en caja y en gastos" : "Apuntado") + enCola());
-  } catch(e){ toast("No se pudo apuntar."); } finally { btn.disabled = false; }
+  } catch(e){ toast(saveErrMsg(e, "No se pudo apuntar.")); } finally { btn.disabled = false; }
 });
 $("#movList").addEventListener("click", e => {
   const b = e.target.closest("[data-delmov]"); if (!b || !db) return;
@@ -3991,16 +4012,21 @@ $("#closeBtn").addEventListener("click", e => {
   if (countedCents() === 0 && (shiftSummary()?.esperado || 0) > 0){ toast("Cuenta el cajón antes de cerrar"); (closeExpress ? $("#closeTotal") : $("#d-0")).focus(); return; }
   confirmTap(btn, "close", "¿Cerrar la caja? Toca otra vez", async () => {
     if (outbox.length){ await flushOutbox(); if (outbox.length){ toast("Hay cambios sin enviar: espera a tener conexión para cerrar la caja"); return; } }
-    const s = shiftSummary(), c = countedCents(), now = Date.now();
-    pendOk();
     btn.disabled = true;
     try {
+      // La caja como está ahora en la base: puede haberla cerrado o apuntado algo el otro aparato
+      const f = (await db.doc("turno/actual").get()).data();
+      if (!f || !f.open || f.openedAt !== shift.openedAt){ toast("Esta caja ya la ha cerrado el otro aparato"); return; }
+      shiftCrudo = f; capas();
+      const s = shiftSummary(), c = countedCents(), now = Date.now();
+      pendOk();
       const desglose = {}; DENOMS.forEach((d,i) => { if (counts[i]) desglose[String(d)] = counts[i]; });
       // Bizum cobrado aparte (deudas, tienda, pedidos de otro turno): se guarda con el cierre para contarlo una vez aunque se borren los pedidos
       const fuera = bizumFueraCierre(now), extra = {bizumFuera:fuera.c/100, bizumFueraIds:fuera.ids, bizumIds:Object.keys(bizumTurno())};
       const nuevo = dineroOn(), r = nuevo ? repartoActual() : null;
       if (nuevo) Object.assign(extra, {queda:piezasEur(r.queda), aCasa:r.aCasaC/100, nota:$("#cierreNota").value.trim()});
-      await db.collection("cierres").add({...extra, openedAt:shift.openedAt, closedAt:now, fondo:s.fondo/100, ventas:s.ventas/100, pedidos:s.n,
+      await db.collection("cierres").doc("c" + shift.openedAt).set({...extra,   // un cierre por caja: si hay que repetir, es el mismo
+         openedAt:shift.openedAt, closedAt:now, fondo:s.fondo/100, ventas:s.ventas/100, pedidos:s.n,
         entradas:s.entradas/100, salidas:s.salidas/100, esperado:s.esperado/100, contado:c/100, diferencia:(c-s.esperado)/100,
         movs:s.movs, desglose, productos:s.productos, horas:s.horas, vueltas:s.vueltas, espera:s.espera,
         propinas:s.propTot/100, ventasBizum:s.bizum/100, ventasDebe:s.debe/100, mins:s.mins, invit:s.invit, fidel:s.fidel, desc:s.desc, pares:s.pares, express: closeExpress});
@@ -4124,9 +4150,9 @@ function gDesdePon(d){ gDesde = d; $("#gDesde").querySelectorAll("button").forEa
 $("#gDesde").addEventListener("click", e => { const b = e.target.closest("[data-desde]"); if (b) gDesdePon(b.dataset.desde); });
 // Borrar un gasto: si se pagó del cajón en el turno abierto, el dinero vuelve al cajón
 async function quitaGasto(id){
-  await borra("gastos", id);
   const mv = shift && shift.open && Array.isArray(shift.movs) ? shift.movs : [];
-  if (mv.some(m => m.gastoId === id)) await cajaMovs(l => l.filter(m => m.gastoId !== id));
+  if (mv.some(m => m.gastoId === id)) await cajaMovs(l => l.filter(m => m.gastoId !== id));   // primero la caja: si falla, el gasto sigue y no descuadra
+  await borra("gastos", id);
 }
 $("#gastoForm").addEventListener("submit", async e => {
   e.preventDefault(); if (!db) return;
@@ -5726,6 +5752,7 @@ const NO_PERM = "Tu usuario no tiene permiso para guardar. Comprueba que tu corr
 function saveErrMsg(err, fallback){
   const c = err && err.code;
   if (c === "invalid_argument" || c === "not_granted" || c === "revoked"){ readOnly = true; setNotice(NO_PERM, true); return "Sin permiso para guardar: pide acceso para editar."; }
+  if (c === "caja-cerrada") return "La caja está cerrada en el otro aparato: ábrela y repite.";
   if (c === "quota_exceeded") return "La base de datos está llena. Hay que borrar pedidos antiguos.";
   return fallback;
 }
@@ -5860,6 +5887,8 @@ async function boot(){
   db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); }, err => {});
   db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "caja") renderFichas(); }, err => {});
 }
+// Lo que necesita el script de actualizaciones: avisar y saber si estáis a mitad de algo
+window.utopiaApp = {toast, busy:() => cart.size > 0 || enviando || outbox.length > 0 || flushing};
 boot();
 })();
 </script>
@@ -5875,9 +5904,9 @@ if ("serviceWorker" in navigator) addEventListener("load", () => {
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadCtrl || reloading) return;
-    const busy = () => (cartTotal().n > 0) || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    const busy = () => (window.utopiaApp && window.utopiaApp.busy()) || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     const go = () => { if (reloading) return; if (busy()){ setTimeout(go, 20000); return; } reloading = true; location.reload(); };
-    toast("Hay una versión nueva de la app: se actualiza en un momento"); setTimeout(go, 2500);
+    if (window.utopiaApp) window.utopiaApp.toast("Hay una versión nueva de la app: se actualiza en un momento"); setTimeout(go, 2500);
   });
 });
 </script>

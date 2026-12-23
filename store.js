@@ -24,6 +24,18 @@
     return {code:"unavailable", message:msg};
   }
 
+  // Un guardado rechazado: si es porque la sesión ha caducado (sin red no se renueva), vale como «sin conexión» y se reintenta, no se tira
+  const conSesion = async () => { try { const {data, error} = await limite(sb.rpc("es_equipo")); return !error && !!data; } catch(e){ return false; } };
+  async function falla(e){
+    const m = mapErr(e); return m.code === "invalid_argument" && !(await conSesion()) ? {code:"unavailable", message:"sesión"} : m;
+  }
+  // 8 s como mucho: lo que se queda atascado se corta, para que no llegue tarde y pise lo que se guardó después
+  function limite(q){
+    const c = new AbortController(); let t;
+    const tope = new Promise(r => { t = setTimeout(() => { c.abort(); r({data:null, error:{message:"tarda demasiado"}}); }, 8000); });
+    return Promise.race([q && q.abortSignal ? q.abortSignal(c.signal) : q, tope]).finally(() => clearTimeout(t));
+  }
+
   // ---------- descargas (Excel) ----------
   const downloads = {
     async save({filename, data}){
@@ -61,6 +73,7 @@
     loading[c] = (async () => {
       const {data, error} = await sb.from("docs").select("id,data").eq("col", c);
       if (error) throw mapErr(error);
+      if (!data.length && getCol(c).size && !(await conSesion())) throw {code:"unavailable", message:"sesión"};   // sin sesión la base contesta vacío: no se borra lo que hay en pantalla
       const m = new Map(); data.forEach(r => m.set(r.id, r.data));
       const old = getCol(c), was = loaded.has(c);
       const changed = old.size !== m.size || [...m].some(([k, v]) => !same(old.get(k), v));
@@ -110,24 +123,26 @@
     return {
       id, path: c + "/" + id,
       async get(){
-        const {data, error} = await sb.from("docs").select("data").eq("col", c).eq("id", id).maybeSingle();
+        const {data, error} = await limite(sb.from("docs").select("data").eq("col", c).eq("id", id).maybeSingle());
         if (error) throw mapErr(error);
+        if (!data && !(await conSesion())) throw {code:"unavailable", message:"sesión"};
         return snapDoc(id, data ? data.data : undefined, false);
       },
       async set(d){
-        const clean = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id);
-        m.set(id, clean); emit(c);
-        let r; try { r = await sb.from("docs").upsert({col:c, id, data:clean, updated_at:new Date().toISOString()}); } catch(e){ r = {error:e}; }
-        if (r.error){ had ? m.set(id, prev) : m.delete(id); emit(c); throw mapErr(r.error); }
+        const clean = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id), kp = c + "/" + id, yo = {};
+        enCurso.set(kp, yo); m.set(id, clean); emit(c);
+        let r; try { r = await limite(sb.from("docs").upsert({col:c, id, data:clean, updated_at:new Date().toISOString()})); } catch(e){ r = {error:e}; }
+        const ultima = enCurso.get(kp) === yo; if (ultima) enCurso.delete(kp);
+        if (r.error){ if (ultima){ had ? m.set(id, prev) : m.delete(id); emit(c); } throw await falla(r.error); }
         persist(c);
       },
       async update(d){
         const patch = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id), kp = c + "/" + id, yo = {};
         enCurso.set(kp, yo);
         if (had){ m.set(id, deepMerge(prev, patch)); emit(c); }
-        let r; try { r = await sb.rpc("merge_doc", {p_col:c, p_id:id, p_patch:patch}); } catch(e){ r = {error:e}; }
+        let r; try { r = await limite(sb.rpc("merge_doc", {p_col:c, p_id:id, p_patch:patch})); } catch(e){ r = {error:e}; }
         const ultima = enCurso.get(kp) === yo; if (ultima) enCurso.delete(kp);
-        if (r.error){ if (had && ultima){ m.set(id, prev); emit(c); } throw mapErr(r.error); }
+        if (r.error){ if (had && ultima){ m.set(id, prev); emit(c); } throw await falla(r.error); }
         if (!ultima) return;
         const cur = m.get(id); m.set(id, r.data); persist(c);
         if (!had || !same(cur, r.data)) emit(c);
@@ -135,8 +150,8 @@
       async delete(){
         const m = getCol(c), had = m.has(id), prev = m.get(id);
         if (had){ m.delete(id); emit(c); }
-        let r; try { r = await sb.from("docs").delete().eq("col", c).eq("id", id); } catch(e){ r = {error:e}; }
-        if (r.error){ if (had){ m.set(id, prev); emit(c); } throw mapErr(r.error); }
+        let r; try { r = await limite(sb.from("docs").delete().eq("col", c).eq("id", id)); } catch(e){ r = {error:e}; }
+        if (r.error){ if (had){ m.set(id, prev); emit(c); } throw await falla(r.error); }
         persist(c);
       },
       onSnapshot(next){
