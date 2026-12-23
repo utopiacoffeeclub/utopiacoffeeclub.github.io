@@ -264,6 +264,9 @@ body.concobro .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 .btk{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:var(--r);padding:14px;display:grid;gap:10px}
 .btk.late{border-top-color:var(--ready)}
 .btk.luego{border-style:dashed;border-color:var(--muted);background:none}
+#deshaz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 18px;font-weight:700;font-size:1.1rem;width:max-content;max-width:calc(100% - 32px)}
+#deshaz[hidden]{display:none}
+#deshaz .btn{min-height:52px;padding:10px 20px;font-size:1.1rem;color:var(--ink);background:var(--bg)}
 .btk .aunno{font-weight:700;color:var(--muted)}
 .btk.late .mins{color:var(--ready);font-weight:700;font-size:1rem}
 .btk .who{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
@@ -736,6 +739,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <button type="button" class="btn ghost" data-printmenu>Carta A4 para imprimir</button>
     </div></section>
     <button type="button" class="btn ghost" id="limpiaBtn">Ver solo los pedidos</button>
+    <div id="deshaz" role="status" hidden></div>
   </div>
 
   <!-- OFICINA · CAJA -->
@@ -2298,7 +2302,7 @@ function renderSolo(){
 }
 $("#soloPanel").addEventListener("click", e => {
   const t = e.target.closest("[data-solotick]"), d = e.target.closest("[data-solodone]"), c = e.target.closest("[data-soloclose]");
-  if (t){ const k = t.dataset.solotick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); renderSolo(); }
+  if (t){ const k = t.dataset.solotick; ponTick(k); renderSolo(); }
   else if (d && db){ const o = orders.find(x => x.id === d.dataset.solodone); if (!o) return; d.disabled = true; const now = Date.now();
     const sig = soloCola(o.id)[0]; soloId = sig ? sig.id : null; renderSolo(); window.scrollTo({top:0});   // el que más espera se abre solo
     upd(o.id, {status:"entregado", readyAt:o.readyAt || now, deliveredAt:now}, `#${pad(o.num)} ${o.customer} · entregado${o.pay === "pendiente" ? " · queda sin cobrar " + eur(o.total) : ""}`); }
@@ -2897,7 +2901,7 @@ function renderBarra(){
   const sa = shiftAgg().espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";
   if (!list.length) $("#barGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
-  else $("#barGrid").innerHTML = list.map(o => {
+  else pintaComandas(list.map(o => {
     const items = (o.items||[]).map((it,i) => ({...it, i}));
     const bar = items.filter(i => i.station !== "cocina"), food = items.filter(i => i.station === "cocina");
     return `<article class="btk ${aunNo(o) ? "luego" : mins(turnoDe(o)) >= 5 ? "late" : ""}">
@@ -2909,14 +2913,24 @@ function renderBarra(){
       ${food.length ? `<div class="foodnote">Lo sirve el mostrador: ${food.map(f => f.qty + "× " + esc(f.name) + (deliveredSet(o).has(f.i) ? " ✓" : "")).join(", ")}</div>` : ""}
       <button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>
     </article>`;
-  }).join("");
+  }), list);
   // Toda la carta, por grupos (bebidas de barra, las que sirve caja y la bollería)
   const stockGroups = groupsOf(sortMenu(menu));
   const nOff = menu.filter(m => !isOn(m)).length;
   $("#soldCount").textContent = nOff ? `${nOff} agotado${nOff > 1 ? "s" : ""}` : "";
-  $("#barStock").innerHTML = menu.length ? [...stockGroups].map(([g, items]) => `<span class="chiph">${esc(g)}</span>` +
+  setHTML($("#barStock"), menu.length ? [...stockGroups].map(([g, items]) => `<span class="chiph">${esc(g)}</span>` +
     items.map(m => `<button type="button" class="chip ${isOn(m)?"":"off"}" data-stock="${m.id}" aria-pressed="false">${esc(m.name)}</button>`).join("")).join("")
-    : `<div class="empty">La carta está vacía.</div>`;
+    : `<div class="empty">La carta está vacía.</div>`);
+}
+// Solo se rehace la comanda que cambia: si entra otra con el dedo puesto en un botón, el toque no se pierde
+function pintaComandas(htmls, list){
+  const g = $("#barGrid"), antes = new Map([...g.children].filter(c => c._oid).map(c => [c._oid, c]));
+  const nodos = htmls.map((h, i) => { const id = list[i].id, k = h.replace(/(data-t="\d+">)[^<]*/g, "$1").replace('class="btk late"', 'class="btk "'), ya = antes.get(id);   // los minutos y el retraso van aparte
+    if (ya && ya._h === k) return ya;
+    const t = document.createElement("template"); t.innerHTML = h.trim(); const n = t.content.firstChild; n._oid = id; n._h = k; return n; });
+  [...g.children].forEach(c => { if (!nodos.includes(c)) c.remove(); });
+  nodos.forEach((n, i) => { if (g.children[i] !== n) g.insertBefore(n, g.children[i] || null); });
+  pintaMins(g);
 }
 // Vista limpia de la Cafetera (por dispositivo): solo los pedidos, sin paneles
 const limpiaOn = () => lsGet("limpia") === "1";
@@ -2924,11 +2938,30 @@ function syncLimpia(){ const on = limpiaOn(); document.body.classList.toggle("li
 function setLimpia(on){ lsSet("limpia", on ? "1" : "0"); syncLimpia(); window.scrollTo({top:0}); toast(on ? "Cafetera: solo los pedidos" : "Cafetera: se ve todo"); }
 syncLimpia();
 const autoT = {}, deshecho = new Set();   // deshecho: lo que se devuelve desde aquí no vuelve a sonar
+// Lo tachado se guarda en el aparato: si el iPad recarga la app a media cola, no se repiten bebidas
+try { JSON.parse(lsGet("ticks") || "[]").forEach(k => ticks.add(k)); } catch(e){}
+const guardaTicks = () => lsSet("ticks", JSON.stringify([...ticks]));
+const ponTick = k => { ticks.has(k) ? ticks.delete(k) : ticks.add(k); guardaTicks(); };
+// «Listo» con un toque sin querer: unos segundos para devolverlo, con lo que ya estaba tachado
+let dzT, dzO = null;
+function avisaListo(o){
+  dzO = {id:o.id, ticks:[...ticks].filter(k => k.startsWith(o.id + ":"))};
+  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
+  clearTimeout(dzT); dzT = setTimeout(() => { b.hidden = true; }, 10000);
+  return upd(o.id, {status:"listo", readyAt:Date.now()});
+}
+$("#deshaz").addEventListener("click", e => {
+  if (!e.target.closest("button") || !dzO) return;
+  const d = dzO, o = orders.find(x => x.id === d.id); dzO = null; $("#deshaz").hidden = true;
+  if (!o || o.status !== "listo"){ toast("Ya no se puede: el mostrador lo ha entregado o anulado"); return; }
+  deshecho.add(d.id); d.ticks.forEach(k => ticks.add(k)); guardaTicks();
+  upd(d.id, {status:"nuevo", readyAt:null}, `${o.customer} vuelve a la cafetera`);
+});
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
   const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
   if (t){
-    const k = t.dataset.tick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
+    const k = t.dataset.tick; ponTick(k); t.closest(".btk")._h = null; t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
     renderProduction(abiertos("nuevo").filter(o => !aunNo(o)));
     // Al tachar la última bebida, se avisa a caja solo (2 s para deshacer el toque)
     const oid = k.split(":")[0], o = orders.find(x => x.id === oid);
@@ -2938,11 +2971,11 @@ $("#barGrid").addEventListener("click", e => {
       if (all){ toast("Todo hecho: aviso a caja en 2 s"); autoT[oid] = setTimeout(() => {
         const still = (o.items||[]).every((it,i) => it.station === "cocina" || ticks.has(oid+":"+i));
         const cur = orders.find(x => x.id === oid);
-        if (still && cur && cur.status === "nuevo" && db) upd(oid, {status:"listo", readyAt:Date.now()}, "Avisado en el mostrador");
+        if (still && cur && cur.status === "nuevo" && db) avisaListo(cur);
       }, 2000); }
     }
   }
-  else if (d && db){ d.disabled = true; upd(d.dataset.done, {status:"listo", readyAt:Date.now()}, "Avisado en el mostrador"); }
+  else if (d && db){ const o = orders.find(x => x.id === d.dataset.done); if (!o || o.status !== "nuevo") return; d.disabled = true; d.closest(".btk")._h = null; clearTimeout(autoT[o.id]); avisaListo(o); }
 });
 async function setAvail(id, on){
   const m = menu.find(x => x.id === id); if (!m || !db) return;
@@ -5511,15 +5544,18 @@ $("#cupsToggle").addEventListener("click", async () => {
 $("#changeRole").addEventListener("click", () => startSetup("role"));
 let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender){ pendingRender = false; softRenderNow(); } }, 50));
-const lateWarned = new Set();
-setInterval(() => {
-  tocaYa();
-  document.querySelectorAll(".mins[data-t]").forEach(el => {
-    el.textContent = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t));
+function pintaMins(donde){
+  donde.querySelectorAll(".mins[data-t]").forEach(el => {
+    const t = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t)); if (el.textContent !== t) el.textContent = t;
     // En la cafetera y en «Esperando a la cafetera», el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
     const tk = el.closest(".btk, #pendList .pend"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
     const rd = el.closest("#readyList .ready"); if (rd) rd.classList.toggle("late", mins(Number(el.dataset.t)) >= READY_LATE);
   });
+}
+const lateWarned = new Set();
+setInterval(() => {
+  tocaYa();
+  pintaMins(document);
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){
     const late = abiertos("nuevo").filter(o => mins(turnoDe(o)) >= 5 && !lateWarned.has(o.id));
@@ -5632,7 +5668,7 @@ async function boot(){
       if (view === "pedidos" && readyOne){ alertUser("ready"); if (pedMode === "cobrar" && !cart.size && !$("#cust").value.trim()) setMode("entregar"); }
     }
     prevStatus = new Map(orders.map(o => [o.id, o.status]));
-    [...ticks].forEach(k => { if (prevStatus.get(k.split(":")[0]) !== "nuevo") ticks.delete(k); });
+    if (!snap.metadata.fromCache){ const n = ticks.size; [...ticks].forEach(k => { if (prevStatus.get(k.split(":")[0]) !== "nuevo") ticks.delete(k); }); if (ticks.size !== n) guardaTicks(); }
     if (!snap.metadata.fromCache){ gotOrders = true; primed = true; if (gotShift && !pruned){ pruned = true; prune(); } }
     settle();
   }, err => { clearTimeout(slow); setNotice("Se perdió la conexión con las comandas. Recarga la página.", true); });
