@@ -82,7 +82,7 @@ button{cursor:pointer}
   /* globo rojo más pequeño y en la esquina, para que no tape el texto de la pestaña */
   nav.tabs button b{top:-13px;right:-8px;min-width:18px;height:18px;line-height:18px;font-size:.72rem;padding:0 4px}}
 .tabs button b{position:absolute;top:-7px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--danger);color:var(--on-danger);font-size:.8rem;line-height:22px;text-align:center;padding:0 5px;font-weight:700}
-.tabs button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;color:var(--muted);white-space:nowrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:12px;color:var(--muted);white-space:nowrap}
 .tabs button.big{font-family:var(--display);font-size:1.5rem;letter-spacing:.07em;padding:6px 14px;line-height:1.1}
 .tabs button.office{font-weight:700;font-size:.85rem;letter-spacing:.04em;padding:6px 12px;text-transform:uppercase}
 .tabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -204,7 +204,7 @@ section{margin-top:22px}
 
 /* Pedidos: para entregar */
 .ready-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-.ready{background:var(--ready-soft);border:2px solid var(--ready);border-radius:var(--r);padding:14px;display:grid;gap:8px}
+.ready{background:var(--ready-soft);border:1px solid var(--ready);box-shadow:var(--sh1);border-radius:var(--r);padding:14px;display:grid;gap:8px}
 .ready .who{display:flex;align-items:baseline;gap:10px}
 .ready .who .mins{margin-left:auto}
 .ready.late .mins{color:var(--ready);font-weight:700;font-size:1rem}
@@ -230,24 +230,28 @@ section{margin-top:22px}
 .btn:disabled{opacity:.5;cursor:default}
 
 /* Pedidos: carta para pulsar */
-.group-h{font-family:var(--display);font-size:1.2rem;letter-spacing:.08em;color:var(--muted);margin:14px 0 6px}
+.group-h{font-family:var(--display);font-size:1.25rem;letter-spacing:.08em;color:var(--muted);margin:14px 0 6px;display:flex;align-items:center;gap:10px}
+.group-h::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
 .group-h.sp{color:var(--gold)}
 .grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.prod{position:relative;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:12px;min-height:68px;display:grid;align-content:space-between;gap:4px;border-left:5px solid var(--accent)}
-.prod.cocina{border-left-color:var(--cocina)}
-.prod.sp{border-left-color:var(--gold);background:var(--gold-soft)}
+.prod{--filo:var(--accent);position:relative;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:10px 12px 9px 18px;min-height:68px;display:grid;align-content:space-between;gap:2px;transition:transform .12s var(--ease)}
+.prod::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--filo)}
+/* El último de un grupo impar ocupa la fila entera, más bajo: sin huecos y con más carta a la vista */
+@media (max-width:510px){.prod:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:1fr auto;align-items:center;align-content:center;min-height:50px}}
+.prod.cocina{--filo:var(--cocina)}
+.prod.sp{--filo:var(--gold);background:var(--gold-soft)}
 a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
 .qrbox a{color:var(--accent)}
 .prod.mt{background:var(--matcha-soft)}
-.prod.mt:not(.cocina){border-left-color:var(--matcha)}
+.prod.mt:not(.cocina){--filo:var(--matcha)}
 .group-h.mt{color:var(--matcha)}
 .prod.fr{background:var(--frio-soft)}
 .prod.hc{background:var(--cafe-soft)}
 .group-h.fr{color:var(--frio)}
 .group-h.hc{color:var(--cafe)}
 .prod .pn{font-weight:700;line-height:1.2}
-.prod .pp{color:var(--muted);font-size:.9rem}
-.prod .badge{position:absolute;top:-8px;right:-6px;background:var(--ink);color:var(--bg);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-weight:700;font-size:.85rem;padding:0 6px}
+.prod .pp{font-family:var(--display);font-size:1.2rem;line-height:1.1;letter-spacing:.03em;color:var(--ink)}
+.prod .badge{box-sizing:border-box;box-shadow:0 0 0 2px var(--bg);position:absolute;top:-8px;right:-6px;background:var(--ink);color:var(--bg);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-weight:700;font-size:.85rem;padding:0 6px}
 .prod:active{transform:scale(.98)}
 .soldout{margin-top:10px;font-size:.88rem;color:var(--muted)}
 
@@ -256,7 +260,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .tline{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .tline input{grid-column:1/-1}
 .stepper{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px}
-.stepper button{width:44px;height:44px;border-radius:10px;border:0;background:none;color:var(--ink);font-weight:700;font-size:1.1rem}
+.stepper button{width:44px;height:44px;border-radius:10px;border:0;background:none;color:var(--ink);font-weight:600;font-size:1.45rem;line-height:1;padding:0}
 .stepper span{min-width:2ch;text-align:center;font-weight:700}
 .field{display:grid;gap:4px;min-width:0}
 .field label,.lbl{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -264,6 +268,21 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 .seg{display:flex;gap:2px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:2px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;min-height:44px;padding:8px 10px;font-weight:700;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+/* Ticket del mostrador */
+#cartLines .tline + .tline{padding-top:8px}
+#cartLines .exchips button{min-height:40px}
+#ticketSec :is(#regularBox,#loyalBox,#bonoBox):empty{display:none}
+#ticketSec .total{border-top:1px solid var(--rule);padding-top:10px;line-height:1}
+#cartTotal{font-size:2.7rem;letter-spacing:.02em;color:var(--ink)}
+#cartTotal s{font-family:var(--body);letter-spacing:0;font-size:1.05rem;vertical-align:.3em}
+#ticketSec .toggles{flex-wrap:nowrap;gap:6px}
+#ticketSec .sw{flex:1 1 auto;justify-content:center;min-height:44px;padding:4px 6px;font-size:1rem;border-radius:10px;color:var(--muted)}
+#ticketSec .sw::before{display:none}
+#ticketSec .sw[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#quickCash{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:5px}
+#quickCash button{min-width:0;min-height:44px;padding:9px 0}
+#changeBox{padding:8px 14px;align-items:center}
+#changeBox b{font-size:2.2rem}
 .total{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:400;letter-spacing:.04em;font-size:2rem}
 .err{color:var(--danger);font-weight:700;font-size:.9rem}
 .check{display:flex;gap:8px;align-items:center;font-weight:700;font-size:.92rem}
@@ -271,13 +290,15 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 
 .cartbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);color:var(--bg);
   padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
-  display:flex;align-items:center;gap:12px}
+  display:flex;align-items:center;gap:8px 12px;border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:var(--sh2)}
 .cartbar{flex-wrap:wrap}
-.cartbar .sum{margin-right:auto;font-weight:700}
+.cartbar .sum{margin-right:auto;font-family:var(--display);font-size:1.5rem;letter-spacing:.04em;line-height:1}
+.cartbar #toTicket{background:none;padding:10px 0 10px 16px;min-height:44px}
+.cartbar #toTicket::after{content:"";display:inline-block;width:7px;height:7px;margin-left:10px;border:solid;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
 .cartbar .rapido{flex-basis:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .cartbar .rapido:empty{display:none}
 .cartbar .rapido button.arm{background:var(--ready);color:var(--ready-ink)}
-.cartbar .rapido button{background:var(--bg);color:var(--ink);min-height:48px;padding:6px 4px;font-size:1rem;line-height:1.15}
+.cartbar .rapido button{background:var(--bg);color:var(--ink);min-height:50px;padding:6px 4px;font-size:1.1rem;line-height:1.15}
 body.concobro main{padding-bottom:130px}
 body.concobro .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 .cartbar button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font-weight:700}
@@ -574,15 +595,18 @@ table.t tr:last-child td{border-bottom:0}
 .up{color:var(--danger);font-weight:700}
 .okc{color:var(--accent);font-weight:700}
 /* Modos Cobrar / Entregar */
-.modebar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
-.modebar button{border:0;background:none;border-radius:9px;padding:10px;font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
-.modebar button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.modebar{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line)}
+.modebar button{position:relative;border:0;background:none;min-height:50px;padding:10px;font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
+.modebar button::after{content:"";position:absolute;left:12%;right:12%;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--ink);transform:scaleX(0);transition:transform .2s var(--ease)}
+.modebar button[aria-selected="true"]{color:var(--ink)}
+.modebar button[aria-selected="true"]::after{transform:none}
+@media (prefers-reduced-motion:reduce){.modebar button::after{transition:none}}
 @media (max-width:480px){.modebar button{font-size:1.25rem;letter-spacing:.03em;padding:10px 4px;gap:5px}.modebar .mbadge{min-width:22px;height:22px;font-size:.82rem;padding:0 5px}}
 /* Caja y caja fuerte comparten pantalla: cada pestaña enseña su parte */
 #v-caja[data-part="fuerte"] > :not(#safeSec){display:none!important}
 #v-caja[data-part="turno"] > #safeSec{display:none!important}
 #v-caja[data-part="fuerte"] #f-safe > summary{pointer-events:none}
-.mbadge{min-width:26px;height:26px;border-radius:999px;background:var(--line);color:var(--ink);font-family:var(--body);font-weight:700;font-size:.95rem;display:inline-grid;place-items:center;padding:0 7px;letter-spacing:0}
+.mbadge{box-sizing:border-box;min-width:26px;height:26px;border-radius:999px;background:var(--line);color:var(--ink);font-family:var(--body);font-weight:700;font-size:.95rem;display:inline-grid;place-items:center;padding:0 7px;letter-spacing:0}
 .mbadge.hot{background:var(--ready);color:var(--ready-ink);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.mbadge.hot{animation:none}}
@@ -658,7 +682,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 #v-saldos .warn{margin:0;color:var(--danger);font-size:.9rem;font-weight:700}
 #v-saldos .ticket,#casaConteo{display:grid;gap:10px}
 #salKpis{grid-template-columns:1fr 1fr}
-.unpaidbox #unpaidTot{color:var(--danger);font-weight:700}
+.unpaidbox #unpaidTot{color:var(--danger);font-family:var(--display);font-size:1.4rem;letter-spacing:.03em;line-height:1}
 .pend.who{cursor:pointer}
 .pend.who .n{color:var(--muted);font-size:.85rem;font-weight:600}
 .upay{flex-basis:100%;display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:10px;margin-top:2px}
@@ -676,6 +700,8 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .pend .acts{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%}
 .pend .acts .btn{flex:1}
 .pend.fin{cursor:pointer}
+.pend.fin .acts{display:grid;grid-template-columns:1fr 1fr}
+.pend.fin .acts .btn:last-child:nth-child(odd){grid-column:1/-1}
 .pend.fin.off{opacity:.6}
 .pend.fin.off .pname{text-decoration:line-through}
 .unpaidtag{display:inline-block;background:var(--danger);color:var(--on-danger);font-weight:700;font-size:.78rem;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}
@@ -1291,15 +1317,18 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 
 <style>
 .login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left,0px)) 24px max(16px,env(safe-area-inset-right,0px));overflow:auto}
-.loginbox{width:100%;max-width:380px;display:grid;gap:14px}
+.loginbox{width:100%;max-width:380px;display:grid;gap:16px}
+.loginbox .beanrule{margin-top:12px;width:180px}
+.loginbox .btn{min-height:52px;font-size:1.1rem}
+.loginbox input{min-height:50px}
 .loginbox .lockup{text-align:center;color:var(--ink);display:grid;justify-items:center;gap:2px;margin-bottom:6px}
-.loginbox .word{font-family:var(--display);font-size:4.2rem;line-height:.86;letter-spacing:.03em}
+.loginbox .word{font-family:var(--display);font-size:5.2rem;line-height:.86;letter-spacing:.03em}
 .loginbox .club{font-family:var(--display);font-size:1.3rem;letter-spacing:.2em}
 input[type=email],input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;min-width:0;font:inherit;color:inherit}
 </style>
 <div id="login" class="login" hidden>
   <form id="loginForm" class="loginbox" autocomplete="on">
-    <div class="lockup"><span class="word">UTOPÍA</span><span class="club">COFFEE CLUB</span></div>
+    <div class="lockup"><span class="word">UTOPÍA</span><span class="club">COFFEE CLUB</span><div class="beanrule"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" transform="rotate(35 12 12)" fill="currentColor"/><path d="M12 2.5c-3 3.5 3 6.5 0 10s3 6 0 9" transform="rotate(35 12 12)" stroke="var(--bg)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div></div>
     <p class="hint" style="text-align:center">Entra con tu correo. Solo pueden entrar los correos del equipo.</p>
     <div class="field"><label for="lEmail">Correo</label><input type="email" id="lEmail" required autocomplete="username" inputmode="email"></div>
     <div class="field"><label for="lPass">Contraseña</label><input type="password" id="lPass" required minlength="6" autocomplete="current-password"></div>
