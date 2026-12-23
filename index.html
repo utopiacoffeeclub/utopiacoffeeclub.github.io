@@ -171,6 +171,7 @@ ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent
 .tcat.off{opacity:.5}
 .tcat small{display:block;color:var(--muted)}
 .tlist{display:grid;gap:10px}
+.tbusca{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.tbusca input{flex:1;min-width:0;font-size:1.15rem;min-height:48px}.tbusca .chips{flex-basis:100%}.tbusca .chips:empty{display:none}.tbusca .chip{min-height:44px}
 .boxrow{display:grid;grid-template-columns:110px minmax(0,1fr) 90px auto;gap:6px;align-items:center}
 @media (max-width:480px){ .boxrow{grid-template-columns:96px minmax(0,1fr) 72px auto} }
 /* Desplegables */
@@ -990,6 +991,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <section>
       <div class="sec-h"><h2>Pedidos de tienda</h2></div>
       <p class="hint">Café en grano y chocolate de Puchero que los clientes piden desde el móvil. Se cobra al entregarlo (el efectivo entra en la caja al momento) o, si lo deja a deber, otro día.</p>
+      <div class="tbusca" id="tBuscaBox"><input type="text" enterkeyhint="search" id="tBusca" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="¿Quién viene a recoger?" aria-label="Buscar un pedido por nombre, número o caja"><button type="button" class="btn" id="tBuscaX" hidden>Ver todos</button><div class="chips" id="tFiltros"></div></div>
       <div class="kpis" id="tKpis" style="margin-top:10px"></div>
       <div class="row" style="margin-top:12px"><button type="button" class="btn" id="tManoBtn" aria-expanded="false">+ Apuntar un pedido a mano</button></div>
       <div class="card" id="tMano" hidden style="margin-top:10px;gap:10px">
@@ -3050,7 +3052,22 @@ const crudo = {deudas:[], tienda_pedidos:[], gastos:[], fuerte:[], dinero:[], bo
 const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const withTimeout = (p, ms = 8000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
 const isNetErr = e => !e || !e.code || ["unavailable", "timeout"].includes(e.code);
-function doOp(op){ const ref = db.collection(op.col).doc(op.id); return op.k === "caja" ? cajaEnvia(op) : op.k === "compra" ? ref.get().then(s => s.exists ? ref.update(op.data) : ref.set(op.data)) : op.k === "del" ? ref.delete() : op.k === "set" || op.k === "put" ? ref.set(op.data) : ref.update(op.data); }
+// Dos aparatos apuntan un pedido de tienda a la vez (o uno sin red): cada uno con su número. El de la web no cambia nunca (el cliente ya lo tiene)
+const tLee = async () => (await db.collection("tienda_pedidos").get()).docs.map(d => ({id:d.id, ...d.data()}));
+const tSigue = l => l.reduce((m, o) => Math.max(m, Number(o.num) || 0), 0) + 1;
+async function tAlta(op){
+  const l = await tLee(); if (l.some(o => o.id !== op.id && o.num === op.data.num)) op.data.num = tSigue(l);
+  await db.collection(op.col).doc(op.id).set(op.data); setTimeout(tNumRepasa, 1500, op.id);
+}
+async function tNumRepasa(id, veces = 5){
+  try {
+    const l = await tLee(), yo = l.find(o => o.id === id); if (!yo) return;
+    if (!l.some(o => o.id !== id && o.num === yo.num && (!o.manual || o.createdAt < yo.createdAt || (o.createdAt === yo.createdAt && o.id < id)))) return;
+    const num = tSigue(l); await db.collection("tienda_pedidos").doc(id).update({num}); toast(`El pedido de ${yo.cliente} pasa a ser el nº ${pad(num)}: el ${pad(yo.num)} ya estaba cogido`);
+  } catch(e){}
+  if (veces > 1) setTimeout(tNumRepasa, 1500, id, veces - 1);
+}
+function doOp(op){ if (op.k === "set" && op.col === "tienda_pedidos") return tAlta(op); const ref = db.collection(op.col).doc(op.id); return op.k === "caja" ? cajaEnvia(op) : op.k === "compra" ? ref.get().then(s => s.exists ? ref.update(op.data) : ref.set(op.data)) : op.k === "del" ? ref.delete() : op.k === "set" || op.k === "put" ? ref.set(op.data) : ref.update(op.data); }
 // Alta y borrado que también funcionan sin conexión
 async function nuevo(col, d){ const id = db.collection(col).doc().id; await writeOrQueue({k:"set", col, id, data:d}); return id; }
 // Anular o recuperar un pedido: el bono gastado vuelve (o se vuelve a gastar), y un bono vendido se anula con su venta
@@ -3129,7 +3146,7 @@ renderNoEnv();
 function capa(col){   // los datos de la base con lo que está en cola encima
   const ops = outbox.filter(op => op.col === col); if (!ops.length) return crudo[col];
   const m = new Map(crudo[col].map(x => [x.id, x]));
-  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {})}); } });
+  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
   return [...m.values()];
 }
 function capaCaja(){
@@ -3374,8 +3391,10 @@ function pintaComandas(htmls, list){
   const nodos = htmls.map((h, i) => { const id = list[i].id, k = h.replace(/(data-t="\d+">)[^<]*/g, "$1").replace('class="btk late"', 'class="btk "'), ya = antes.get(id);   // los minutos y el retraso van aparte
     if (ya && ya._h === k) return ya;
     const t = document.createElement("template"); t.innerHTML = h.trim(); const n = t.content.firstChild; n._oid = id; n._h = k; if (!ya && antes.size) n.classList.add("entra"); return n; });
+  const sitio = c => { const r = c.getBoundingClientRect(); return r.left + "," + r.top; }, eran = new Map([...antes.values()].map(c => [c._oid, sitio(c)]));
   [...g.children].forEach(c => { if (!nodos.includes(c)) c.remove(); });
   nodos.forEach((n, i) => { if (g.children[i] !== n) g.insertBefore(n, g.children[i] || null); });
+  nodos.forEach(n => { if (eran.has(n._oid) ? eran.get(n._oid) !== sitio(n) : antes.size) n._movio = Date.now(); });   // ha cambiado de sitio: ver el toque en #barGrid
   pintaMins(g);
 }
 // Vista limpia de la Cafetera (por dispositivo): solo los pedidos, sin paneles
@@ -3392,7 +3411,9 @@ const ponTick = k => { ticks.has(k) ? ticks.delete(k) : ticks.add(k); guardaTick
 let dzT, dzO = null;
 function avisaListo(o){
   dzO = {id:o.id, ticks:[...ticks].filter(k => k.startsWith(o.id + ":"))};
-  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
+  // Si iba tachando y queda algo, puede que se le haya pasado: se dice, con su nota
+  const falta = dzO.ticks.length ? (o.items||[]).filter((it, i) => it.station !== "cocina" && !ticks.has(o.id + ":" + i)) : [];
+  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}${falta.length ? `<br>Sin tachar: ${falta.map(it => esc(it.name) + (it.note ? ` (${esc(it.note)})` : "")).join(", ")}` : ""}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
   clearTimeout(dzT); dzT = setTimeout(() => { b.hidden = true; }, 10000);
   return upd(o.id, {status:"listo", readyAt:Date.now()}, "", "nuevo");
 }
@@ -3405,7 +3426,9 @@ $("#deshaz").addEventListener("click", e => {
 });
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
-  const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
+  const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]"), c = e.target.closest(".btk");
+  // Si la comanda acaba de ponerse bajo el dedo (se fue otra), ese toque iba a la que estaba antes
+  if ((t || d) && c && Date.now() - (c._movio || 0) < 350){ toast("Las comandas se acaban de mover: toca otra vez"); return; }
   if (t){
     const k = t.dataset.tick; ponTick(k); t.closest(".btk")._h = null; t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
     renderProduction(abiertos("nuevo").filter(o => !aunNo(o)));
@@ -4620,6 +4643,16 @@ function tAviso(o, listo){
   let d = String(o.tel || "").replace(/\D/g, ""); if (d.length === 9) d = "34" + d;
   return d ? {txt:"WhatsApp", href:`https://wa.me/${d}?text=${encodeURIComponent(tMsg(o, listo))}`} : null;
 }
+// A quién se ha avisado ya de que está listo: se apunta al tocar el botón (el mensaje lo enviáis vosotros)
+const tAvisado = async (ids, t) => { for (const o of tIds(ids).filter(o => o.status === "preparado")) await writeOrQueue({k:"update", col:"tienda_pedidos", id:o.id, data:{avisado:t}}); };
+function tAvisoHTML(ids, l, av){
+  const t = l.every(o => o.avisado) && Math.max(...l.map(o => o.avisado));
+  return `<div class="row">${av ? `<a class="btn ${t ? "" : "primary"}" target="_blank" rel="noopener" href="${av.href}" data-tavisa="${ids}" style="flex:1;text-align:center">${t ? "Avisar otra vez" : "Avisar"} por ${av.txt}${t ? "" : " de que está listo"}</a>` : t ? "" : `<button type="button" class="btn primary" data-tavisa="${ids}" style="flex:1">Ya le he avisado</button>`}</div>
+    ${t ? `<div class="row"><span class="tpay ok">✓ Avisado ${upFecha(t)}</span><button type="button" class="tmini" data-tnoavisa="${ids}">Aún no le he avisado</button></div>` : ""}`;
+}
+$("#v-tienda").addEventListener("click", e => { const a = e.target.closest("a[data-tavisa]"); if (!a || !db) return;
+  if (Date.now() - tMovio < 350){ e.preventDefault(); return; }   // segundo toque: abriría el correo de otra persona
+  const ids = a.dataset.tavisa; setTimeout(() => tAvisado(ids, Date.now()).catch(err => toast(saveErrMsg(err, "No se pudo guardar."))), 100); });   // primero se abre el correo y luego se repinta
 const tPago = o => o.pago === "bizum" ? "Bizum" : "efectivo";
 let tCalc = null, tRecv = ""; // pedido de tienda con la calculadora de efectivo abierta y lo que te da
 function tCalcHTML(o){
@@ -4669,16 +4702,24 @@ const tCosteItem = i => { const q = Number(i.qty) || 1, base = XMAS_LLEVA[String
   return i.cat === "xmas" ? null : q * cents(i.price)*tPct(); };   // null: caja sin desglose, no se sabe
 const tCoste = o => { let c = 0; for (const i of o.items || []){ const x = tCosteItem(i); if (x === null) return null; c += x; } return Math.round(c); };
 const tGana = o => { const c = tCoste(o); return c === null ? 0 : cents(o.total) - c; };
+// Casillas de la caja: cada una se guarda por separado (monta), así dos aparatos no se pisan. montado es la lista de los pedidos antiguos
+const tHecha = (o, k) => o.monta && typeof o.monta[k] === "boolean" ? o.monta[k] : Array.isArray(o.montado) && o.montado.includes(k);
+const tLineas = i => XMAS_LLEVA[String(i.pid)] ? XMAS_LLEVA[String(i.pid)].length + 1 : 0;
+// Cosas sin tachar de las cajas a medio montar. Si no han tachado nada es que no usan la lista: 0
+function tFaltan(l){
+  const ks = l.flatMap(o => (o.items || []).flatMap((i, ix) => Array.from({length:tLineas(i)}, (_, j) => tHecha(o, `${ix}:${j}`)))), si = ks.filter(Boolean).length;
+  return si ? ks.length - si : 0;
+}
 function tLleva(i, o, ix){
   const caja = i.cat === "xmas" && ((tCajas && tCajas.productos) || []).find(p => p.id === i.pid);
   const base = XMAS_LLEVA[String(i.pid)];
   if (!base && !caja) return "";
   const n = i.qty > 1 ? `${i.qty}× ` : "";
   const lineas = base ? [...base.map(x => x.t + (x.c && i.m ? ` · ${i.m}` : "")), "Pegatina Bimbo navideño + pegatina holográfica"] : [caja.desc || ""];
-  const hechos = Array.isArray(o && o.montado) ? o.montado : [], ls = lineas.filter(Boolean);
-  const todo = ls.every((_, j) => hechos.includes(`${ix}:${j}`));
-  return `<ul class="lleva ${todo ? "todo" : ""}">${ls.map((t, j) => { const k = `${ix}:${j}`, ok = hechos.includes(k);
-    return `<li><button type="button" class="chk" data-tmonta="${o.id}" data-k="${k}" aria-pressed="${ok}">${esc(n + t)}</button></li>`; }).join("")}${todo ? `<li class="fin">✓ Caja montada</li>` : ""}</ul>`;
+  const ls = lineas.filter(Boolean), todo = ls.every((_, j) => tHecha(o, `${ix}:${j}`));
+  const aparte = todo ? (o.items || []).filter(x => x.cat !== "xmas").map(x => `${x.qty}× ${tItemTxt(x)}`).join(", ") : "";
+  return `<ul class="lleva ${todo ? "todo" : ""}">${ls.map((t, j) => { const k = `${ix}:${j}`, ok = tHecha(o, k);
+    return `<li><button type="button" class="chk" data-tmonta="${o.id}" data-k="${k}" aria-pressed="${ok}">${esc(n + t)}</button></li>`; }).join("")}${todo ? `<li class="fin">✓ Caja montada${aparte ? ` · aparte lleva ${esc(aparte)}` : ""}</li>` : ""}</ul>`;
 }
 // Lista de la compra a Puchero: todo lo de los pedidos nuevos, sumado por producto (las pegatinas son nuestras)
 function tCompraLista(peds = tPedidos.filter(o => o.status === "nuevo")){
@@ -4714,6 +4755,7 @@ function renderCompra(){
   setHTML($("#tCompra"), `<div class="card tcompra ${ok === ls.length ? "todo" : ""}"><div class="h"><b>Compra a Puchero</b><span>${ok} de ${ls.length} ${ok === ls.length ? "· ✓ todo pedido" : "productos pedidos"}</span></div>
     <p class="hint" style="margin:2px 0 6px">Todo lo que hace falta para los pedidos nuevos, sumado por producto. Tacha lo que ya hayas pedido a Puchero.</p>
     ${falta ? `<p style="margin:0 0 6px">Lo que falta por pedir os cuesta unos <b>${eurC(falta)}</b>.</p>` : ""}
+    ${ok < ls.length ? `<button type="button" class="btn small" id="tCompraCopy" style="margin:0 0 8px">Copiar lo que falta</button>` : ""}
     <ul class="lleva">${ls.map(x => { const h = hecho[x.k] || 0, done = h >= x.q;
       return `<li><button type="button" class="chk" data-tcompra="1" data-key="${esc(x.k)}" data-q="${x.q}" aria-pressed="${done}"><span><span class="q">${x.q}×</span> <span class="n">${esc(x.k)}</span>${h && !done ? ` <em>· ya pedidas ${h}, faltan ${x.q - h}</em>` : ""}<small> para ${esc([...x.para].join(", "))}</small></span></button></li>`; }).join("")}</ul></div>`);
 }
@@ -4743,7 +4785,7 @@ function tGrupo(l){
     ${!debe && !u.pagado && tCalc !== u.id ? `<div class="row"><button type="button" class="btn ghost" data-tsincobrar="${u.id}" style="flex:1">Entregado todo sin cobrar</button></div>` : ""}
     ${!debe && u.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${u.id}">Entregado todo al cliente</button></div>` : ""}
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${u.id}" style="flex:1">Ya está todo preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
-    ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
+    ${listo ? tAvisoHTML(u.id, l, av) : ""}
     <div class="row">${listo ? `<button type="button" class="tmini" data-tback="${u.id}">Aún no está preparado</button>` : ""}<button type="button" class="tmini" data-tseparar="${u.id}">Separar los pedidos</button>${debe ? "" : tUnirHTML(u.id)}</div>
   </div>`;
 }
@@ -4763,7 +4805,7 @@ function tCard(o){
     ${abierto && !o.pagado && tCalc !== o.id ? `<div class="row"><button type="button" class="btn ghost" data-tsincobrar="${o.id}" style="flex:1">Entregado sin cobrar</button></div>` : ""}
     ${abierto && o.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${o.id}">Entregado al cliente</button></div>` : ""}
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${o.id}" style="flex:1">Ya está preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
-    ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
+    ${listo ? tAvisoHTML(o.id, [o], av) : ""}
     ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button>${tUnirHTML(o.id)}</div>` : ""}
     ${o.status === "cancelado" ? `<div class="row"><button type="button" class="btn" data-trecupera="${o.id}">Recuperar el pedido</button></div>` : ""}
   </div>`;
@@ -4772,6 +4814,17 @@ function renderShopBadge(){
   const n = tPedidos.filter(o => o.status === "nuevo").length;
   [$("#shopBadge"), $("#shopBadge2"), $("#shopBadge3")].forEach(b => { b.hidden = !n; b.textContent = n; });
 }
+// Buscar a quien viene a recoger: cada palabra tiene que empezar alguna del nombre, número, contacto, nota o producto
+let tFiltro = null, tSitio = "", tMovio = 0;
+const tPal = t => whoKey(t).split(/[^a-z0-9]+/).filter(Boolean);
+function tCasa(l, q){
+  const p = l.flatMap(o => [o.cliente, tPaga(o), o.num, tNum(o), o.email, o.tel, o.nota, ...(o.items || []).map(i => i.nombre)].flatMap(x => x ? tPal(x) : []));
+  return tPal(q).every(w => p.some(x => x.startsWith(w)));
+}
+const T_FILTROS = {preparar:["Por preparar", o => o.status === "nuevo"], avisar:["Por avisar", o => o.status === "preparado" && !o.avisado], pagar:["Sin pagar", o => !o.pagado]};
+$("#tBusca").addEventListener("input", () => renderTienda());
+$("#tBusca").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+$("#tBusca").addEventListener("focus", e => e.target.select());   // al siguiente se le busca escribiendo encima
 function renderTienda(){
   renderShopBadge();
   const by = st => tPedidos.filter(o => o.status === st).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -4786,12 +4839,19 @@ function renderTienda(){
     ${entMes.length ? `<div class="kpi" id="tBenMes"><b>${eurC(entMes.reduce((a, o) => a + tGana(o), 0))}</b><span>ganado este mes con la tienda</span></div>` : ""}`;
   // los que van juntos: si a alguno le falta prepararse, el grupo entero sale en «nuevos»
   const grupos = tJuntar([...nuevos, ...listos].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), gNew = grupos.filter(g => g.some(o => o.status === "nuevo")), gRdy = grupos.filter(g => !gNew.includes(g)), gDebt = tJuntar(deben);
+  const q = $("#tBusca").value.trim(), todos = [...grupos, ...gDebt], cuantos = k => todos.filter(g => g.some(T_FILTROS[k][1])).length;
+  if (tFiltro && !cuantos(tFiltro)) tFiltro = null;
+  const filtra = !!(q || tFiltro), ve = g => (!q || tCasa(g, q)) && (!tFiltro || g.some(T_FILTROS[tFiltro][1])), vNew = gNew.filter(ve), vRdy = gRdy.filter(ve), vDebt = gDebt.filter(ve);
+  $("#tBuscaBox").hidden = !tPedidos.length; $("#tBuscaX").hidden = !filtra; $("#tKpis").hidden = $("#tCompra").hidden = filtra;
+  setHTML($("#tFiltros"), Object.entries(T_FILTROS).map(([k, [t]]) => cuantos(k) ? `<button type="button" class="chip" data-tfiltro="${k}" aria-pressed="${tFiltro === k}">${t} ${cuantos(k)}</button>` : "").join(""));
   if (tCalc && ![...grupos, ...gDebt].some(g => { const u = tUno(g); return u.id === tCalc && !u.pagado; })){ tCalc = null; tRecv = ""; if (document.activeElement === $("#tRecv")){ $("#tRecv").blur(); toast("Ha cambiado el pedido: revisa el total"); } }
+  const hechos = tPedidos.filter(o => ((o.status === "entregado" && o.pagado) || o.status === "cancelado") && (!q || tCasa([o], q)));
   if (document.activeElement !== $("#tRecv")){ // no se repinta mientras teclea lo que le dan
     renderCompra();
-    setHTML($("#tNew"), gNew.length ? gNew.map(tGrupo).join("") : `<p class="hint">No hay pedidos nuevos.</p>`);
-    setHTML($("#tReady"), gRdy.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + gRdy.map(tGrupo).join("") : "");
-    setHTML($("#tDebt"), deben.length ? `<h3 style="margin:6px 0 0">Pendientes de cobrar</h3><p class="hint" style="margin:2px 0 0">Ya se lo llevaron. Cuando paguen, cóbralo aquí: si es en efectivo entra en la caja de ese día.</p>` + gDebt.map(tGrupo).join("") : "");
+    setHTML($("#tNew"), vNew.length ? vNew.map(tGrupo).join("") : !filtra ? `<p class="hint">No hay pedidos nuevos.</p>` : vRdy.length || vDebt.length ? "" : `<p class="hint">No hay nadie pendiente que coincida.${hechos.length ? ` Mira abajo, en «Entregados y cancelados»: hay ${hechos.length}.` : ""}</p>`);
+    setHTML($("#tReady"), vRdy.length ? `<h3 style="margin:6px 0 0">Listos para recoger</h3>` + vRdy.map(tGrupo).join("") : "");
+    setHTML($("#tDebt"), vDebt.length ? `<h3 style="margin:6px 0 0">Pendientes de cobrar</h3><p class="hint" style="margin:2px 0 0">Ya se lo llevaron. Cuando paguen, cóbralo aquí: si es en efectivo entra en la caja de ese día.</p>` + vDebt.map(tGrupo).join("") : "");
+    const sitio = [vNew, vRdy, vDebt].map(x => x.map(g => g.map(o => o.id)).join()).join("|"); if (sitio !== tSitio){ tSitio = sitio; tMovio = Date.now(); }   // las tarjetas han cambiado de sitio
     tCash();
   }
   // lo que suman los pedidos nuevos
@@ -4799,7 +4859,7 @@ function renderTienda(){
   const lines = [...sum].sort((a, b) => a[0].localeCompare(b[0]));
   setHTML($("#tPrep"), lines.length ? `<div class="card"><ul style="margin:0;padding-left:18px">${lines.map(([k, q]) => `<li><b>${q}×</b> ${esc(k)}</li>`).join("")}</ul><div class="row" style="margin-top:10px"><button type="button" class="btn" id="tPrepCopy">Copiar lista</button></div></div>` : `<p class="hint">Nada pendiente.</p>`);
   $("#tPrep").dataset.txt = lines.map(([k, q]) => `${q}× ${k}`).join("\n");
-  const done = tPedidos.filter(o => (o.status === "entregado" && o.pagado) || o.status === "cancelado").map(o => [o, (o.status === "cancelado" ? o.cancelledAt : o.deliveredAt) || o.createdAt || 0]).sort((a, b) => b[1] - a[1]).slice(0, 30).map(x => x[0]);
+  const done = hechos.map(o => [o, (o.status === "cancelado" ? o.cancelledAt : o.deliveredAt) || o.createdAt || 0]).sort((a, b) => b[1] - a[1]).slice(0, 30).map(x => x[0]);
   setHTML($("#tDone"), done.length ? done.map(tCard).join("") : `<p class="hint">Todavía no hay ninguno.</p>`);
   // catálogo
   const e = tEstado || {}, ocultos = Array.isArray(tAjustes.ocultos) ? tAjustes.ocultos : [], prods = (tCatalogo && tCatalogo.productos) || [];
@@ -4845,10 +4905,11 @@ async function tmGuarda(b){
   if (!tmItems.length){ toast("Añade algún producto"); return; }
   b.disabled = true;
   try {
-    const num = tPedidos.reduce((m,o) => Math.max(m, Number(o.num) || 0), 0) + 1, id = db.collection("tienda_pedidos").doc().id;
+    const num = tSigue(tPedidos), id = db.collection("tienda_pedidos").doc().id;
     if (tSeen) tSeen.add(id);   // lo apuntáis vosotros: no suena como pedido nuevo en este aparato
-    await writeOrQueue({k:"set", col:"tienda_pedidos", id, data:{num, cliente, tel:"", nota:$("#tmNota").value.trim(), items:tmItems, total:tmTot()/100, status:"nuevo", pagado:false, manual:true, createdAt:Date.now()}});
-    tmItems = []; $("#tmNombre").value = ""; $("#tmNota").value = ""; tmAbre(false); toast(`Apuntado: ${cliente} · nº ${String(num).padStart(3, "0")}${enCola()}`);
+    const d = {num, cliente, tel:"", nota:$("#tmNota").value.trim(), items:tmItems, total:tmTot()/100, status:"nuevo", pagado:false, manual:true, createdAt:Date.now()};
+    await writeOrQueue({k:"set", col:"tienda_pedidos", id, data:d});
+    tmItems = []; $("#tmNombre").value = ""; $("#tmNota").value = ""; tmAbre(false); toast(`Apuntado: ${cliente} · nº ${pad(d.num)}${enCola()}`);
   } finally { b.disabled = false; }
 }
 $("#v-tienda").addEventListener("input", e => { if (e.target.id === "tRecv"){ tRecv = e.target.value; tCash(); } });
@@ -4865,18 +4926,26 @@ async function tSaveAj(patch){ tAjustes = {...tAjustes, ...patch}; await db.doc(
 $("#v-tienda").addEventListener("click", async e => {
   if (!db) return;
   const b = e.target.closest("button"); if (!b) return;
+  if (document.activeElement === $("#tBusca")) $("#tBusca").blur();   // con el teclado abierto no se repinta lo que llega
+  if (b.closest("#tNew,#tReady,#tDebt") && Date.now() - tMovio < 350) return;   // segundo toque de un doble toque: ya caería en otra persona
   const tNuevos = ids => tIds(ids).filter(o => o.status === "nuevo"), find = ids => { const l = tIds(ids); return l.length ? tUno(l) : null; }, upd = async (ids, d, si) => { for (const id of String(ids).split(",")) await writeOrQueue({k:"update", col:"tienda_pedidos", id, data:d, ...(si ? {si} : {})}); };
   try {
     if (b.dataset.tunir){ tUnir = tUnir === b.dataset.tunir ? null : b.dataset.tunir; renderTienda(); }
     else if (b.dataset.tseparar){ await upd(b.dataset.tseparar, {grupo:null, suelto:true}); toast("Pedidos separados"); }
-    else if (b.dataset.tready){ const l = tNuevos(b.dataset.tready); for (const o of l) await upd(o.id, {status:"preparado", readyAt:Date.now(), compraUsada:await tCompraMueve([o], -1)}, "nuevo"); toast("Marcado como preparado: avisa al cliente"); }
-    else if (b.dataset.tback){ const l = tIds(b.dataset.tback).filter(o => o.status === "preparado"); await upd(b.dataset.tback, {status:"nuevo"}, "preparado"); await tCompraMueve(l, 1); }
+    else if (b.dataset.tready){ const ids = b.dataset.tready, faltan = tFaltan(tNuevos(ids)), ya = async () => { for (const o of tNuevos(ids)) await upd(o.id, {status:"preparado", readyAt:Date.now(), compraUsada:await tCompraMueve([o], -1)}, "nuevo"); toast("Marcado como preparado: avisa al cliente"); };
+      if (faltan) confirmTap(b, "tl" + ids, `Faltan ${faltan} por tachar. ¿Preparado?`, () => ya().catch(err => toast(saveErrMsg(err, "No se pudo guardar.")))); else await ya(); }
+    else if (b.dataset.tavisa){ await tAvisado(b.dataset.tavisa, Date.now()); }
+    else if (b.dataset.tnoavisa){ await tAvisado(b.dataset.tnoavisa, null); }
+    else if (b.id === "tBuscaX"){ $("#tBusca").value = ""; tFiltro = null; if ($("#tRecv")) $("#tRecv").blur(); renderTienda(); }
+    else if (b.dataset.tfiltro){ tFiltro = tFiltro === b.dataset.tfiltro ? null : b.dataset.tfiltro; if ($("#tRecv")) $("#tRecv").blur(); renderTienda(); }
+    else if (b.id === "tCompraCopy"){ const h = (tCompra && tCompra.hecho) || {}; try { await navigator.clipboard.writeText(tCompraLista().filter(x => (h[x.k] || 0) < x.q).map(x => `${x.q - (h[x.k] || 0)}× ${x.k}`).join("\n")); toast("Lista copiada"); } catch(err){ toast("No se pudo copiar"); } }
+    else if (b.dataset.tback){ const l = tIds(b.dataset.tback).filter(o => o.status === "preparado"); await upd(b.dataset.tback, {status:"nuevo", avisado:null}, "preparado"); await tCompraMueve(l, 1); }
     else if (b.dataset.tcompra){ const k = b.dataset.key, q = Number(b.dataset.q), vivos = new Set(tCompraLista().map(x => x.k));
       const hecho = Object.fromEntries(Object.entries((tCompra && tCompra.hecho) || {}).filter(([kk]) => vivos.has(kk)));
       if ((hecho[k] || 0) >= q) delete hecho[k]; else hecho[k] = q;
       await tCompraGuarda(hecho); }
-    else if (b.dataset.tmonta){ const o = tPedidos.find(x => x.id === b.dataset.tmonta); if (!o) return; const k = b.dataset.k, h = Array.isArray(o.montado) ? o.montado : [];
-      const nuevo = h.includes(k) ? h.filter(x => x !== k) : [...h, k]; o.montado = nuevo; renderTienda(); await upd(o.id, {montado:nuevo}); }
+    else if (b.dataset.tmonta){ const o = tPedidos.find(x => x.id === b.dataset.tmonta); if (!o) return; const k = b.dataset.k, v = !tHecha(o, k);
+      o.monta = {...o.monta, [k]:v}; renderTienda(); await upd(o.id, {monta:{[k]:v}}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
@@ -4905,7 +4974,8 @@ $("#v-tienda").addEventListener("click", async e => {
       b.disabled = true;
       try { await tCobrar(o, "efectivo"); tCalc = null; tRecv = ""; renderTienda(); } catch(err){ b.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); }
     }
-    else if (b.dataset.tentregar){ const o = find(b.dataset.tentregar); if (!o || !o.pagado) return; const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now()}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente}`); }
+    else if (b.dataset.tentregar){ const o = find(b.dataset.tentregar); if (!o || !o.pagado) return; const faltan = tFaltan(tNuevos(o.id)), da = async () => { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now()}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente}`); };
+      if (faltan) confirmTap(b, "te" + o.id, `Faltan ${faltan} por tachar. ¿Entregado?`, () => da().catch(err => toast(saveErrMsg(err, "No se pudo guardar.")))); else await da(); }
     else if (b.dataset.tunpay){
       const o = find(b.dataset.tunpay); if (!o || !o.pagado) return;
       confirmTap(b, "tu" + o.id, "¿Quitar el cobro?", async () => {
