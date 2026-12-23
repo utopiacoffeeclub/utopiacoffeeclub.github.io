@@ -25,7 +25,7 @@ module.exports = {
     const {page, errors, close} = await lib.open({rows:datos(lib, tie("Silvia")), hash:"tienda"}); await red(page, false);
     await dos(page, '[data-tcobrar="Silvia"][data-m="bizum"]'); await cancela(page, "Silvia"); await red(page, true);
     await sigue(page, a, "Silvia"); a.equal((await dato(page, "turno|actual")).movs.length, 0);
-    const t = await aviso(page); a.match(t, /Silvia.*se cobró 13,00 € por Bizum, pero estaba cancelado.*Devuelve el dinero/); a.doesNotMatch(t, /caja/); a.deepEqual(errors, []); await close();
+    const t = await aviso(page); a.match(t, /Silvia.*se cobró 13,00 € por Bizum, pero estaba cancelado.*Devuelve el dinero o recupera el pedido/); a.doesNotMatch(t, /caja/); a.deepEqual(errors, []); await close();
   },
   "grupo con uno cancelado: el otro se cobra y se entrega, y solo se avisa del cancelado": async (lib, a) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, tie("Silvia", {grupo:"Silvia"}), tie("Leo", {grupo:"Silvia", num:8, total:20, email:"l@x.es", createdAt:n - H + 1})), hash:"tienda"}); await red(page, false);

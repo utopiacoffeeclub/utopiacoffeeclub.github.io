@@ -2305,7 +2305,9 @@ async function cajaOp(movs, props = []){
   const con = l => l.map(m => ({mid:idNuevo(), ...m}));
   return writeOrQueue({k:"caja", col:"turno", id:"actual", turno:shift.openedAt, movs:con(movs), props:con(props), data:{}});
 }
-const cajaCobra = (...n) => cajaOp(n), cajaApunta = (...n) => cajaOp(n);
+// Pedido de tienda recuperado cuyo cobro ya entró en una caja cerrada: no se apunta otra vez
+const yaEnCierre = id => { const o = tPedidos.find(x => x.id === id); return !!(o && o.enCaja) && closes.some(c => (c.movs || []).some(m => m.tiendaId === id)); };
+const cajaCobra = async (...n) => { const l = n.filter(m => !(m.tiendaId && yaEnCierre(m.tiendaId))); return l.length ? cajaOp(l) : "ya"; }, cajaApunta = (...n) => cajaOp(n);
 async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
 async function chargeGroup(g, btn){
   if (cobrando) return;
@@ -2827,7 +2829,7 @@ function tardeCancelado(op, x){
   outbox = outbox.filter(q => !es(q)); saveOutbox();
   const dado = f.status === "entregado", e = eur(x.total); if (f.status === "cancelado" || !(f.pagado || dado)) return;
   const que = f.pagado ? `se cobró ${e} ${f.pago === "bizum" ? "por Bizum" : "en efectivo"}${dado ? " y se entregó" : ""}` : x.pagado ? `se entregó (${e} ya cobrados)` : `se entregó sin cobrar ${e}`;
-  avisaNoEnv([`${CANCELADO}${x.cliente || "Sin nombre"} (${tNum(x)}): ${que}, pero estaba cancelado en el otro aparato. ${f.pagado || x.pagado ? "Devuelve el dinero o vuelve a apuntar el pedido a mano." : "Cóbralo: vuelve a apuntar el pedido a mano."}${f.pagado && f.pago !== "bizum" && !noEnv.some(l => l.startsWith("Entrada de caja") && l.includes(`${tNum(x)}: ${x.cliente}`)) ? " El efectivo sigue apuntado en la caja: quita ese apunte si lo devuelves o si vuelves a cobrarlo." : ""}`]);
+  avisaNoEnv([`${CANCELADO}${x.cliente || "Sin nombre"} (${tNum(x)}): ${que}, pero estaba cancelado en el otro aparato. ${f.pagado || x.pagado ? "Devuelve el dinero o recupera el pedido en Tienda → Entregados y cancelados." : "Recupéralo en Tienda → Entregados y cancelados para poder cobrarlo."}${f.pagado && f.pago !== "bizum" && !noEnv.some(l => l.startsWith("Entrada de caja") && l.includes(`${tNum(x)}: ${x.cliente}`)) ? " El efectivo sigue apuntado en la caja: si lo devuelves, quita ese apunte; si lo recuperas y lo marcas cobrado, no se cuenta dos veces." : ""}`]);
 }
 // Al revés: se canceló aquí sin red y, sin saberlo, el otro ya lo había cobrado o entregado. No se cancela
 function cancelaTarde(x){
@@ -4346,14 +4348,14 @@ function tCash(){
 let tCobrando = false;
 async function tCobrar(o, m){
   if (tCobrando) return; tCobrando = true;
-  const now = Date.now(), l = o.l.filter(x => !x.pagado && x.status !== "cancelado");
+  const now = Date.now(), l = o.l.filter(x => !x.pagado && x.status !== "cancelado"); let ya = false;
   try {
     // primero la caja y luego los pedidos; si algo falla después, al reintentar no se repite el apunte (y si al final es por Bizum, se quita)
-    if (m === "efectivo") await cajaCobra(...l.map((x, i) => ({t:now + i, tipo:"entrada", importe:x.total, concepto:`Tienda Puchero ${tNum(x)}: ${x.cliente}`, tienda:true, tiendaId:x.id})));
+    if (m === "efectivo") ya = l.every(x => yaEnCierre(x.id)), await cajaCobra(...l.map((x, i) => ({t:now + i, tipo:"entrada", importe:x.total, concepto:`Tienda Puchero ${tNum(x)}: ${x.cliente}`, tienda:true, tiendaId:x.id})));
     else await cajaLimpia(l.map(x => x.id));
     for (const x of l) await writeOrQueue({k:"update", col:"tienda_pedidos", id:x.id, data:{pagado:true, pago:m, paidAt:now}});
   } finally { tCobrando = false; }
-  toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${l.length > 1 ? ` · ${l.length} pedidos` : ""}${m === "efectivo" ? " · entra en la caja" : " por Bizum"}${o.status === "entregado" ? "" : " · falta entregarlo"}${enCola()}`);
+  toast(`Cobrado a ${o.cliente} · ${eur(o.total)}${l.length > 1 ? ` · ${l.length} pedidos` : ""}${m === "efectivo" ? ya ? " · ya estaba en una caja anterior" : " · entra en la caja" : " por Bizum"}${o.status === "entregado" ? "" : " · falta entregarlo"}${enCola()}`);
 }
 // Qué lleva cada Utopía Xmas Box, para montarla en casa. c:1 = café (se le pone la molienda del pedido) · p = precio en la web de Puchero, en céntimos
 const XMAS_LLEVA = {
@@ -4468,6 +4470,7 @@ function tCard(o){
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${o.id}" style="flex:1">Ya está preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
     ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
     ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button></div>${tUnirHTML(o.id)}` : ""}
+    ${o.status === "cancelado" ? `<div class="row"><button type="button" class="btn" data-trecupera="${o.id}">Recuperar el pedido</button></div>` : ""}
   </div>`;
 }
 function renderShopBadge(){
@@ -4501,7 +4504,7 @@ function renderTienda(){
   const lines = [...sum].sort((a, b) => a[0].localeCompare(b[0]));
   setHTML($("#tPrep"), lines.length ? `<div class="card"><ul style="margin:0;padding-left:18px">${lines.map(([k, q]) => `<li><b>${q}×</b> ${esc(k)}</li>`).join("")}</ul><div class="row" style="margin-top:10px"><button type="button" class="btn" id="tPrepCopy">Copiar lista</button></div></div>` : `<p class="hint">Nada pendiente.</p>`);
   $("#tPrep").dataset.txt = lines.map(([k, q]) => `${q}× ${k}`).join("\n");
-  const done = tPedidos.filter(o => (o.status === "entregado" && o.pagado) || o.status === "cancelado").sort((a, b) => (b.deliveredAt || b.createdAt || 0) - (a.deliveredAt || a.createdAt || 0)).slice(0, 30);
+  const done = tPedidos.filter(o => (o.status === "entregado" && o.pagado) || o.status === "cancelado").map(o => [o, (o.status === "cancelado" ? o.cancelledAt : o.deliveredAt) || o.createdAt || 0]).sort((a, b) => b[1] - a[1]).slice(0, 30).map(x => x[0]);
   setHTML($("#tDone"), done.length ? done.map(tCard).join("") : `<p class="hint">Todavía no hay ninguno.</p>`);
   // catálogo
   const e = tEstado || {}, ocultos = Array.isArray(tAjustes.ocultos) ? tAjustes.ocultos : [], prods = (tCatalogo && tCatalogo.productos) || [];
@@ -4581,7 +4584,15 @@ $("#v-tienda").addEventListener("click", async e => {
       const nuevo = h.includes(k) ? h.filter(x => x !== k) : [...h, k]; o.montado = nuevo; renderTienda(); await upd(o.id, {montado:nuevo}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
-    else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now()}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
+    else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
+    else if (b.dataset.trecupera){ const o = tPedidos.find(x => x.id === b.dataset.trecupera); if (!o || o.status !== "cancelado") return;
+      confirmTap(b, "tr" + o.id, "¿Recuperar? Toca otra vez", async () => { try {
+        // Vuelve a donde estaba y sigue cobrado solo si ya constaba. La caja no se toca. paidAt null = se quitó el cobro a propósito: si se cobra otra vez, sí entra
+        const st = o.prevStatus === "preparado" ? "preparado" : "nuevo"; if (tSeen) tSeen.add(o.id);
+        await upd(o.id, {status:st, cancelledAt:null, prevStatus:null, cajaQuitada:false, enCaja:!o.pagado && o.paidAt !== null}, "cancelado");
+        if (o.pagado && o.cajaQuitada) avisaNoEnv([`${CANCELADO}${o.cliente || "Sin nombre"} (${tNum(o)}): recuperado, y consta cobrado (${eur(o.total)} en efectivo), pero ese efectivo se quitó de la caja al cancelarlo. Si no llegaste a devolverlo, apunta la entrada en la caja; si lo devolviste, toca «Quitar el cobro» en el pedido.`]);
+        toast(`Pedido recuperado: vuelve a ${st === "nuevo" ? "nuevos" : "listos para recoger"}${o.pagado ? " · ya cobrado" : " · sin cobrar"}${enCola()}`);
+      } catch(err){ toast(saveErrMsg(err, "No se pudo recuperar.")); } }); }
     else if (b.dataset.tcobrar){
       const o = find(b.dataset.tcobrar), m = b.dataset.m; if (!o || o.pagado) return;
       if (m === "efectivo"){
@@ -4606,7 +4617,7 @@ $("#v-tienda").addEventListener("click", async e => {
         try {
           const enCaja = o.pago === "efectivo" && shift && shift.open && (shift.movs || []).some(m => m.tiendaId === o.id);
           if (enCaja) await cajaMovs(l => l.filter(m => m.tiendaId !== o.id));
-          await upd(o.id, {pagado:false, pago:null, paidAt:null});
+          await upd(o.id, {pagado:false, pago:null, paidAt:null, enCaja:false});
           toast(o.pago === "bizum" && bizumGuardados().has("tienda_pedidos/" + o.id) ? "Cobro quitado. Ojo: ese Bizum ya se apuntó en un cierre, cuadra el banco en Saldos" : o.pago === "efectivo" && !enCaja ? "Cobro quitado. Ojo: ese dinero entró en una caja ya cerrada, ajústalo a mano" : "Cobro quitado");
         } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
       });
