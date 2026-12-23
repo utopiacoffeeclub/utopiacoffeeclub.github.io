@@ -107,18 +107,32 @@ button{cursor:pointer}
 .wbhow summary{cursor:pointer;font-weight:600;color:var(--ink)}
 .wbsteps{margin:8px 0;padding-left:20px;display:grid;gap:8px}
 .tp{display:grid;gap:8px}
-.tp.new{border:2px solid var(--accent)}
-.tp.rdy{border:2px solid var(--ready)}
+.tp,.tcompra{box-shadow:var(--sh1);padding:16px}
+.tp.new{border-top:4px solid var(--accent)}
+.tp.rdy{border-top:4px solid var(--ready)}
+.tp .h a{color:var(--muted);text-decoration-color:var(--rule);text-underline-offset:3px}
+.tp .h .tot{order:2;margin-left:auto}
+/* el resumen, en una franja con filetes en vez de seis cajas */
+#tKpis{gap:12px 0;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:12px 0}
+#tKpis .kpi{background:none;border:0;border-radius:0;box-shadow:none;padding:0 12px}
+#tKpis .kpi:not(:nth-child(3n+1)){border-left:1px solid var(--line)}
+#tKpis .kpi:nth-child(3n+1){padding-left:0}
+#tKpis .kpi:not(.key) b{color:var(--muted)}
+#tKpis .kpi span{font-size:.95rem;line-height:1.25;display:block}
+@media (min-width:1000px){#tKpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#tKpis .kpi + .kpi{border-left:1px solid var(--line);padding-left:16px}}
+/* la acción de ahora, llena; cobrar por adelantado, en segundo plano */
+.tp.new .btn.deliver{background:none;color:var(--ready);border-width:1.5px}
+@media (min-width:700px){#tNew,#tReady,#tDebt,#tDone{grid-template-columns:1fr 1fr;gap:16px;align-items:start}#tNew > :not(.tp),#tReady > :not(.tp),#tDebt > :not(.tp),#tDone > :not(.tp){grid-column:1/-1}}
 .tp .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .tp .h b{font-family:var(--display);font-weight:400;font-size:1.6rem;letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
 .tp .h span{color:var(--muted);font-size:.9rem}
 .tp ul{margin:0;padding:0;list-style:none;display:grid;gap:3px}
 .tp li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline}
 .tp li small{color:var(--muted)}
-.tp ul.lleva{grid-column:1/-1;margin:0 0 6px 26px;padding:6px 10px;border-left:3px solid var(--accent);background:rgba(94,15,28,.05);gap:2px}
+.tp ul.lleva{grid-column:1/-1;margin:0 0 8px 4px;padding:0 0 0 12px;border-left:2px solid var(--accent);gap:0}
 ul.lleva li{display:block}
 ul.lleva .chk{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 2px;font-size:1rem;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-ul.lleva .chk::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--accent);border-radius:5px;background:#fff}
+ul.lleva .chk::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--accent);border-radius:5px;background:var(--bg)}
 ul.lleva .chk[aria-pressed="true"]{text-decoration:line-through;color:var(--muted)}
 ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent);color:var(--accent-ink);font-weight:700;display:grid;place-items:center;font-size:15px;line-height:1}
 .tp ul.lleva.todo{border-left-color:#2e7d4f}
@@ -130,20 +144,23 @@ ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent
 #mesTabla tr.tot th,#mesTabla tr.tot td{border-top:2px solid var(--ink)}
 .tsub{border-left:3px solid var(--line);padding-left:10px;display:grid;gap:6px}
 .tmini{background:none;border:0;padding:8px 4px;font:inherit;font-size:.85rem;color:var(--muted);text-decoration:underline;cursor:pointer;justify-self:start}
+.tp .row > .tmini{margin-left:auto}.tgrupo .row > .tmini{margin-left:0}
 .tunir{flex-wrap:nowrap;width:100%}.tunir select{flex:1;min-width:0;font-size:.9rem}
 .tben{color:var(--muted);font-size:.92rem}
 .tben b{color:var(--ready)}
 .tcompra .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .tcompra .h b{font-family:var(--display);font-weight:400;font-size:1.6rem;letter-spacing:.04em;color:var(--ink)}
 .tcompra .h span{color:var(--muted);font-size:.9rem}
-.tcompra ul.lleva{margin:0;padding:6px 10px;list-style:none;display:grid;gap:2px;border-left:3px solid var(--accent);background:rgba(94,15,28,.05)}
+.tcompra ul.lleva{margin:0;padding:0;list-style:none;display:grid;gap:0 24px;border-left:0}
+.tcompra ul.lleva li{border-top:1px solid var(--line)}
+@media (min-width:700px){.tcompra ul.lleva{grid-template-columns:1fr 1fr}}
 .tcompra ul.lleva .chk small{display:block;color:var(--muted);font-size:.85rem;text-decoration:none}
 .tcompra ul.lleva .chk em{color:var(--danger);font-style:normal}
 .tcompra ul.lleva .q{font-weight:700}
 .tcompra.todo ul.lleva{border-left-color:#2e7d4f}
 .tp ul.lleva .fin{color:#2e7d4f;font-weight:700;padding:4px 2px}
 .tp .h .tot{font-family:var(--display);font-size:1.6rem;color:var(--ink);letter-spacing:.04em}
-.tpay{font-weight:700;letter-spacing:.04em;font-size:.9rem;color:var(--danger)}
+.tpay{font-weight:700;letter-spacing:.04em;font-size:1rem;color:var(--danger)}
 .tpay.ok{color:var(--ready)}
 .tp .nota{justify-self:start;background:var(--accent-soft);color:var(--ink);border:1.5px solid var(--accent);border-radius:8px;padding:5px 12px;font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
 @media (min-width:700px){#v-tienda button.btn,#v-tienda .tmini,#v-tienda .quick button{min-height:46px}#v-tienda .tmini{font-size:1rem;padding:8px 10px}#v-tienda ul.lleva .chk{min-height:52px;font-size:1.15rem}}
@@ -302,6 +319,32 @@ body.concobro .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   #barGrid .btn.go{font-size:1.3rem;min-height:64px}
   #barTot{font-size:1.6rem}
 }
+/* Cafetera: cada comanda como un tique. Las bebidas van separadas por filetes, no en cajas, y la primera de la cola lleva el botón lleno */
+#barGrid{align-items:stretch;gap:16px}
+#barGrid .btk{display:flex;flex-direction:column;gap:0;padding:12px 16px 16px;border-top-width:4px;box-shadow:var(--sh1)}
+#barGrid .btk.luego{box-shadow:none}
+#barGrid .who{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding-bottom:8px}
+#barGrid .who > div{display:contents}
+#barGrid .who .name{grid-area:1/1/3/2;line-height:1}
+#barGrid .who .num{grid-area:1/2;justify-self:end;line-height:1.1}
+#barGrid .who > span{grid-area:2/2;justify-self:end;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#barGrid .bitem{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:16px 0;align-items:center;transition:opacity .16s var(--ease)}
+#barGrid .bitem .t{flex:1;gap:4px}
+#barGrid .bitem .q{color:var(--muted);font-size:1.25em;line-height:1;min-width:1.9ch}
+#barGrid .bitem > .q,#barGrid .bitem > .t{align-self:flex-start}
+#barGrid .bitem .q.mas{color:var(--ink)}
+#barGrid .bitem::after{content:"";flex:none;width:28px;height:28px;box-sizing:border-box;border:1.5px solid var(--muted);border-radius:50%;transition:transform .16s var(--ease)}
+#barGrid .bitem.done::after{border-color:var(--accent);background:var(--accent);transform:scale(1.08);content:"✓";display:grid;place-items:center;color:var(--accent-ink);font-size:16px;font-weight:700;line-height:1}
+#barGrid .bitem:active::after{transform:scale(.9)}
+#barGrid .bnote{border-width:1px}
+#barGrid .tag.rd,#barGrid .aunno{align-self:flex-start;margin-bottom:8px}
+#barGrid .foodnote{border-top:1px solid var(--line);padding-top:8px;font-size:1rem}
+#barGrid .btn.go{margin-top:auto;background:none;color:var(--accent);border:1.5px solid var(--accent)}
+#barGrid .btk:first-child:not(.luego) .btn.go{background:var(--accent);color:var(--accent-ink)}
+#barGrid .btk > :nth-last-child(2){margin-bottom:12px}
+#barGrid .btk.entra{animation:entra .22s var(--ease)}
+@keyframes entra{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){#barGrid .btk.entra{animation:none}#barGrid .bitem,#barGrid .bitem::after{transition:none}}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.92rem}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -639,13 +682,13 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .cups{flex-basis:100%;margin:2px 0 0;padding:8px 10px;list-style:none;display:grid;gap:4px;background:var(--bg);border-radius:8px;font-size:.95rem}
 .cups span{color:var(--muted)}
 .pend [data-cups]{flex-basis:100%}
-.prodpanel{background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--r);padding:12px 14px}
-.ptiles{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
-.ptile{background:var(--accent-soft);border-radius:8px;padding:10px;display:grid;gap:0}
-.ptile b{font-family:var(--display);font-weight:400;font-size:2.6rem;line-height:.95;color:var(--ink)}
+.prodpanel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px 16px;box-shadow:var(--sh1)}
+.ptiles{display:grid;gap:12px 0;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));margin-left:-16px;overflow:hidden}
+.ptile{border-left:1px solid var(--line);margin-left:-1px;padding:0 8px 0 16px;display:grid;gap:0;align-content:start}
+.ptile b{font-family:var(--display);font-weight:400;font-size:3.2rem;line-height:.95;color:var(--ink)}
 .ptile span{font-family:var(--display);font-size:1.15rem;letter-spacing:.05em;color:var(--ink)}
-.ptile small{color:var(--muted);font-size:.85rem}
-.ptips{margin:10px 0 0;padding-left:20px;display:grid;gap:3px;color:var(--text)}
+.ptile small{color:var(--muted);font-size:1rem}
+.ptips{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--oro);list-style:none;display:grid;gap:4px;color:var(--text)}
 .ptips:empty{display:none}
 .bitem .add{font-size:.9rem;color:var(--ready);font-weight:700}
 .tag.rd{background:var(--ready-soft);color:var(--ready);justify-self:start}
@@ -3074,7 +3117,7 @@ function renderBarra(){
       ${aunNo(o) ? `<span class="aunno">Aún no: empieza a las ${hhmm(turnoDe(o))}</span>` : ""}
       ${o.vasos ? `<span class="tag rd">Vasos preparados por caja</span>` : ""}
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
-        <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
+        <span class="q ${it.qty > 1 ? "mas" : ""}">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
       ${food.length ? `<div class="foodnote">Lo sirve el mostrador: ${food.map(f => f.qty + "× " + esc(f.name) + (deliveredSet(o).has(f.i) ? " ✓" : "")).join(", ")}</div>` : ""}
       <button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>
     </article>`;
@@ -3092,7 +3135,7 @@ function pintaComandas(htmls, list){
   const g = $("#barGrid"), antes = new Map([...g.children].filter(c => c._oid).map(c => [c._oid, c]));
   const nodos = htmls.map((h, i) => { const id = list[i].id, k = h.replace(/(data-t="\d+">)[^<]*/g, "$1").replace('class="btk late"', 'class="btk "'), ya = antes.get(id);   // los minutos y el retraso van aparte
     if (ya && ya._h === k) return ya;
-    const t = document.createElement("template"); t.innerHTML = h.trim(); const n = t.content.firstChild; n._oid = id; n._h = k; return n; });
+    const t = document.createElement("template"); t.innerHTML = h.trim(); const n = t.content.firstChild; n._oid = id; n._h = k; if (!ya && antes.size) n.classList.add("entra"); return n; });
   [...g.children].forEach(c => { if (!nodos.includes(c)) c.remove(); });
   nodos.forEach((n, i) => { if (g.children[i] !== n) g.insertBefore(n, g.children[i] || null); });
   pintaMins(g);
@@ -4469,7 +4512,7 @@ function tCard(o){
     ${abierto && o.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${o.id}">Entregado al cliente</button></div>` : ""}
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${o.id}" style="flex:1">Ya está preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
     ${listo && av ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${av.href}" style="flex:1;text-align:center">Avisar por ${av.txt} de que está listo</a></div>` : ""}
-    ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button></div>${tUnirHTML(o.id)}` : ""}
+    ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button>${tUnirHTML(o.id)}</div>` : ""}
     ${o.status === "cancelado" ? `<div class="row"><button type="button" class="btn" data-trecupera="${o.id}">Recuperar el pedido</button></div>` : ""}
   </div>`;
 }
