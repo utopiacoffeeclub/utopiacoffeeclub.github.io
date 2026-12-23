@@ -1,0 +1,87 @@
+// Almacén: comprar, contar, agotados, extras y costes, también sin red y con pedidos entrando a la vez
+const dato = (page, k) => page.evaluate(k => window.__rows.get(k)?.data, k);
+const todos = (page, c) => page.evaluate(c => [...window.__rows.values()].filter(r => r.col === c).map(r => r.data), c);
+const red = async (page, on) => { await page.context().setOffline(!on); await page.waitForTimeout(on ? 1200 : 100); };
+const datos = (lib, conf = {}) => { const rows = lib.seedBase(); Object.assign(rows.find(r => r.col === "config").data, conf);
+  Object.assign(rows.find(r => r.col === "insumos" && r.id === "leche").data, {stockContado:2000, fechaConteo:Date.now() - 36e5, paquete:1000, precioPaquete:1.2}); return rows; };
+const entraPedido = page => page.evaluate(() => window.claude.use("db").then(db => db.collection("orders").doc("zz").set({num:99, customer:"Eva", items:[], total:1, status:"nuevo", pay:"efectivo", createdAt:Date.now(), day:"2026-01-01"})));
+module.exports = {
+  "«Compré» sin red: se ve ya y al volver queda una vez en stock y una en gastos": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"inventario"}); await red(page, false);
+    await page.fill("#i-leche-b", "3"); await page.click('[data-buy="leche"]'); await page.waitForTimeout(300);
+    a.match(await page.textContent('.icard:has([data-buy="leche"])'), /quedan 5 l/); a.match(await page.textContent(".toast"), /sin conexión/);
+    await red(page, true);
+    const i = await dato(page, "insumos|leche"), g = await todos(page, "gastos");
+    a.equal(i.stockContado, 5000); a.deepEqual(i.compras.map(c => c.paquetes), [3]); a.deepEqual(g.map(x => [x.importe, x.origen]), [[3.6, "compra"]]);
+    a.deepEqual(errors, []); await close();
+  },
+  "si el gasto no llega, no hay que repetir la compra: se envía solo": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"inventario", init:[() => {
+      let s; Object.defineProperty(window, "supabase", {configurable:true, get: () => s, set(v){ s = {createClient: (...x) => { const c = v.createClient(...x), f = c.from; let falla = 1;
+        c.from = (...y) => { const b = f(...y), up = b.upsert; b.upsert = r => { if (r.col === "gastos" && falla-- > 0) return Promise.resolve({error:{message:"Failed to fetch"}}); return up(r); }; return b; }; return c; }}; }});
+    }, null]});
+    await page.click('[data-buy="leche"]'); await page.waitForTimeout(400);
+    a.doesNotMatch(await page.textContent(".toast"), /No se pudo/); await page.waitForTimeout(3500);
+    a.equal((await dato(page, "insumos|leche")).stockContado, 3000); a.equal((await todos(page, "gastos")).length, 1);
+    a.deepEqual(errors, []); await close();
+  },
+  "dos toques seguidos en «Compré» apuntan una sola compra": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"inventario"});
+    await page.dblclick('[data-buy="leche"]'); await page.waitForTimeout(400);
+    a.equal((await todos(page, "gastos")).length, 1); a.equal((await dato(page, "insumos|leche")).stockContado, 3000);
+    await page.waitForTimeout(900); await page.click('[data-buy="leche"]'); await page.waitForTimeout(300); a.equal((await todos(page, "gastos")).length, 2, "otra compra después sí cuenta");
+    a.deepEqual(errors, []); await close();
+  },
+  "lista de la compra sin red: lo marcado se apunta una vez": async (lib, a) => {
+    const rows = datos(lib); rows.find(r => r.id === "leche" && r.col === "insumos").data.stockContado = 0; rows.find(r => r.id === "leche" && r.col === "insumos").data.minimo = 500;
+    const {page, errors, close} = await lib.open({rows, hash:"compra"}); await red(page, false);
+    await page.check('[data-shop="leche"]'); await page.dblclick("#shopBuy"); await page.waitForTimeout(300); await red(page, true);
+    a.equal((await todos(page, "gastos")).length, 1); a.equal((await dato(page, "insumos|leche")).stockContado, 1000);
+    a.deepEqual(errors, []); await close();
+  },
+  "contar y marcar agotado sin red se guardan y se envían al volver": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"inventario"}); await red(page, false);
+    await page.click('[data-insedit="leche"]'); await page.fill("#i-leche-c", "700"); await page.click('[data-count="leche"]'); await page.waitForTimeout(200);
+    a.match(await page.textContent('.icard:has([data-buy="leche"])'), /quedan 700 ml/); a.equal((await dato(page, "insumos|leche")).stockContado, 2000, "aún no se ha enviado");
+    await page.evaluate(() => { location.hash = "carta"; }); await page.waitForTimeout(200);
+    await page.click('[data-toggle="disponible"][data-id="batch"]'); await page.waitForTimeout(200);
+    a.equal(await page.getAttribute('[data-toggle="disponible"][data-id="batch"]', "aria-pressed"), "false");
+    await red(page, true);
+    a.equal((await dato(page, "insumos|leche")).stockContado, 700); a.equal((await dato(page, "menu|batch")).disponible, false);
+    a.deepEqual(errors, []); await close();
+  },
+  "lo que estás escribiendo (paquetes, conteo) no se borra porque entre un pedido": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"inventario"});
+    await page.click('[data-insedit="leche"]'); await page.fill("#i-leche-b", "4"); await page.fill("#i-leche-c", "900"); await page.evaluate(() => document.activeElement.blur());
+    await entraPedido(page); await page.waitForTimeout(300);
+    a.deepEqual([await page.inputValue("#i-leche-b"), await page.inputValue("#i-leche-c")], ["4", "900"]);
+    await page.click('[data-buy="leche"]'); await page.waitForTimeout(300);
+    a.equal((await dato(page, "insumos|leche")).stockContado, 6000); a.equal(await page.inputValue("#i-leche-b"), "1", "tras apuntar vuelve a 1");
+    a.deepEqual(errors, []); await close();
+  },
+  "con ratón: cambiar un precio y pulsar otro botón funciona a la primera": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"carta", width:1180});
+    await page.click('[data-recipe="batch"]'); await page.fill("#m-batch-price", "2,70"); await page.click('[data-recipe="batch"]', {delay:120}); await page.waitForTimeout(200);
+    a.equal((await dato(page, "menu|batch")).price, 2.7); a.equal(await page.isVisible("#m-batch-price"), false, "se cierra con un clic");
+    a.deepEqual(errors, []); await close();
+  },
+  "el precio de un extra se cambia en su fila, sin reordenar, y el ticket abierto lo coge": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib)});
+    await page.click('[data-add="hot-latte"]'); await page.click('[data-ex="avena"]'); const t0 = await page.textContent("#cartSum");
+    await page.evaluate(() => { location.hash = "carta"; }); await page.waitForTimeout(200); await page.click("#f-extras summary");
+    const orden = () => page.$$eval("#exList .exrow b", l => l.map(x => x.textContent)); const antes = await orden();
+    await page.fill('[data-exprecio="avena"]', "0,50"); await page.press('[data-exprecio="avena"]', "Tab"); await page.waitForTimeout(300);
+    a.equal((await dato(page, "config|app")).extras.find(x => x.id === "avena").p, 0.5); a.deepEqual(await orden(), antes);
+    await page.fill('[data-exprecio="avena"]', "abc"); await page.press('[data-exprecio="avena"]', "Tab"); await page.waitForTimeout(200); a.equal(await page.inputValue('[data-exprecio="avena"]'), "0,5");
+    await page.evaluate(() => { location.hash = "pedidos"; }); await page.waitForTimeout(200);
+    const n = s => Number(s.match(/([\d,]+)\s*€/)[1].replace(",", ".")); a.equal(Math.round((n(await page.textContent("#cartSum")) - n(t0))*100), 50);
+    a.deepEqual(errors, []); await close();
+  },
+  "escandallo: cambiar precio y cantidad del mismo paquete se compara con el coste de antes": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"escandallos"});   // antes 1,20 €/1000 ml
+    await page.fill('[data-esc="leche"][data-f="precioPaquete"]', "3"); await page.press('[data-esc="leche"][data-f="precioPaquete"]', "Tab"); await page.waitForTimeout(200);
+    await page.fill('[data-esc="leche"][data-f="paquete"]', "2000"); await page.press('[data-esc="leche"][data-f="paquete"]', "Tab"); await page.waitForTimeout(200);
+    a.equal((await dato(page, "insumos|leche")).costeAnterior, 0.0012); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200); a.match(await page.textContent('tr:has([data-esc="leche"])'), /▲ 25%/);
+    a.deepEqual(errors, []); await close();
+  },
+};

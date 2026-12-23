@@ -179,20 +179,34 @@
   }
   async function afterLogin(session){
     // Comprueba que el correo está en el equipo
-    const {data, error} = await sb.rpc("es_equipo");
-    if (error && mapErr(error).code === "unavailable"){ $("#login").hidden = true; startRealtime(); resolveDb(db); return; }
+    const {data, error} = await Promise.race([sb.rpc("es_equipo"), espera({error:{message:"tarda"}})]);
+    if (error && mapErr(error).code === "unavailable"){ entra(); return; }
     if (!data){ await sb.auth.signOut(); showLogin(`El correo ${session.user.email} no está en el equipo de Utopía. Pide que lo añadan.`); return; }
-    $("#login").hidden = true; startRealtime(); resolveDb(db);
+    entra();
   }
+  const espera = v => new Promise(r => setTimeout(() => r(v), 4000));   // con mala cobertura no se espera más de 4 s para abrir
+  function entra(){ const otra = !!realtime; $("#login").hidden = true; startRealtime(); resolveDb(db); if (otra) reloadAll(); }
   async function init(){
     if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase){ showLogin("La app todavía no está conectada a la base de datos."); return; }
-    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true}});
+    // Si el pase no se ha podido renovar, no se pide nada como desconocido: la base contestaría «no hay nada» y se borraría lo guardado
+    const conSesion = async (url, o) => {
+      if (/\/rest\/v1\//.test(String(url)) && new Headers(o && o.headers).get("Authorization") === "Bearer " + CFG.supabaseKey) throw new TypeError("Failed to fetch");
+      return fetch(url, o);
+    };
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true}, global:{fetch:conSesion}});
     window.utopiaSupabase = sb;
-    const {data:{session}} = await sb.auth.getSession();
-    if (session){
-      // Sin cobertura al abrir: entra con lo guardado en el móvil
-      if (!navigator.onLine){ $("#login").hidden = true; startRealtime(); resolveDb(db); return; }
-      afterLogin(session); return;
+    // setTimeout: dentro de este aviso no se puede volver a llamar a Supabase
+    if (sb.auth.onAuthStateChange) sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") showLogin(); else if (ev === "TOKEN_REFRESHED") setTimeout(() => { if (realtime) reloadAll(); }, 0); });
+    let guardada = false; try { guardada = !!localStorage.getItem(sb.auth.storageKey); } catch(e){}
+    const pide = sb.auth.getSession(), r = guardada ? await Promise.race([pide, espera(null)]) : await pide;
+    const session = r && r.data && r.data.session;
+    if (session && navigator.onLine){ afterLogin(session); return; }
+    // Sin cobertura al abrir (o el pase caducó de un finde a otro y no se puede renovar aún): entra con lo guardado en el móvil
+    const sinRed = x => !x || (x.error && x.error.name === "AuthRetryableFetchError");
+    if (session || (guardada && sinRed(r))){
+      entra();
+      if (!r) pide.then(x => { if (!(x.data && x.data.session) && !sinRed(x)) showLogin(); }).catch(() => {});
+      return;
     }
     showLogin();
   }
@@ -215,7 +229,7 @@
       }
     } catch(err){
       const m = String(err.message || err);
-      showLogin(/Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta: pulsa Entrar." : /Password should/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /fetch/i.test(m) ? "Sin conexión. Prueba cuando tengas cobertura." : m);
+      showLogin(/Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta: pulsa Entrar." : /Password should/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /fetch|load failed|network/i.test(m) ? "Sin conexión. Prueba cuando tengas cobertura." : /not confirmed/i.test(m) ? "Falta confirmar la cuenta: abre el correo que te mandamos." : /rate limit|too many/i.test(m) ? "Demasiados intentos. Espera un minuto y prueba otra vez." : m);
     } finally { btns.forEach(b => b.disabled = false); }
   });
   document.addEventListener("click", async e => {
