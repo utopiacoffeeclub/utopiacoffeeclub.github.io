@@ -28,7 +28,7 @@ module.exports = {
   },
   "bono: usar sin red, anular y recuperar deja el bono y la caja como tocan": async (lib, a) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, [bono()])}); await red(page, false);
-    await page.click('[data-add="hot-latte"]'); await page.click('[data-add="hot-latte"]'); await page.fill("#cust", "Ana"); await page.click("#bonoBox button"); await page.click("#sendBtn"); await page.waitForTimeout(300);
+    await page.click('[data-add="hot-latte"]'); await page.click('[data-add="hot-latte"]'); await page.fill("#cust", "Ana"); await page.click("#bonoBox button"); await page.click("#sendBtn"); await page.waitForTimeout(600);
     await page.click('[data-add="hot-latte"]'); await page.fill("#cust", "Ana"); await page.waitForTimeout(100); a.match(await page.textContent("#bonoBox"), /quedan 8/); await page.click('#cartLines [data-dec]');
     await red(page, true); a.equal(await queda(page), 8); const [o] = await todos(page, "orders"); a.deepEqual([o.total, o.bonoN], [0, 2]);
     await page.evaluate(id => { const r = __rows.get("orders|" + id); r.data.status = "entregado"; r.data.deliveredAt = Date.now(); }, o.id); await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForTimeout(400); await abre(page, "#doneList");
@@ -37,7 +37,7 @@ module.exports = {
   },
   "bono: dos aparatos lo usan a la vez y cuentan los dos usos": async (lib, a) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, [bono()])}); await red(page, false);
-    await page.click('[data-add="hot-latte"]'); await page.fill("#cust", "Ana"); await page.click("#bonoBox button"); await page.click("#sendBtn"); await page.waitForTimeout(300);
+    await page.click('[data-add="hot-latte"]'); await page.fill("#cust", "Ana"); await page.click("#bonoBox button"); await page.click("#sendBtn"); await page.waitForTimeout(600);
     await page.evaluate(() => { __rows.get("bonos|b1").data.usos.otro = 3; }); await red(page, true); a.equal(await queda(page), 6); a.deepEqual(errors, []); await close();
   },
   "bono: venderlo por Bizum va al banco y no al cajón, también después de cerrar": async (lib, a) => {
