@@ -48,8 +48,9 @@ module.exports = {
   },
   "el interruptor de Ajustes → Equipo está encendido por defecto y se puede apagar": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"equipo"});
-    assert.match(await page.textContent("#recuperarToggle"), /Al recuperar un pedido anulado, devolverlo a donde estaba/);
+    assert.match(await page.textContent("#recuperarToggle"), /Recuperar un anulado donde estaba/);
     assert.equal(await page.$eval("#recuperarToggle", b => b.getAttribute("aria-pressed")), "true");
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#recuperarToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#recuperarToggle", b => b.getAttribute("aria-pressed")), "false");
     assert.equal(await page.evaluate(() => window.__rows.get("config|app").data.recuperarDonde), false);

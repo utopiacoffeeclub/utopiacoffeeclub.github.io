@@ -46,10 +46,11 @@ module.exports = {
     assert.equal(n[0].cls, "note"); assert.equal(n[0].html, "Avena, sin hielo"); assert.equal(n[0].italic, true);
     assert.deepEqual(errors, []); await close();
   },
-  "el interruptor de Ajustes → Equipo está encendido y al tocarlo se apaga": async (lib, assert) => {
+  "el interruptor de Ajustes → Cafetera está encendido y al tocarlo se apaga": async (lib, assert) => {
     const {page, errors, close} = await lib.open({role:"barra", width:820, rows:datos(lib), hash:"equipo"});
-    const t = await page.$eval("#notasToggle", b => [b.getAttribute("aria-pressed"), b.textContent.trim()]);
-    assert.deepEqual(t, ["true", "Notas destacadas en la Cafetera"]);
+    const t = await page.$eval("#notasToggle", b => [b.getAttribute("aria-pressed"), b.querySelector("b").textContent.trim()]);
+    assert.deepEqual(t, ["true", "Notas destacadas"]);
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#notasToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#notasToggle", b => b.getAttribute("aria-pressed")), "false");
     await page.evaluate(() => location.hash = "barra"); await page.waitForTimeout(200);

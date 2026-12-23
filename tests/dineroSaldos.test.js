@@ -14,6 +14,7 @@ module.exports = {
     const {page, errors, close} = await lib.open({rows:datos(lib), hash:"equipo"});
     assert.equal(await page.$eval("#dineroToggle", b => b.getAttribute("aria-pressed")), "true");
     assert.equal(await page.evaluate(() => __dinero.dineroOn()), true);
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#dineroToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#dineroToggle", b => b.getAttribute("aria-pressed")), "false");
     assert.equal(await page.evaluate(() => __dinero.dineroOn()), false);

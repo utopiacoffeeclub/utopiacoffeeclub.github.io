@@ -1,4 +1,4 @@
-// «Lo de siempre» al escribir el nombre: apagado por defecto; se enciende en Ajustes → QR y pagos
+// «Lo de siempre» al escribir el nombre: apagado por defecto; se enciende en Ajustes → Bizum y clientes
 function datos(lib, conf){
   const rows = lib.seedBase();
   if (conf) rows.forEach(r => { if (r.col === "config") r.data = {...r.data, ...conf}; });
@@ -15,6 +15,7 @@ module.exports = {
   "con el interruptor de Ajustes encendido vuelve a salir": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib), hash:"qr"});
     assert.equal(await page.$eval("#siempreToggle", b => b.getAttribute("aria-pressed")), "false");
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#siempreToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#siempreToggle", b => b.getAttribute("aria-pressed")), "true");
     await page.evaluate(() => location.hash = "pedidos"); await page.waitForTimeout(200);

@@ -27,9 +27,9 @@ module.exports = {
     assert.match(await page.$eval("#sub", e => e.textContent), /^(Ajustes|Almacén) · /);
     sinErrores(assert, errors); await close();
   },
-  "en un aparato nuevo el enlace antiguo #ajustes abre QR y pagos": async (lib, assert) => {
+  "en un aparato nuevo #ajustes abre la pantalla de Ajustes": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"ajustes"});
-    assert.equal(await page.$eval("#sub", e => e.textContent), "Ajustes · QR y pagos");
+    assert.equal(await page.$eval("#sub", e => e.textContent), "Ajustes · toca un grupo para abrirlo");
     sinErrores(assert, errors); await close();
   },
   "a 360 px de ancho nada se sale por la derecha en ninguna sección": async (lib, assert) => {

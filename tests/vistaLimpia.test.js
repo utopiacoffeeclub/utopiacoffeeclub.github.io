@@ -1,4 +1,4 @@
-// Ajustes → Equipo → «Cafetera: vista limpia» (por dispositivo): solo los pedidos, sin paneles ni consejos
+// Ajustes → Uso y versión → «Vista limpia de la Cafetera» (por dispositivo): solo los pedidos, sin paneles ni consejos
 const vis = (page, s) => page.isVisible(s);
 module.exports = {
   "con la vista limpia solo quedan los pedidos y «Mostrar todo» la quita": async (lib, assert) => {
@@ -14,6 +14,7 @@ module.exports = {
   "el interruptor de Ajustes la enciende solo en este aparato": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:lib.seedBase(), hash:"equipo"});
     assert.equal(await page.$eval("#limpiaToggle", b => b.getAttribute("aria-pressed")), "false");
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#limpiaToggle"); await page.waitForTimeout(200);
     assert.equal(await page.$eval("#limpiaToggle", b => b.getAttribute("aria-pressed")), "true");
     assert.equal(await page.evaluate(() => localStorage.getItem("limpia")), "1");

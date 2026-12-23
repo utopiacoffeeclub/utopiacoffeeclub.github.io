@@ -15,6 +15,7 @@ module.exports = {
   "con el interruptor de Ajustes → Equipo vuelve a salir": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"equipo"});
     assert.equal(await page.$eval("#miseToggle", b => b.getAttribute("aria-pressed")), "false");
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#miseToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#miseToggle", b => b.getAttribute("aria-pressed")), "true");
     await page.evaluate(() => location.hash = "barra"); await page.waitForTimeout(200);

@@ -93,6 +93,7 @@ module.exports = {
     const {page, errors, close} = await lib.open({rows:datos(lib), hash:"equipo"});
     assert.match(await txt(page, "#otrosToggle"), /Separar los pedidos de otros días/);
     assert.equal(await page.$eval("#otrosToggle", b => b.getAttribute("aria-pressed")), "true");
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#otrosToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#otrosToggle", b => b.getAttribute("aria-pressed")), "false");
     assert.equal(await page.evaluate(() => window.__rows.get("config|app").data.otrosDias), false);

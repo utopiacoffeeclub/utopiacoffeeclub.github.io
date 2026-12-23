@@ -44,6 +44,7 @@ module.exports = {
   },
   "al apagar y encender el interruptor, el contador vuelve a Caja y regresa a Cierre": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib), hash:"equipo"});
+    await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#dineroToggle"); await page.waitForTimeout(300);
     assert.equal(await page.$eval("#closeBtn", d => !!d.closest("#f-close")), true);
     assert.equal(await page.$eval("#f-close", f => f.closest("section").hidden), false);

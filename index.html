@@ -360,7 +360,42 @@ body.ipad-barra #modeBar{display:none!important}
 .monthnav{display:flex;align-items:center;gap:8px}
 .monthnav b{min-width:9ch;text-align:center}
 
-/* Ajustes */
+/* Ajustes: grupos plegables con una fila por ajuste */
+.ajgs{display:grid;gap:8px;align-items:start}
+.ajg{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0;scroll-margin:120px 0 12px}
+.ajg > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:44px;border-radius:var(--r)}
+.ajg > summary::-webkit-details-marker{display:none}
+.ajg > summary::after{content:"";flex:none;width:9px;height:9px;margin:0 3px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.ajg[open] > summary::after{transform:rotate(45deg)}
+.ajg h3{font-size:1.4rem;letter-spacing:.05em;line-height:1.1}
+.ajt{flex:1;min-width:0;display:grid;gap:1px;text-align:left}
+.ajt b{font-size:1.05rem;line-height:1.2}
+.ajt small{color:var(--muted);font-size:.92rem;line-height:1.25;overflow-wrap:anywhere}
+#shareUrl{-webkit-user-select:text;user-select:text}
+.ajc{flex:none;font-weight:700;font-size:.9rem;color:var(--ink)}
+.ajc.no{color:var(--danger)}
+.ajf{padding:0 14px 6px}
+.ajr{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:60px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none}
+.ajr.dep{padding-left:14px}.ajr.dep2{padding-left:28px}
+.ajr:disabled,.ajr:has(input:disabled){opacity:.5;cursor:default}
+.ajr input{flex:none;min-height:44px}
+.ajr input[type=number]{width:76px;text-align:center}
+.ajr input[type=text]{width:140px}
+.ajr .btn{flex:none;min-height:44px;min-width:92px}
+/* Interruptor: posición, relleno y palabra (no depende solo del color) */
+.ajk{flex:none;position:relative;box-sizing:border-box;width:62px;height:32px;border:2px solid var(--muted);border-radius:999px;color:var(--muted);font-weight:700;font-size:.9rem;line-height:28px}
+.ajk::before{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:currentColor}
+.ajk::after{content:"No";position:absolute;right:9px}
+[aria-pressed="true"] > .ajk{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+[aria-pressed="true"] > .ajk::before{left:34px}
+[aria-pressed="true"] > .ajk::after{content:"Sí";right:auto;left:11px}
+.ajp{border-top:1px solid var(--line);padding:10px 0;max-width:none}
+.ajhelp{display:grid;gap:6px;background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.ajform{display:grid;gap:10px;padding-bottom:8px}
+.ajform input{background:var(--bg)}
+.ajform .btn{min-height:44px;box-sizing:border-box;justify-content:center}
+@media (min-width:760px){.ajgs{grid-template-columns:1fr 1fr}[data-ambito="aparato"] .ajf{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.ajhelp{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.ajg > summary::after{transition:none}}
 .pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:10px;margin-bottom:10px;border-left:5px solid var(--accent)}
 .pcard.cocina{border-left-color:var(--cocina)}
 .pcard.sp{border-left-color:var(--gold)}
@@ -608,8 +643,6 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <button type="button" data-page="escandallos" data-g="almacen">Escandallos</button>
     <button type="button" data-page="inventario" data-g="almacen">Inventario</button>
     <button type="button" data-page="compra" data-g="almacen">Lista de la compra</button>
-    <button type="button" data-page="qr" data-g="ajustes">QR y pagos</button>
-    <button type="button" data-page="equipo" data-g="ajustes">Equipo</button>
   </nav>
   <div class="notice" id="notice">Conectando…</div>
   <div class="banner off" id="outboxBanner" role="status" hidden></div>
@@ -1109,53 +1142,65 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div id="shopList"></div>
       <p class="hint" style="margin-top:8px">Calculado con lo que gastáis cada día (recetas × ventas de los últimos 14 días), lo que os queda según el último conteo y el mínimo de cada suministro: <b>a comprar = gasto diario × días + mínimo − lo que queda</b>, redondeado a paquetes enteros. Marca lo que vayas comprando; «Apuntar» lo suma al stock y lo añade a gastos.</p>
     </section></div>
-    <div data-ajp="qr" hidden><section><div class="card" style="display:grid;gap:12px">
-        <div class="toggles"><button type="button" class="sw" id="webToggle" aria-pressed="true">Aceptar pedidos de clientes por QR</button></div>
-        <div class="toggles"><button type="button" class="sw" id="horaToggle" aria-pressed="true">Pueden pedir para una hora</button>
-          <label class="check" for="franjaMax">máximo <input type="number" id="franjaMax" min="1" max="20" step="1" style="width:70px"> pedidos cada 10 min</label></div>
-        <div class="field" style="max-width:260px"><label for="bizumIn">Número de Bizum (vacío = sin Bizum)</label><input type="text" id="bizumIn" inputmode="tel" autocomplete="off" placeholder="600 00 00 00"></div>
-        <div class="toggles"><button type="button" class="sw" id="fidToggle" aria-pressed="true">Fidelidad: una bebida gratis</button>
-          <label class="check" for="fidCada">cada <input type="number" id="fidCada" min="2" max="30" step="1" style="width:70px"> visitas</label></div>
-        <div class="toggles"><button type="button" class="sw" id="siempreToggle" aria-pressed="false">«Lo de siempre» al escribir el nombre del cliente</button></div>
-      </div></section>
-      <section><div class="sec-h"><h2>Protección de datos</h2></div>
-        <p class="hint">Estos datos salen en la política de privacidad que ven los clientes al pedir desde el móvil. La ley obliga a decir quién es el responsable y cómo contactar.</p>
-        <form class="addform" id="legalForm" style="margin-top:8px">
+    <div data-ajp="ajustes" hidden>
+      <section data-ambito="aparato"><div class="sec-h"><h2>Solo este aparato</h2></div>
+        <details class="ajg" id="aj-aparato"><summary><span class="ajt"><h3>Uso y versión</h3><small>Trabajo solo, vista limpia, instalar</small></span><span class="ajc" id="ajcUso"></span></summary><div class="ajf">
+          <div class="ajr"><span class="ajt"><b>Para qué se usa</b><small id="roleTxt"></small></span><button type="button" class="btn" id="changeRole" aria-label="Para qué se usa: cambiar">Cambiar</button></div>
+          <button type="button" class="ajr" id="soloToggle" aria-pressed="false"><span class="ajt"><b>Trabajo solo</b><small>Al cobrar se abre el pedido para hacerlo</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
+          <div class="ajhelp" id="installHelp" hidden></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 104</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+        </div></details>
+      </section>
+      <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
+        <details class="ajg" id="aj-qr"><summary><span class="ajt"><h3>Pedidos por QR</h3><small>Activar, hora, compartir enlaces</small></span><span class="ajc" id="ajcQr"></span></summary><div class="ajf">
+          <button type="button" class="ajr" id="webToggle" aria-pressed="true"><span class="ajt"><b>Aceptar pedidos por QR</b><small>Los clientes piden desde su móvil</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr dep" id="horaToggle" aria-pressed="true"><span class="ajt"><b>Pueden pedir para una hora</b><small>Eligen a qué hora lo recogen</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr dep dep2"><label class="ajt" for="franjaMax"><b>Máximo cada 10 minutos</b><small>Pedidos para la misma hora</small></label><input type="number" id="franjaMax" min="1" max="20" step="1" inputmode="numeric"></div>
+          <div class="ajr"><span class="ajt"><b>Enlace para pedir</b><small id="shareUrl"></small></span><button type="button" class="btn" id="shareClient" aria-label="Enlace para pedir: compartir">Compartir</button></div>
+          <div class="ajr"><span class="ajt"><b>Enlace de la tienda</b><small>Café en grano y chocolate</small></span><button type="button" class="btn" id="shareShop" aria-label="Enlace de la tienda: compartir">Compartir</button></div>
+        </div></details>
+        <details class="ajg" id="aj-clientes"><summary><span class="ajt"><h3>Bizum y clientes</h3><small>Número de Bizum, fidelidad, «lo de siempre»</small></span></summary><div class="ajf">
+          <div class="ajr"><label class="ajt" for="bizumIn"><b>Número de Bizum</b><small>Vacío: sin Bizum</small></label><input type="text" id="bizumIn" inputmode="tel" autocomplete="off" placeholder="600 00 00 00"></div>
+          <button type="button" class="ajr" id="fidToggle" aria-pressed="true"><span class="ajt"><b>Bebida gratis por fidelidad</b><small>Avisa cuando le toca al cliente</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr dep"><label class="ajt" for="fidCada"><b>Cada cuántas visitas</b><small>La bebida gratis</small></label><input type="number" id="fidCada" min="2" max="30" step="1" inputmode="numeric"></div>
+          <button type="button" class="ajr" id="siempreToggle" aria-pressed="false"><span class="ajt"><b>«Lo de siempre»</b><small>Sale al escribir el nombre del cliente</small></span><span class="ajk" aria-hidden="true"></span></button>
+        </div></details>
+        <details class="ajg" id="aj-mostrador"><summary><span class="ajt"><h3>Mostrador</h3><small>Vasos, otros días, anulados, extras</small></span></summary><div class="ajf">
+          <button type="button" class="ajr" id="cupsToggle" aria-pressed="true"><span class="ajt"><b>Preparo los vasos mientras cobro</b><small>Con hielo, leche fría y nombre</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="otrosToggle" aria-pressed="true"><span class="ajt"><b>Separar los pedidos de otros días</b><small>Van aparte de los de hoy</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="recuperarToggle" aria-pressed="true"><span class="ajt"><b>Recuperar un anulado donde estaba</b><small>Si no, vuelve como entregado</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr"><span class="ajt"><b>Extras de las bebidas</b><small>Se cambian en Almacén → Carta</small></span><button type="button" class="btn" id="irExtras" aria-label="Extras de las bebidas: abrir">Abrir</button></div>
+        </div></details>
+        <details class="ajg" id="aj-cafetera"><summary><span class="ajt"><h3>Cafetera</h3><small>Avisos, notas, jarras, para tener listo</small></span></summary><div class="ajf">
+          <button type="button" class="ajr" id="autoToggle" aria-pressed="true"><span class="ajt"><b>Avisar al tachar la última bebida</b><small>Si no, hay que pulsar «Listo»</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="notasToggle" aria-pressed="true"><span class="ajt"><b>Notas destacadas</b><small>Las notas del pedido, bien visibles</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="miseToggle" aria-pressed="false"><span class="ajt"><b>«Para tener listo hoy»</b><small>Lo que conviene dejar preparado</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr"><label class="ajt" for="jugG"><b>Jarra grande</b><small>Cafés que salen</small></label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
+          <div class="ajr"><label class="ajt" for="jugP"><b>Jarra pequeña</b><small>Cafés que salen</small></label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
+        </div></details>
+        <details class="ajg" id="aj-dinero"><summary><span class="ajt"><h3>Dinero</h3><small>Nuevo cierre, tickets y facturas</small></span></summary><div class="ajf">
+          <button type="button" class="ajr" id="dineroToggle" aria-pressed="true"><span class="ajt"><b>Nuevo cierre y gestión del dinero</b><small>Cierre paso a paso y Saldos; si no, como antes</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <p class="hint ajp">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
+        </div></details>
+        <details class="ajg" id="aj-datos"><summary><span class="ajt"><h3>Protección de datos</h3><small>Titular, NIF, dirección y correo</small></span><span class="ajc" id="ajcDatos"></span></summary><div class="ajf">
+          <p class="hint ajp">Estos datos salen en la política de privacidad que ven los clientes al pedir desde el móvil. La ley obliga a decir quién es el responsable y cómo contactar.</p>
+        <form class="ajform" id="legalForm">
           <div class="field"><label for="lgTit">Titular (persona o empresa)</label><input type="text" id="lgTit" maxlength="80" autocomplete="off" placeholder="Nombre y apellidos o razón social"></div>
           <div class="field"><label for="lgNif">NIF / CIF</label><input type="text" id="lgNif" maxlength="12" autocomplete="off"></div>
           <div class="field"><label for="lgDir">Dirección</label><input type="text" id="lgDir" maxlength="120" autocomplete="off" placeholder="Calle, número, código postal y ciudad"></div>
           <div class="field"><label for="lgMail">Correo de contacto</label><input type="email" id="lgMail" maxlength="120" autocomplete="off"></div>
           <button type="submit" class="btn primary">Guardar</button>
           <a class="btn" href="privacidad.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Ver la política</a>
-        </form></section></div>
-    <div data-ajp="equipo" hidden><section><div class="card" style="display:grid;gap:12px">
-        <p class="hint" id="roleTxt"></p>
-        <div class="toggles"><button type="button" class="sw" id="soloToggle" aria-pressed="false">Trabajo solo: al cobrar, preparo y entrego cada pedido</button></div>
-        <p class="hint">Solo en este dispositivo. Al cobrar se abre el pedido en grande para tachar las bebidas y darle a «Entregado»; luego sale el siguiente que espera o, si no hay nadie, pedido nuevo. Los demás dispositivos siguen igual.</p>
-        <div class="toggles"><button type="button" class="sw" id="limpiaToggle" aria-pressed="false">Cafetera: vista limpia, solo los pedidos</button></div>
-        <p class="hint">Solo en este dispositivo. Quita «Ahora toca», los consejos, los agotados y los botones de la carta. Abajo del todo queda «Mostrar todo» por si hace falta algo.</p>
-        <div class="toggles"><button type="button" class="sw" id="cupsToggle" aria-pressed="true">Preparo los vasos en el mostrador mientras cobro</button></div>
-        <p class="hint">Activado: tú dejas el vaso con hielo, leche fría y nombre, y en la cafetera solo se añade el espresso o el matcha.</p>
-        <div class="toggles"><button type="button" class="sw" id="autoToggle" aria-pressed="true">Avisar al mostrador solo al tachar la última bebida</button></div>
-        <div class="toggles"><button type="button" class="sw" id="miseToggle" aria-pressed="false">«Para tener listo hoy» en la Cafetera</button></div>
-        <div class="toggles"><button type="button" class="sw" id="notasToggle" aria-pressed="true">Notas destacadas en la Cafetera</button></div>
-        <div class="toggles"><button type="button" class="sw" id="otrosToggle" aria-pressed="true">Separar los pedidos de otros días</button></div>
-        <div class="toggles"><button type="button" class="sw" id="recuperarToggle" aria-pressed="true">Al recuperar un pedido anulado, devolverlo a donde estaba</button></div>
-        <div class="toggles"><button type="button" class="sw" id="dineroToggle" aria-pressed="true">Nuevo cierre y gestión del dinero</button></div>
-        <div class="qgrid">
-          <div class="field"><label for="jugG">Jarra grande: cafés que salen</label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="jugP">Jarra pequeña: cafés que salen</label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
-        </div>
-        <div class="card" id="installHelp" hidden style="display:grid;gap:6px"></div>
-        <div class="row"><button type="button" class="btn" id="changeRole">Cambiar uso de este dispositivo</button><button type="button" class="btn" id="redoSetup">Repetir configuración inicial</button><button type="button" class="btn primary" id="installBtn2">Instalar la app</button><button type="button" class="btn" id="forceUpdate">Actualizar la app</button><span class="hint" id="appVer" style="align-self:center">Versión 104</span><button type="button" class="btn ghost danger" id="logoutBtn">Cerrar sesión</button></div>
-        <p class="legal">Esta app organiza pedidos, caja y números internos. No emite tickets ni facturas: seguid usando vuestro sistema de tickets y consultad con la gestoría qué programa de facturación necesitáis por la normativa Veri*factu.</p>
-        <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
-          <b>Compartir la app de pedidos de los clientes</b>
-          <p class="hint">Envía el enlace por WhatsApp, Instagram o como quieras: quien lo abra puede pedir en la cafetería y en la tienda desde su móvil.</p>
-          <div class="row"><button type="button" class="btn primary" id="shareClient">Compartir la app de pedidos</button><button type="button" class="btn" id="shareShop">Compartir solo la tienda</button></div>
-          <span class="hint" id="shareUrl" style="word-break:break-all;-webkit-user-select:text;user-select:text"></span>
-        </div>
-      </div></section></div>
+        </form>
+        </div></details>
+        <details class="ajg" id="aj-cuenta"><summary><span class="ajt"><h3>Cuenta</h3><small>Configuración inicial, cerrar sesión</small></span></summary><div class="ajf">
+          <div class="ajr"><span class="ajt"><b>Configuración inicial</b><small>Repasa carta, recetas y caja paso a paso</small></span><button type="button" class="btn" id="redoSetup" aria-label="Configuración inicial: repetir">Repetir</button></div>
+          <div class="ajr"><span class="ajt"><b>Cerrar sesión</b><small>En todos los aparatos con tu correo</small></span><button type="button" class="btn danger" id="logoutBtn" aria-label="Cerrar sesión: cerrar">Cerrar</button></div>
+        </div></details>
+      </div></section>
+    </div>
   </div>
 </main>
 
@@ -1217,15 +1262,15 @@ function parseMoney(v){
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
 const VIEWS = ["pedidos","barra","tienda","caja","cierre","saldos","carta","gastos","datos","ajustes"];
-const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", qr:"Ajustes · QR y pagos", equipo:"Ajustes · equipo y este aparato"};
+const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", ajustes:"Ajustes · toca un grupo para abrirlo"};
 // Cada apartado: qué pantalla enseña (v) y en qué botón de arriba vive (g)
 const PAGES = {
   pedidos:{v:"pedidos", g:"mostrador"}, tienda:{v:"tienda", g:"mostrador"}, barra:{v:"barra", g:"cafetera"},
   caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, saldos:{v:"saldos", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"},
   carta:{v:"carta", g:"almacen"}, escandallos:{v:"ajustes", g:"almacen", aj:"suministros", sup:"esc"}, inventario:{v:"ajustes", g:"almacen", aj:"suministros", sup:"inv"}, compra:{v:"ajustes", g:"almacen", aj:"compra"},
-  qr:{v:"ajustes", g:"ajustes", aj:"qr"}, equipo:{v:"ajustes", g:"ajustes", aj:"equipo"}
+  ajustes:{v:"ajustes", g:"ajustes", aj:"ajustes"}
 };
-const GROUP_HOME = {tiendaB:"tienda", mostrador:"pedidos", cafetera:"barra", dinero:"caja", almacen:"carta", ajustes:"qr"};
+const GROUP_HOME = {tiendaB:"tienda", mostrador:"pedidos", cafetera:"barra", dinero:"caja", almacen:"carta", ajustes:"ajustes"};
 const DENOMS = [50,20,10,5,2,1,0.5,0.2,0.1,0.05,0.02,0.01];
 const DENOMS_C = DENOMS.map(d => Math.round(d*100));
 const CATS = ["Café y matcha","Leche y bebidas vegetales","Repostería","Vasos y envases","Limpieza","Alquiler","Luz, agua e internet","Autónomos y gestoría","Otros"];
@@ -1266,10 +1311,11 @@ const cfg = (k, d) => (config && config[k] !== undefined && config[k] !== null &
 const ACTIVE = o => o.status !== "anulado" && o.status !== "porcobrar";
 
 /* ---------- vistas ---------- */
-// Direcciones y recuerdos de antes de reorganizar las pestañas («ajustes» era un cajón con todo)
+// Direcciones de antes: #qr y #equipo eran dos subpestañas; ahora son grupos de la pantalla de Ajustes
+const AJ_VIEJAS = {qr:"aj-qr", equipo:"aj-aparato"};
 function normPage(p){
   if (PAGES[p]) return p;
-  if (p === "ajustes") return ({suministros: lsGet("supTab") === "inv" ? "inventario" : "escandallos", compra:"compra", qr:"qr", equipo:"equipo"})[lsGet("ajTab")] || "qr";
+  if (AJ_VIEJAS[p]) return "ajustes";
   return null;
 }
 const pcOffice = () => document.body.classList.contains("pc-office");
@@ -1297,6 +1343,11 @@ function setView(p){
   if (p === "saldos" && !dineroOn()) p = "fuerte";  // y la caja fuerte sigue donde estaba
   else if (p === "fuerte" && dineroOn()) p = "saldos";
   const P = PAGES[p], g = groupOf(p);
+  // Al entrar en Ajustes se ve la lista entera plegada (o el grupo del enlace antiguo)
+  if (p === "ajustes"){
+    const abre = AJ_VIEJAS[location.hash.slice(1)];
+    if (abre || page !== p){ document.querySelectorAll("details.ajg").forEach(d => { d.open = d.id === abre; }); $("#installHelp").hidden = true; scrollTo(0, 0); }
+  }
   page = p; view = P.v;
   lsSet("vista2", p); lsSet("g-"+g, p);
   $("#v-setup").hidden = true;
@@ -1327,8 +1378,8 @@ function syncSubNav(){
 const goView = v => { v = normPage(v) || "pedidos"; if (location.hash !== "#"+v) location.hash = v; else setView(v); };
 document.querySelectorAll("#subNav [data-page]").forEach(b => b.addEventListener("click", () => goView(b.dataset.page)));
 document.querySelectorAll(".tabs [data-group]").forEach(b => b.addEventListener("click", () => goView(groupLast(b.dataset.group))));
-// Ajustes: subpestañas
-let ajTab = ["suministros","compra","qr","equipo"].includes(lsGet("ajTab")) ? lsGet("ajTab") : "suministros";
+// Paneles de Almacén y Ajustes que comparten pantalla
+let ajTab = ["suministros","compra","ajustes"].includes(lsGet("ajTab")) ? lsGet("ajTab") : "suministros";
 /* ---------- carta A4 ---------- */
 /* Origen del café y marcas de la carta (Oficina → Carta) */
 const ORIGEN_DEF = {marcas:{cafe:"Puchero", matcha:"Tesuko", chai:"Chy", veg:"Oatly", limitada:"Oatly"}, filas:[
@@ -1535,7 +1586,7 @@ function setAjTab(t, guardar = true){
   document.querySelectorAll("[data-ajp]").forEach(p => p.hidden = p.dataset.ajp !== t);
 }
 document.querySelectorAll("#ajNav [data-aj]").forEach(b => b.addEventListener("click", () => setAjTab(b.dataset.aj)));
-setAjTab(ajTab, false); // al arrancar no se guarda: en un aparato nuevo #ajustes tiene que seguir abriendo QR y pagos
+setAjTab(ajTab, false);
 let supTab = lsGet("supTab") === "inv" ? "inv" : "esc";
 function setSupTab(t){
   supTab = t; lsSet("supTab", t);
@@ -1669,7 +1720,7 @@ function merge(recs){
 /* ---------- pedidos ---------- */
 /* ---------- modos de la pantalla de pedidos ---------- */
 let pedMode = lsGet("pedMode") === "entregar" ? "entregar" : "cobrar";
-// Pedidos abiertos de días anteriores (fecha de Madrid): van aparte, sin contar ni avisar (Ajustes → Equipo)
+// Pedidos abiertos de días anteriores (fecha de Madrid): van aparte, sin contar ni avisar (Ajustes → Mostrador)
 const otrosDiasOn = () => !(config && config.otrosDias === false);
 // Pedido del móvil para una hora: cuenta como hecho 8 minutos antes, así se pone en su sitio de la cola y no sale como retrasado
 const turnoDe = o => o.recoger ? Math.max(o.createdAt||0, o.recoger - 8*60000) : (o.createdAt||0);
@@ -5191,7 +5242,6 @@ function updateBanner(){
   else if (open && dayKey(shift.openedAt) !== dayKey()){ txt = `La caja sigue abierta desde el ${dmy(shift.openedAt)}. Ciérrala para que cada día salga bien en los números.`; btn = "Ir a Caja"; }
   $("#shiftBanner").hidden = !txt;
   $("#bannerTxt").textContent = txt; $("#bannerBtn").textContent = btn;
-  const ROLES = {caja:"el Mostrador (pedidos, cobro y entrega)", barra:"la Cafetera (preparar bebidas)", ambos:"todo: Mostrador y Cafetera", oficina:"la gestión desde casa: Dinero y Almacén (sin avisos sonoros)"};
   $("#cupsToggle").setAttribute("aria-pressed", String(vasosCaja()));
   $("#soloToggle").setAttribute("aria-pressed", String(soloOn()));
   $("#limpiaToggle").setAttribute("aria-pressed", String(limpiaOn()));
@@ -5211,7 +5261,14 @@ function updateBanner(){
   if (document.activeElement !== $("#bizumIn")) $("#bizumIn").value = bizumNum() ? fmtTel(bizumNum()) : "";
   if (document.activeElement !== $("#fidCada")) $("#fidCada").value = fidCada();
   if (document.activeElement !== $("#jugP")) $("#jugP").value = jugCap().p;
-  $("#roleTxt").textContent = role ? `Este dispositivo está configurado para ${ROLES[role]}.` : "Este dispositivo aún no tiene un uso elegido.";
+  const uso = {caja:["Mostrador","pedidos, cobro y entrega"], barra:["Cafetera","preparar las bebidas"], ambos:["Mostrador y Cafetera","todo en un aparato"], oficina:["Gestión","dinero y almacén, sin avisos sonoros"]}[role];
+  $("#roleTxt").textContent = uso ? uso.join(": ") : "Sin elegir todavía"; $("#ajcUso").textContent = uso ? uso[0] : "";
+  // Lo que depende de otro interruptor se desactiva si el principal está apagado
+  const web = webOn();
+  $("#horaToggle").disabled = !web; $("#franjaMax").disabled = !web || $("#horaToggle").getAttribute("aria-pressed") !== "true"; $("#fidCada").disabled = !fidOn();
+  $("#ajcQr").textContent = web ? "Activados" : "Apagados"; $("#ajcQr").classList.toggle("no", !web);
+  const lg = (config && config.legal) || {}, falta = !!config && !["titular","nif","direccion","email"].every(k => lg[k]);
+  $("#ajcDatos").textContent = falta ? "Faltan datos" : ""; $("#ajcDatos").classList.toggle("no", falta);
 }
 // No repintamos la zona donde alguien está escribiendo, para no perder lo tecleado
 // Varios avisos seguidos de la base de datos (pedido, turno, eco del tiempo real…) se juntan en un único repintado
@@ -5264,7 +5321,7 @@ function renderSetup(){
   let body = "";
   if (cur === 0){
     body = `<div class="card"><h2>¿Para qué es este dispositivo?</h2>
-      <p class="hint">Así se abre directo en la pantalla que necesitas. Lo puedes cambiar en Ajustes (⚙) → Equipo.</p>
+      <p class="hint">Así se abre directo en la pantalla que necesitas. Lo puedes cambiar en Ajustes (⚙) → Uso y versión.</p>
       <div class="role">
         <button type="button" data-role="caja" aria-pressed="${tmpRole === "caja"}"><b>Mostrador</b><span>El móvil: tomar pedidos, cobrar y entregar</span></button>
         <button type="button" data-role="barra" aria-pressed="${tmpRole === "barra"}"><b>Cafetera</b><span>El iPad: ver y preparar cafés y matcha</span></button>
@@ -5448,7 +5505,7 @@ $("#forceUpdate").addEventListener("click", async () => {
 $("#redoSetup").addEventListener("click", () => startSetup("full"));
 ["jugG","jugP"].forEach(id => $("#"+id).addEventListener("change", async e => {
   if (!db) return;
-  const v = Math.round(Number(e.target.value)); if (!(v >= 1 && v <= 6)){ toast("Pon un número de 1 a 6"); return; }
+  const v = Math.round(Number(e.target.value)); if (!(v >= 1 && v <= 6)){ e.target.value = jugCap()[id === "jugG" ? "g" : "p"]; toast("Pon un número de 1 a 6"); return; }
   const nc = {...(config||{}), [id === "jugG" ? "jarraGrande" : "jarraPequena"]: v};
   try { await db.doc("config/app").set(nc); config = nc; toast("Guardado"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
 }));
@@ -5465,15 +5522,15 @@ $("#bizumIn").addEventListener("change", e => {
 });
 $("#webToggle").addEventListener("click", () => setCfg({pedidosWeb: !webOn()}, !webOn() ? "Pedidos por QR activados" : "Pedidos por QR desactivados: el cliente verá que hay que pedir en el mostrador"));
 $("#horaToggle").addEventListener("click", () => { const on = !!config && config.horaRecoger === false; setCfg({horaRecoger:on}, on ? "Pueden pedir para una hora" : "Solo pedidos para ahora"); });
-$("#franjaMax").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20) setCfg({franjaMax:v}, `Máximo ${v} pedidos cada 10 minutos`); else toast("Pon un número de 1 a 20"); });
+$("#franjaMax").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20) setCfg({franjaMax:v}, `Máximo ${v} pedidos cada 10 minutos`); else { e.target.value = cfg("franjaMax", 4); toast("Pon un número de 1 a 20"); } });
 $("#fidToggle").addEventListener("click", () => setCfg({fidelidad: !fidOn()}, !fidOn() ? "Fidelidad activada" : "Fidelidad desactivada"));
-$("#miseToggle").addEventListener("click", async e => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); e.target.setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
-$("#notasToggle").addEventListener("click", async e => { const on = !notasOn(); await setCfg({notasDestacadas:on}, on ? "Notas destacadas en la Cafetera" : "Notas de la Cafetera como antes"); e.target.setAttribute("aria-pressed", String(notasOn())); });
-$("#otrosToggle").addEventListener("click", async e => { const on = !otrosDiasOn(); await setCfg({otrosDias:on}, on ? "Los pedidos de otros días van aparte" : "Los pedidos de otros días vuelven a salir con los de hoy"); e.target.setAttribute("aria-pressed", String(otrosDiasOn())); });
-$("#recuperarToggle").addEventListener("click", async e => { const on = !recuperarDonde(); await setCfg({recuperarDonde:on}, on ? "Al recuperar un anulado, vuelve a donde estaba" : "Al recuperar un anulado, queda como entregado"); e.target.setAttribute("aria-pressed", String(recuperarDonde())); });
-$("#dineroToggle").addEventListener("click", async e => { const on = !dineroOn(); await setCfg({nuevoDinero:on}, on ? "Nuevo cierre y gestión del dinero activado" : "Cierre y caja fuerte como antes"); e.target.setAttribute("aria-pressed", String(dineroOn())); migraDinero(); });
-$("#siempreToggle").addEventListener("click", async e => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); e.target.setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
-$("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else toast("Pon un número de 2 a 30"); });
+$("#miseToggle").addEventListener("click", async () => { const on = !miseOn(); await setCfg({miseHoy:on}, on ? "«Para tener listo hoy» activado" : "«Para tener listo hoy» desactivado"); $("#miseToggle").setAttribute("aria-pressed", String(miseOn())); $("#miseSec").hidden = !miseOn(); });
+$("#notasToggle").addEventListener("click", async () => { const on = !notasOn(); await setCfg({notasDestacadas:on}, on ? "Notas destacadas en la Cafetera" : "Notas de la Cafetera como antes"); $("#notasToggle").setAttribute("aria-pressed", String(notasOn())); });
+$("#otrosToggle").addEventListener("click", async () => { const on = !otrosDiasOn(); await setCfg({otrosDias:on}, on ? "Los pedidos de otros días van aparte" : "Los pedidos de otros días vuelven a salir con los de hoy"); $("#otrosToggle").setAttribute("aria-pressed", String(otrosDiasOn())); });
+$("#recuperarToggle").addEventListener("click", async () => { const on = !recuperarDonde(); await setCfg({recuperarDonde:on}, on ? "Al recuperar un anulado, vuelve a donde estaba" : "Al recuperar un anulado, queda como entregado"); $("#recuperarToggle").setAttribute("aria-pressed", String(recuperarDonde())); });
+$("#dineroToggle").addEventListener("click", async () => { const on = !dineroOn(); await setCfg({nuevoDinero:on}, on ? "Nuevo cierre y gestión del dinero activado" : "Cierre y caja fuerte como antes"); $("#dineroToggle").setAttribute("aria-pressed", String(dineroOn())); migraDinero(); });
+$("#siempreToggle").addEventListener("click", async () => { const on = !siempreOn(); await setCfg({loDeSiempre:on}, on ? "«Lo de siempre» activado" : "«Lo de siempre» desactivado"); $("#siempreToggle").setAttribute("aria-pressed", String(siempreOn())); renderRegular(); });
+$("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else { e.target.value = fidCada(); toast("Pon un número de 2 a 30"); } });
 $("#autoToggle").addEventListener("click", async () => {
   if (!db) return;
   const nc = {...(config||{}), autoListo: !autoReady()};
@@ -5481,13 +5538,16 @@ $("#autoToggle").addEventListener("click", async () => {
 });
 $("#limpiaToggle").addEventListener("click", () => setLimpia(!limpiaOn()));
 $("#limpiaBtn").addEventListener("click", () => setLimpia(!limpiaOn()));
-$("#soloToggle").addEventListener("click", e => { const on = !soloOn(); lsSet("solo", on ? "1" : "0"); if (!on){ soloId = null; renderSolo(); }
-  e.target.setAttribute("aria-pressed", String(on)); toast(on ? "Trabajo solo: al cobrar se abre el pedido para prepararlo" : "Trabajo solo desactivado"); });
+$("#soloToggle").addEventListener("click", () => { const on = !soloOn(); lsSet("solo", on ? "1" : "0"); if (!on){ soloId = null; renderSolo(); }
+  $("#soloToggle").setAttribute("aria-pressed", String(on)); toast(on ? "Trabajo solo: al cobrar se abre el pedido para prepararlo" : "Trabajo solo desactivado"); });
 $("#cupsToggle").addEventListener("click", async () => {
   if (!db) return;
   const nc = {...(config||{}), vasosCaja: !vasosCaja()};
   try { await db.doc("config/app").set(nc); config = nc; updateBanner(); toast(nc.vasosCaja ? "Preparas tú los vasos" : "La barra prepara los vasos"); } catch(e){ toast(saveErrMsg(e, "No se pudo guardar.")); }
 });
+// Al abrir un grupo de abajo, que su contenido quede a la vista
+document.querySelectorAll("details.ajg > summary").forEach(x => x.addEventListener("click", () => setTimeout(() => { if (x.parentNode.open) x.parentNode.scrollIntoView({block:"nearest"}); }, 30)));
+$("#irExtras").addEventListener("click", () => { goView("carta"); setTimeout(() => { const d = $("#f-extras"); d.open = true; d.scrollIntoView({block:"start"}); }, 150); });
 $("#changeRole").addEventListener("click", () => startSetup("role"));
 let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender){ pendingRender = false; softRenderNow(); } }, 50));
@@ -5534,7 +5594,7 @@ function setupInstall(){
   $("#installNo").addEventListener("click", () => { bar.hidden = true; lsSet("installNo", "1"); });
 }
 setupInstall();
-// Compartir la página de pedidos de los clientes (Ajustes → Equipo)
+// Compartir la página de pedidos de los clientes (Ajustes → Pedidos por QR)
 const clientUrl = shop => new URL("pedir.html" + (shop ? "#tienda" : ""), location.href).href;
 $("#shareUrl").textContent = clientUrl(false);
 async function shareClient(shop){
@@ -5544,7 +5604,7 @@ async function shareClient(shop){
 }
 $("#shareClient").addEventListener("click", () => shareClient(false));
 $("#shareShop").addEventListener("click", () => shareClient(true));
-// Botón fijo en Ajustes → Equipo: instala si Chrome lo permite y, si no, explica cómo hacerlo a mano
+// Botón fijo en Ajustes → Uso y versión: instala si Chrome lo permite y, si no, explica cómo hacerlo a mano
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; });
 $("#installBtn2").addEventListener("click", async () => {
   const help = $("#installHelp"), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
