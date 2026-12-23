@@ -60,4 +60,14 @@ module.exports = {
     await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; })); await page.click("#changeRole"); await page.click('[data-role="oficina"]'); await page.click("#sNext"); await page.waitForTimeout(200);
     a.match(await page.textContent("#setupBox"), /se abrirá en Dinero/); a.deepEqual(errors, []); await close();
   },
+  "repetir la configuración sin tocar nada deja la carta, las recetas, el stock y la caja como estaban": async (lib, a) => {
+    const rows = lib.seedBase(); rows.find(r => r.col === "menu" && r.id === "hot-latte").data.receta = {...rows.find(r => r.col === "menu" && r.id === "hot-latte").data.receta, cafe:21, leche:155};
+    const {page, errors, close} = await lib.open({rows, hash:"equipo"});
+    const foto = () => page.evaluate(() => JSON.stringify([...window.__rows.values()].filter(r => ["menu","insumos","turno","fijos"].includes(r.col)).map(r => [r.col, r.id, Object.entries(r.data.receta || {}).filter(x => x[1]).sort(), r.data.price, r.data.stockContado, r.data.open]).sort()));
+    const antes = await foto(); await page.evaluate(() => document.querySelector("#redoSetup").click());
+    for (let i = 0; i < 7; i++){ await page.click("#sNext"); await page.waitForTimeout(250); }
+    const ya = JSON.parse(await foto()), era = JSON.parse(antes); a.deepEqual(ya.find(x => x[1] === "hot-latte"), era.find(x => x[1] === "hot-latte"));
+    era.forEach(x => { const y = ya.find(z => z[0] === x[0] && z[1] === x[1]); a.ok(y, x[1]); x[2].forEach(([k, v]) => a.equal(Object.fromEntries(y[2])[k], v, x[1] + " " + k)); a.deepEqual(y.slice(3), x.slice(3), x[1]); });
+    a.deepEqual(errors, []); await close();
+  },
 };

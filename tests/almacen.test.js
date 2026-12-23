@@ -101,4 +101,23 @@ module.exports = {
     await page.click('[data-insedit="leche"]'); await page.click('[data-delins="leche"]'); a.match(await page.textContent('[data-delins="leche"]'), /Lo usan \d+ recetas/);
     a.ok(await dato(page, "insumos|leche")); await page.click('[data-delins="leche"]'); await page.waitForTimeout(200); a.equal(await dato(page, "insumos|leche"), undefined); a.deepEqual(errors, []); await close();
   },
+  "con la red lenta, dos toques en «Añadir producto» crean uno solo": async (lib, a) => {
+    const {page, errors, close} = await lib.open({hash:"carta", init:[() => { let s; Object.defineProperty(window, "supabase", {configurable:true, get: () => s, set(v){ s = {createClient: (...x) => { const c = v.createClient(...x), f = c.from;
+      c.from = (...y) => { const b = f(...y), up = b.upsert; b.upsert = r => ({then: (ok, ko) => new Promise(z => setTimeout(() => z(up(r)), 400)).then(ok, ko)}); return b; }; return c; }}; }}); }, null]});
+    await page.$$eval("#v-carta details", l => l.forEach(d => { d.open = true; })); await page.fill("#nName", "Flat white"); await page.fill("#nPrice", "2,60");
+    await page.dblclick('#addForm button[type="submit"]'); await page.waitForTimeout(1000);
+    a.equal((await todos(page, "menu")).filter(m => m.name === "Flat white").length, 1); a.equal(await page.inputValue("#nName"), ""); a.equal(await page.isEnabled('#addForm button[type="submit"]'), true);
+    a.deepEqual(errors, []); await close();
+  },
+  "«Compré» sin saber cuánto trae el paquete abre la ficha en ese campo": async (lib, a) => {
+    const {page, errors, close} = await lib.open({hash:"inventario"}); await page.click('[data-buy="leche"]'); await page.waitForTimeout(200);
+    a.equal(await page.evaluate(() => document.activeElement.id), "i-leche-k"); a.equal((await todos(page, "gastos")).length, 0); a.deepEqual(errors, []); await close();
+  },
+  "lista de la compra: se marca tocando la casilla o el nombre, con 44 px": async (lib, a) => {
+    const rows = datos(lib); Object.assign(rows.find(r => r.col === "insumos" && r.id === "leche").data, {stockContado:0, minimo:500});
+    const {page, errors, close} = await lib.open({rows, hash:"compra"});
+    const b = await page.$eval('label:has([data-shop="leche"])', e => e.getBoundingClientRect().toJSON()); a.ok(b.height >= 44 && b.width >= 44, `${b.width}×${b.height}`);
+    await page.click('label:has([data-shop="leche"]) b'); await page.waitForTimeout(100); a.equal(await page.isChecked('[data-shop="leche"]'), true); a.equal(await page.isEnabled("#shopBuy"), true);
+    a.deepEqual(errors, []); await close();
+  },
 };
