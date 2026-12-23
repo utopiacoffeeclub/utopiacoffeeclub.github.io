@@ -55,6 +55,8 @@
   let sb = null;
   const cache = new Map(), loaded = new Set(), listeners = new Map(), persistT = {};
   const enCurso = new Map();   // última escritura en camino de cada documento: la respuesta de una anterior no pisa lo nuevo
+  // Lo que cambia mientras se descarga una lista (aquí o en el otro aparato) es más nuevo que la descarga: no se pisa con ella
+  let sec = 0; const tocado = new Map(), toca = kp => tocado.set(kp, ++sec);
   const lsKey = c => "utopia_cache_" + c;
   function getCol(c){
     if (!cache.has(c)){
@@ -75,11 +77,16 @@
   function load(c){
     if (loading[c]) return loading[c];
     loading[c] = (async () => {
+      const ini = sec;
       const {data, error} = await sb.from("docs").select("id,data").eq("col", c);
       if (error) throw mapErr(error);
       if (!data.length && getCol(c).size && !(await conSesion())) throw {code:"unavailable", message:"sesión"};   // sin sesión la base contesta vacío: no se borra lo que hay en pantalla
       const m = new Map(); data.forEach(r => m.set(r.id, r.data));
       const old = getCol(c), was = loaded.has(c);
+      [...new Set([...tocado].filter(([, n]) => n > ini).map(([k]) => k).concat([...enCurso.keys()]))].forEach(kp => {
+        if (!kp.startsWith(c + "/")) return; const id = kp.slice(c.length + 1);
+        if (old.has(id)) m.set(id, old.get(id)); else m.delete(id);
+      });
       const changed = old.size !== m.size || [...m].some(([k, v]) => !same(old.get(k), v));
       cache.set(c, m); loaded.add(c);
       if (changed){ persist(c); emit(c); } else if (!was) emit(c);   // sin cambios: no se repinta nada
@@ -133,29 +140,32 @@
         return snapDoc(id, data ? data.data : undefined, false);
       },
       async set(d){
-        const clean = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id), kp = c + "/" + id, yo = {};
-        enCurso.set(kp, yo); m.set(id, clean); emit(c);
+        const clean = clone(d), had = getCol(c).has(id), prev = getCol(c).get(id), kp = c + "/" + id, yo = {};
+        enCurso.set(kp, yo); getCol(c).set(id, clean); emit(c);
         let r; try { r = await limite(sb.from("docs").upsert({col:c, id, data:clean, updated_at:new Date().toISOString()})); } catch(e){ r = {error:e}; }
-        const ultima = enCurso.get(kp) === yo; if (ultima) enCurso.delete(kp);
+        const m = getCol(c), ultima = enCurso.get(kp) === yo; if (ultima){ enCurso.delete(kp); toca(kp); }   // la lista se ha podido cambiar por otra mientras tanto
         if (r.error){ if (ultima){ had ? m.set(id, prev) : m.delete(id); emit(c); } throw await falla(r.error); }
         persist(c);
       },
       async update(d){
-        const patch = clone(d), m = getCol(c), had = m.has(id), prev = m.get(id), kp = c + "/" + id, yo = {};
+        const patch = clone(d), had = getCol(c).has(id), prev = getCol(c).get(id), kp = c + "/" + id, yo = {};
         enCurso.set(kp, yo);
-        if (had){ m.set(id, deepMerge(prev, patch)); emit(c); }
+        if (had){ getCol(c).set(id, deepMerge(prev, patch)); emit(c); }
         let r; try { r = await limite(sb.rpc("merge_doc", {p_col:c, p_id:id, p_patch:patch})); } catch(e){ r = {error:e}; }
-        const ultima = enCurso.get(kp) === yo; if (ultima) enCurso.delete(kp);
+        const m = getCol(c), ultima = enCurso.get(kp) === yo; if (ultima){ enCurso.delete(kp); toca(kp); }
         if (r.error){ if (had && ultima){ m.set(id, prev); emit(c); } throw await falla(r.error); }
         if (!ultima) return;
         const cur = m.get(id); m.set(id, r.data); persist(c);
         if (!had || !same(cur, r.data)) emit(c);
       },
       async delete(){
-        const m = getCol(c), had = m.has(id), prev = m.get(id);
-        if (had){ m.delete(id); emit(c); }
-        let r; try { r = await limite(sb.from("docs").delete().eq("col", c).eq("id", id)); } catch(e){ r = {error:e}; }
-        if (r.error){ if (had){ m.set(id, prev); emit(c); } throw await falla(r.error); }
+        const had = getCol(c).has(id), prev = getCol(c).get(id), kp = c + "/" + id, yo = {};
+        enCurso.set(kp, yo); if (had){ getCol(c).delete(id); emit(c); }
+        let r; try { r = await limite(sb.from("docs").delete().eq("col", c).eq("id", id).select("id")); } catch(e){ r = {error:e}; }
+        // Sin permiso la base no da error: contesta que no ha borrado nada
+        if (!r.error && had && Array.isArray(r.data) && !r.data.length && !(await conSesion())) r = {error:{message:"sesión"}};
+        const m = getCol(c), ultima = enCurso.get(kp) === yo; if (ultima){ enCurso.delete(kp); toca(kp); }
+        if (r.error){ if (had && ultima){ m.set(id, prev); emit(c); } throw await falla(r.error); }
         persist(c);
       },
       onSnapshot(next){
@@ -178,7 +188,7 @@
     realtime = sb.channel("utopia-docs")
       .on("postgres_changes", {event:"*", schema:"public", table:"docs"}, p => {
         const row = (p.new && p.new.col) ? p.new : p.old; if (!row || !row.col) return;
-        const m = getCol(row.col);
+        const m = getCol(row.col); toca(row.col + "/" + row.id);
         if (p.eventType === "DELETE"){ if (!m.has(row.id)) return; m.delete(row.id); }
         else { if (m.has(row.id) && same(m.get(row.id), p.new.data)) return; m.set(row.id, p.new.data); }   // el eco de lo que acabamos de guardar no repinta
         persist(row.col); emit(row.col);

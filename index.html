@@ -1058,6 +1058,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </section>
 
     <div id="shiftSec" hidden>
+      <div class="banner" data-vieja hidden></div>
       <section>
         <div class="sec-h"><h2>Turno abierto</h2><span class="count" id="shiftSince"></span></div>
         <div class="kpis libro suma" id="cashStats"></div>
@@ -1115,6 +1116,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
   <div id="v-cierre" hidden>
     <div id="cierreCerrada" hidden></div>
     <div id="cierreSec" hidden>
+      <div class="banner" data-vieja hidden></div>
       <section><div class="sec-h"><h2>Antes de contar</h2></div><div class="ticket" id="repaso"></div></section>
       <section><div class="sec-h"><h2>1 · Cuenta el cajón</h2><span class="count" id="cierreDesde"></span></div><div class="ticket" id="cierreP1"></div></section>
       <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div></div></section>
@@ -1143,6 +1145,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="field"><label for="salAcc">Qué haces</label><select id="salAcc">
         <option value="ingreso">Ingresar en el banco</option><option value="pago">Pagar a un proveedor</option><option value="cambio">Llevar cambio al cajón</option>
         <option value="beneficio">Sacar beneficios</option><option value="entrada">Meter dinero</option><option value="cuadre">Cuadrar con el saldo real</option></select></div>
+      <p class="hint" id="salExplica"></p>
       <div id="salSitioBox"><p class="hint" id="salSitioTxt"></p><div class="seg" id="salSitio"><button type="button" data-sitio="casa" aria-pressed="true">Casa</button><button type="button" data-sitio="banco" aria-pressed="false">Banco</button></div></div>
       <div class="field" id="salCatBox" hidden><label for="salCat">Categoría del gasto</label><select id="salCat"></select></div>
       <div class="movform" id="salMov">
@@ -1931,10 +1934,31 @@ function shiftAgg(){
   shiftAggMemo = {orders, shift, menu, a:aggregate(shiftOrders())};
   return shiftAggMemo.a;
 }
-// Registros por turno: cierres guardados + turno abierto en vivo
+// Si la caja se queda abierta varios días, las ventas de cada día por separado (null: todas son del día en que se abrió)
+let diasMemo = null;
+function diasTurno(){
+  if (!(shift && shift.open)) return null;
+  const k = diasMemo; if (k && k.orders === orders && k.shift === shift && k.menu === menu) return k.d;
+  const por = {}; shiftOrders().filter(ACTIVE).forEach(o => (por[dayKey(o.createdAt)] = por[dayKey(o.createdAt)] || []).push(o));
+  const l = Object.keys(por).sort(), varios = l.length > 1 || (l.length === 1 && l[0] !== dayKey(shift.openedAt));
+  const d = varios ? l.map(day => ({day, t:Math.min(...por[day].map(o => o.createdAt)), ...aggregate(por[day])})) : null;
+  if (d) (Array.isArray(shift.propinas) ? shift.propinas : []).forEach(p => { (d.find(x => x.day === dayKey(p.t)) || d[d.length - 1]).propinas += cents(p.importe); });
+  diasMemo = {orders, shift, menu, d}; return d;
+}
+const diasDe = c => Array.isArray(c.dias) && c.dias.length ? c.dias.map(d => d.day) : [dayKey(c.openedAt)];
+const diaLargo = t => new Date(t).toLocaleDateString("es-ES", {weekday:"long"}) + " " + new Date(t).getDate();
+const cajaVieja = () => !!(shift && shift.open) && dayKey(shift.openedAt) !== dayKey();
+const cajaDesde = () => cajaVieja() ? `desde el ${diaLargo(shift.openedAt)} a las ${hhmm(shift.openedAt)}` : "desde las " + hhmm(shift.openedAt);
+const registro = (c, day, t) => ({day, t, ventas:cents(c.ventas), n:c.pedidos||0, productos:c.productos||{}, horas:c.horas||{}, vueltas:c.vueltas||{}, espera:c.espera||{n:0, s:0, over:0, max:0}, invit:c.invit||{n:0,c:0}, fidel:c.fidel||{n:0,c:0}, desc:c.desc||{n:0,c:0}, propinas:cents(c.propinas), pares:c.pares||{}, bizum:cents(c.ventasBizum), mins:c.mins||null});
+// Registros por turno: cierres guardados + turno abierto en vivo. Una caja de varios días da un registro por día
 function records(fromT){
-  const recs = closes.filter(c => (c.closedAt||0) >= fromT).map(c => ({day:dayKey(c.openedAt), t:c.openedAt, ventas:cents(c.ventas), n:c.pedidos||0, productos:c.productos||{}, horas:c.horas||{}, vueltas:c.vueltas||{}, espera:c.espera||{n:0, s:0, over:0, max:0}, invit:c.invit||{n:0,c:0}, fidel:c.fidel||{n:0,c:0}, desc:c.desc||{n:0,c:0}, propinas:cents(c.propinas), pares:c.pares||{}, bizum:cents(c.ventasBizum), mins:c.mins||null}));
-  if (shift && shift.open){ const a = shiftAgg(); recs.push({day:dayKey(shift.openedAt), t:shift.openedAt, live:true, ...a}); }
+  const k0 = dayKey(fromT), recs = closes.filter(c => (c.closedAt||0) >= fromT).flatMap(c => {
+    if (!Array.isArray(c.dias) || !c.dias.length) return [registro(c, dayKey(c.openedAt), c.openedAt)];
+    const l = c.dias.map(d => registro(d, d.day, d.t)); l[l.length - 1].bizum += cents(c.ventasBizum) - l.reduce((a,x) => a + x.bizum, 0);   // si se corrigió el Bizum del cierre
+    return l.filter(x => x.day >= k0); });
+  const vivos = diasTurno();
+  if (vivos) recs.push(...vivos.filter(x => x.day >= k0).map(x => ({live:true, ...x})));
+  else if (shift && shift.open){ const a = shiftAgg(); recs.push({day:dayKey(shift.openedAt), t:shift.openedAt, live:true, ...a}); }
   return recs;
 }
 function merge(recs){
@@ -2493,16 +2517,33 @@ const cajaEnvia = op => enFila(() => cajaEnviaYa(op));
 async function cajaEnviaYa(op){
   const f = (await db.doc("turno/actual").get()).data();
   if (!f || !f.open || f.openedAt !== op.turno) throw {code:"caja-cerrada"};
-  await db.doc("turno/actual").update(cajaSuma(f, op)); setTimeout(cajaRepasa, 1500, op);
+  await db.doc("turno/actual").update(cajaSuma(f, op)); op.hecho = Date.now(); porRepasar.add(op); setTimeout(cajaRepasa, 1500, op);
 }
 // Si el otro aparato guardó la caja en el mismo instante, pisó este apunte: se mira al rato y, si falta, se vuelve a poner
-const quitados = new Set();
+const quitados = new Set(), porRepasar = new Set();
 const cajaRepasa = op => enFila(async () => {
-  const f = (await db.doc("turno/actual").get()).data(); if (!f || !f.open || f.openedAt !== op.turno) return;
+  if (!porRepasar.has(op)) return;
+  const f = (await db.doc("turno/actual").get()).data(); if (!f || !f.open || f.openedAt !== op.turno){ await faltaEnCierre(op); porRepasar.delete(op); return; }
   const hay = new Set([...(f.movs || []), ...(f.propinas || [])].map(m => m.mid)), claves = new Set((f.movs || []).map(movClave).filter(Boolean));
   const movs = op.movs.filter(m => !hay.has(m.mid) && !claves.has(movClave(m)) && !quitados.has(m.mid)), props = op.props.filter(m => !hay.has(m.mid));
   if (movs.length || props.length) await db.doc("turno/actual").update(cajaSuma(f, {movs, props}));
+  porRepasar.delete(op);
 }).catch(() => setTimeout(cajaRepasa, 5000, op));
+// La caja se cerró antes de repasar: si el cierre no trae el apunte, se avisa para ponerlo a mano
+async function faltaEnCierre(op){
+  const c = (await db.doc("cierres/c" + op.turno).get()).data(); if (!c) return;
+  const hay = new Set([...(c.movs || []).map(m => m.mid), ...(c.propIds || [])]), claves = new Set((c.movs || []).map(movClave).filter(Boolean));
+  const movs = op.movs.filter(m => !hay.has(m.mid) && !claves.has(movClave(m)) && !quitados.has(m.mid)), props = Array.isArray(c.propIds) ? op.props.filter(m => !hay.has(m.mid)) : [];
+  if (movs.length || props.length) noLlega({...op, movs, props});
+}
+// Antes de cerrar: lo que se acaba de apuntar aquí se repasa ya, y se traen los cobros que haya hecho el otro aparato
+async function cajaAlDia(){
+  if (porRepasar.size){
+    await new Promise(z => setTimeout(z, Math.max(0, 1500 - (Date.now() - Math.max(...[...porRepasar].map(op => op.hecho))))));
+    for (const op of [...porRepasar]) await withTimeout(cajaRepasa(op));
+  }
+  await withTimeout(Promise.all(["orders", "deudas", "tienda_pedidos"].map(c => db.collection(c).get())));
+}
 // Quitar o cambiar apuntes: primero los que aún están en cola y luego los que ya están en la base
 async function cajaMovs(fn){
   for (let i = 0; flushing && i < 80; i++) await new Promise(r => setTimeout(r, 100));
@@ -3272,9 +3313,9 @@ function renderMise(){
   const recent = closes.filter(c => (c.closedAt||0) >= since && c.productos);
   if (!recent.length){ $("#miseBox").innerHTML = `<div class="empty">Tras unos días cerrando caja te diré qué dejar preparado antes de abrir y cuál es vuestra hora punta.</div>`; return; }
   const wd = new Date().getDay();
-  const same = recent.filter(c => new Date(c.openedAt).getDay() === wd);
+  const same = recent.filter(c => diasDe(c).some(d => new Date(d + "T12:00").getDay() === wd));
   const base = same.length >= 2 ? same : recent;
-  const days = new Set(base.map(c => dayKey(c.openedAt))).size || 1;
+  const days = new Set(base.flatMap(diasDe)).size || 1;
   const sum = {matcha:0, coldbrew:0, batch:0, espresso:0, leche:0, coco:0, cocina:{}};
   const hours = {};
   base.forEach(c => {
@@ -3303,7 +3344,7 @@ function renderBarra(){
   const list = abiertos("nuevo").sort((a,b) => turnoDe(a)-turnoDe(b));
   const bc = $("#barCount"), bt = String(list.length || ""); if (bc.textContent !== bt) bc.textContent = bt;   // igual que antes: no se toca
   renderProduction(list.filter(o => !aunNo(o))); renderMise();
-  const sa = shiftAgg().espera;
+  const sa = ((diasTurno() || []).find(d => d.day === dayKey()) || shiftAgg()).espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";
   if (!list.length) $("#barGrid").innerHTML = `<div class="empty${gotOrders ? " calma" : ""}" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
   else pintaComandas(list.map(o => {
@@ -3451,10 +3492,11 @@ $("#denoms").addEventListener("input", e => {
 function renderArqueo(){
   const s = shiftSummary(); if (!s){ $("#arqueo").innerHTML = ""; return; }
   const c = countedCents(), diff = c - s.esperado;
-  const txt = diff === 0 ? "Cuadra" : (diff > 0 ? "Sobran " : "Faltan ") + eurC(Math.abs(diff));
+  const sin = !c && s.esperado > 0;   // aún no se ha contado nada: no es que falte dinero
+  const txt = sin ? "Sin contar" : diff === 0 ? "Cuadra" : (diff > 0 ? "Sobran " : "Faltan ") + eurC(Math.abs(diff));
   $("#arqueo").innerHTML = `<div><span>Contado</span><b>${eurC(c)}</b></div>
     <div><span>Debe haber</span><b>${eurC(s.esperado)}</b></div>
-    <div><span>Diferencia</span><span class="diff ${diff === 0 ? "ok" : "bad"}">${txt}</span></div>`;
+    <div><span>Diferencia</span><span class="diff ${sin ? "" : diff === 0 ? "ok" : "bad"}">${txt}</span></div>`;
   const fh = Math.round(cfg("fondoHabitual", 150)*100), out = c - fh;
   $("#sacarLive").innerHTML = !closeExpress && out > 0 ? retiradaHTML(Object.fromEntries(DENOMS_C.map((d,i) => [d, counts[i]||0])), out).replace("Saca del cajón", `Para dejar ${eurC(fh)} de fondo, saca`) : "";
   if (dineroOn() && view === "cierre") renderCierrePasos(s, c);
@@ -3527,7 +3569,7 @@ function renderCierrePasos(s, c){
     <div><span>Entradas del turno</span><b>+${eurC(s.entradas)}</b></div>
     <div><span>Salidas del turno</span><b>−${eurC(s.salidas)}</b></div>`;
   const r = repartoActual(), fc = fondoCierre();
-  $("#cierreReparto").innerHTML = (r.piezas
+  $("#cierreReparto").innerHTML = !c && s.esperado > 0 ? `<p class="hint">Cuenta el cajón y aquí verás qué se queda y qué va a casa.</p>` : (r.piezas
     ? `<p class="hint">Toca una pieza para pasarla al otro lado.</p><div class="reparto">${colHTML("cajon", "Se queda en el cajón", r.queda)}${colHTML("casa", "Va a casa", r.aCasa)}</div>`
     : `<div class="sacar"><div><span>Se queda en el cajón</span><b>${eurC(Math.min(c, fc))}</b></div><div><span>Va a casa</span><b>${eurC(r.aCasaC)}</b></div>
        <p class="hint">Con «Solo el total» no hay piezas: cuenta billete a billete para saber qué monedas dejar.</p></div>`)
@@ -3560,18 +3602,25 @@ function resumenTxt(c){
   const top = Object.values(c.productos||{}).sort((a,b) => b.qty - a.qty).slice(0, 5), gs = unpaidGroups();
   const falta = insumos.filter(i => { try { const st = insState(i); return st.usedBy && st.left !== null && st.left <= (Number(i.minimo)||0); } catch(e){ return false; } }).map(i => i.nombre);
   const biz = cents(c.ventasBizum), debe = cents(c.ventasDebe), dif = cents(c.diferencia), ds = (c.desc && c.desc.c) || 0;
-  return [`*Utopía · ${new Date(c.openedAt).toLocaleDateString("es-ES", {weekday:"long", day:"numeric", month:"long"})}*`,
+  const ds2 = diasDe(c), largo = d => new Date(d + "T12:00").toLocaleDateString("es-ES", {weekday:"long", day:"numeric", month:"long"});
+  return [`*Utopía · ${ds2.length > 1 ? `del ${diaLargo(ds2[0] + "T12:00")} al ${diaLargo(ds2[ds2.length-1] + "T12:00")}` : largo(ds2[0])}*`,
     `Ventas: ${eur(c.ventas)} · ${c.pedidos||0} pedidos`, `${eurC(cents(c.ventas) - biz - debe)} en efectivo · ${eurC(biz)} Bizum${debe ? ` · ${eurC(debe)} sin cobrar` : ""}`,
     ds ? `${eurC(ds)} en descuentos` : "", c.contado !== undefined ? (dif ? `Caja: ${dif > 0 ? "sobran" : "faltan"} ${eurC(Math.abs(dif))}` : "Caja: cuadra") : "",
     top.length ? `\n*Lo más vendido*\n${top.map(p => `${p.name} ${p.qty}`).join("\n")}` : "",
     gs.length ? `\n*Falta por cobrar*\n${gs.map(g => `${g.name} ${eurC(g.tc)}`).join("\n")}` : "", falta.length ? `\n*Hay que comprar*\n${falta.join("\n")}` : ""].filter(Boolean).join("\n");
 }
+// Caja abierta desde otro día: se avisa, no se cierra sola
+function pintaVieja(){
+  const d = cajaVieja() ? diasTurno() : null;
+  const h = cajaVieja() ? `<b>La caja lleva abierta desde el ${diaLargo(shift.openedAt)}.</b> ${d ? `Vendido: ${d.map(x => `${diaLargo(x.t)}, ${eurC(x.ventas)}`).join(" · ")}. ` : ""}Cuenta el cajón y ciérrala antes de empezar otro día: si algo no cuadra, sabrás de qué día es.${webOn() ? " Mientras siga abierta, los clientes pueden pedir con el QR aunque no estéis." : ""}` : "";
+  document.querySelectorAll("[data-vieja]").forEach(b => { b.hidden = !h; setHTML(b, h); });
+}
 function renderCierre(){
   const open = !!(shift && shift.open);
-  if (open) renderRepaso();
+  if (open){ renderRepaso(); pintaVieja(); }
   $("#cierreSec").hidden = !open; $("#cierreCerrada").hidden = open || !gotShift;
   pendOk();
-  if (open){ $("#cierreDesde").textContent = "caja abierta desde las " + hhmm(shift.openedAt); renderArqueo(); return; }
+  if (open){ $("#cierreDesde").textContent = "caja abierta " + cajaDesde(); renderArqueo(); return; }
   const c = lastClose(), fc = fondoCierre();
   let h = `<section><div class="ticket"><p class="hint">La caja está cerrada. Ábrela en Caja para empezar el turno.</p><button type="button" class="btn" data-cgo="caja">Ir a Caja</button></div></section>`;
   if (c && numOk(c.aCasa)){
@@ -3652,9 +3701,12 @@ function faltanEnCasaHTML(traer, vaCasa){
 const conCeros = (n, v) => ({...Object.fromEntries(Object.keys(v||{}).map(k => [k, 0])), ...n});
 const setHTML = (el, h) => { if (el._h !== h){ el._h = h; el.innerHTML = h; } };   // sin repintar si no cambia (no se pierde lo que se está escribiendo)
 const SITIOS = {cajon:"Cajón", casa:"Casa", banco:"Banco"};
+const SAL_EXPLICA = {ingreso:"Lleváis billetes de casa al banco. Baja Casa, sube Banco y el total no cambia.", pago:"Pagáis café, leche, vasos… Baja el total. Sale también en Gastos: no lo apuntes allí otra vez.",
+  cambio:"Lleváis dinero de casa al cajón. El total no cambia.", beneficio:"Os quedáis dinero para vosotros. Baja el total, pero no cuenta como gasto.",
+  entrada:"Ponéis dinero vuestro. Sube el total, pero no cuenta como venta.", cuadre:"Has contado y no coincide con lo que dice la app: pon lo que hay de verdad y sigue desde ahí."};
 function syncSalForm(){
   const acc = $("#salAcc").value, open = !!(shift && shift.open), conSitio = !["ingreso","cambio"].includes(acc);
-  $("#salSitioBox").hidden = !conSitio;
+  $("#salSitioBox").hidden = !conSitio; $("#salExplica").textContent = SAL_EXPLICA[acc] || "";
   $("#salSitioTxt").textContent = ({pago:"Se paga desde", beneficio:"Sale de", entrada:"Entra en", cuadre:"Qué has contado"})[acc] || "";
   $("#salSitio").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sitio === salSitio)));
   $("#salCatBox").hidden = acc !== "pago";
@@ -3677,14 +3729,14 @@ function renderSaldos(){
   const k = (id, v, lbl, extra = "", cls = "") => `<div class="kpi ${cls}${v !== null && v < 0 ? " neg" : ""}" data-sal="${id}"><b>${v === null ? "—" : eurC(v)}</b><span>${lbl}</span>${extra}</div>`;
   const ds = [...new Set([...Object.keys(ideal), ...Object.keys(pz || {})].map(Number))].filter(d => (pz && pz[d]) || ideal[d]).sort((a,b) => b-a);
   const piezas = pz ? `<div class="piezas">${ds.map(d => { const n = pz[d]||0, i = ideal[d]||0;
-      return `<span class="pieza${n < i ? " corta" : ""}" data-pieza="${d}">${n} × ${nombrePieza(d)}${n < i ? ` · faltan ${i - n}` : ""}</span>`; }).join("")}</div>
-      <span>${open ? "Piezas del último cierre: con la caja abierta van cambiando." : `En rojo, lo que falta para el fondo de ${eurC(piezasValor(ideal))}.`}</span>`
+      return `<span class="pieza${n < i && !open ? " corta" : ""}" data-pieza="${d}">${n} × ${nombrePieza(d)}${n < i && !open ? ` · faltan ${i - n}` : ""}</span>`; }).join("")}</div>
+      <span>${open ? "Esto es lo que quedó en el último cierre: con la caja abierta va cambiando." : `En rojo, lo que falta para el fondo de ${eurC(piezasValor(ideal))}.`}</span>`
     : `<span><br>El último cierre no guardó las piezas.</span>`;
   const suelto = pz && !open ? s.cajon - piezasValor(pz) : 0, fdif = piezasValor(ideal) !== fondoCierre();
   $("#salKpis").innerHTML = k("cajon", s.cajon, open ? "en el cajón · caja abierta, lo que debe haber" : "en el cajón", piezas + (suelto ? `<span>${suelto > 0 ? `Y ${eurC(suelto)} más sin contar por piezas (traídos de casa).` : `Faltan ${eurC(-suelto)} que salieron sin apuntar qué piezas.`}</span>` : "")
       + (fdif ? `<span class="warn">El fondo de Ajustes (${eurC(fondoCierre())}) no coincide con el reparto de monedas (${eurC(piezasValor(ideal))}).</span>` : ""), "wide")
     + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco")
-    + k("total", s.total, "en total", "", "key wide");
+    + k("total", s.total, "en total, sumando todo", "", "key wide");
   setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
     + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
       <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>` : ""));
@@ -4052,7 +4104,7 @@ function renderCaja(){
   $("#shiftSec").hidden = !open;
   if (open){
     const s = shiftSummary();
-    $("#shiftSince").textContent = "desde las " + hhmm(shift.openedAt);
+    $("#shiftSince").textContent = cajaDesde(); pintaVieja();
     $("#tipTotal").textContent = s.propTot ? eurC(s.propTot) : "";
     $("#cashStats").innerHTML = `
       <div class="kpi"><b>${eurC(s.fondo)}</b><span>fondo inicial</span></div>
@@ -4065,7 +4117,7 @@ function renderCaja(){
       <div class="kpi key"><b>${eurC(s.esperado)}</b><span>debe haber en el cajón</span></div>`;
     $("#movCount").textContent = s.movs.length ? `${s.movs.length} · −${eurC(s.salidas)} +${eurC(s.entradas)}` : "";
     $("#movList").innerHTML = s.movs.length ? s.movs.slice().sort((a,b) => b.t-a.t).map(m => `<div class="mov">
-        <span class="mins">${hhmm(m.t)}</span><span class="c">${esc(m.concepto || (m.tipo === "salida" ? "Salida" : "Entrada"))}${m.gastoId ? ' <span class="tag food">Gasto</span>' : ""}</span>
+        <span class="mins">${dayKey(m.t) === dayKey() ? "" : dmy(m.t) + " · "}${hhmm(m.t)}</span><span class="c">${esc(m.concepto || (m.tipo === "salida" ? "Salida" : "Entrada"))}${m.gastoId ? ' <span class="tag food">Gasto</span>' : ""}</span>
         <span class="${m.tipo === "salida" ? "out" : "in"}">${m.tipo === "salida" ? "−" : "+"}${eur(m.importe)}</span>
         <button type="button" class="btn ghost danger" data-delmov="${m.t}">Quitar</button></div>`).join("")
       : `<div class="empty">Sin movimientos. Apunta aquí lo que sacas para compras o lo que metes de cambio.</div>`;
@@ -4076,7 +4128,7 @@ function renderCaja(){
   const list = closes.slice().sort((a,b) => (b.closedAt||0)-(a.closedAt||0)).slice(0, 15);
   $("#closesList").innerHTML = list.length ? list.map(c => {
     const d = cents(c.diferencia);
-    return `<div class="list-row"><b>${dmy(c.closedAt)} · ${hhmm(c.openedAt)}–${hhmm(c.closedAt)}</b><b>${eur(c.ventas)}</b>
+    return `<div class="list-row"><b>${dayKey(c.openedAt) === dayKey(c.closedAt) ? `${dmy(c.closedAt)} · ${hhmm(c.openedAt)}–${hhmm(c.closedAt)}` : `${dmy(c.openedAt)} ${hhmm(c.openedAt)} – ${dmy(c.closedAt)} ${hhmm(c.closedAt)}`}</b><b>${eur(c.ventas)}</b>
       <span class="meta">${c.pedidos} pedidos · fondo ${eur(c.fondo)} · contado ${eur(c.contado)} · <span class="${d === 0 ? "ok" : "bad"}">${d === 0 ? "cuadró" : (d > 0 ? "sobraron " : "faltaron ") + eurC(Math.abs(d))}</span>${Array.isArray(c.ediciones) && c.ediciones.length ? ` · corregido el ${dmy(c.ediciones[c.ediciones.length-1].t)}` : ""}${c.nota ? ` · ${esc(c.nota)}` : ""}</span>${dineroOn() && c.id ? `<button type="button" class="btn ghost small" data-corrige="${esc(c.id)}" style="grid-column:1/-1;justify-self:start">Corregir</button>` : ""}</div>`;
   }).join("") : `<div class="empty">Aquí aparecerá cada cierre de caja con sus ventas y si cuadró.</div>`;
   renderCor();
@@ -4239,7 +4291,7 @@ $("#openBtn").addEventListener("click", () => {
   openShift(isNaN(v) ? fondoAuto().v : cents(v)/100, $("#openBtn"));
 });
 $("#bannerBtn").addEventListener("click", () => {
-  if (shift && shift.open){ location.hash = "caja"; return; }
+  if (shift && shift.open){ location.hash = dineroOn() ? "cierre" : "caja"; return; }
   openShift(fondoAuto().v, $("#bannerBtn"));
 });
 $("#movBtn").addEventListener("click", async () => {
@@ -4276,6 +4328,7 @@ $("#closeBtn").addEventListener("click", e => {
     if (outbox.length){ await flushOutbox(); if (outbox.length){ toast("Hay cambios sin enviar: espera a tener conexión para cerrar la caja"); return; } }
     btn.disabled = true;
     try {
+      await cajaAlDia();
       // La caja como está ahora en la base: puede haberla cerrado o apuntado algo el otro aparato
       const f = (await db.doc("turno/actual").get()).data();
       if (!f || !f.open || f.openedAt !== shift.openedAt){ toast("Esta caja ya la ha cerrado el otro aparato"); return; }
@@ -4284,7 +4337,8 @@ $("#closeBtn").addEventListener("click", e => {
       pendOk();
       const desglose = {}; DENOMS.forEach((d,i) => { if (counts[i]) desglose[String(d)] = counts[i]; });
       // Bizum cobrado aparte (deudas, tienda, pedidos de otro turno): se guarda con el cierre para contarlo una vez aunque se borren los pedidos
-      const fuera = bizumFueraCierre(now), extra = {bizumFuera:fuera.c/100, bizumFueraIds:fuera.ids, bizumIds:Object.keys(bizumTurno())};
+      const fuera = bizumFueraCierre(now), extra = {bizumFuera:fuera.c/100, bizumFueraIds:fuera.ids, bizumIds:Object.keys(bizumTurno()), propIds:(shift.propinas || []).map(m => m.mid).filter(Boolean)}, dias = diasTurno();
+      if (dias) extra.dias = dias.map(({day, t, ventas, n, propinas, bizum, productos, horas, vueltas, espera, invit, fidel, desc, pares, mins}) => ({day, t, ventas:ventas/100, pedidos:n, propinas:propinas/100, ventasBizum:bizum/100, productos, horas, vueltas, espera, invit, fidel, desc, pares, mins}));
       const nuevo = dineroOn(), r = nuevo ? repartoActual() : null;
       if (nuevo) Object.assign(extra, {queda:piezasEur(r.queda), aCasa:r.aCasaC/100, nota:$("#cierreNota").value.trim()});
       await db.collection("cierres").doc("c" + shift.openedAt).set({...extra,   // un cierre por caja: si hay que repetir, es el mismo
@@ -4342,7 +4396,7 @@ function renderMesRes(){
   const f = (k, t, resta) => { const d = a[k] - b[k], v = x => resta && x ? "−" + eurC(x) : eurC(x).replace("-", "−"), bien = resta ? d <= 0 : d >= 0;
     return `<tr data-r="${k}"${k === "limpio" ? ' class="tot"' : ""}><th scope="row">${t}</th><td>${v(a[k])}</td><td>${v(b[k])}</td><td${d ? ` style="color:var(${bien ? "--ready" : "--danger"})"` : ""}>${d ? (d > 0 ? "+" : "−") + eurC(Math.abs(d)) : "="}</td></tr>`; };
   $("#mesTabla").innerHTML = `<thead><tr><th></th><th>${esc(corto(a.label))}</th><th>${esc(corto(b.label))}</th><th>Cambio</th></tr></thead><tbody>${f("cafe", "Cafetería")}${f("tienda", "Tienda")}${f("ccafe", "Coste de lo vendido", true)}${f("ctienda", "Coste de la tienda", true)}${f("otros", "Otros gastos", true)}${f("fijo", "Gastos fijos", true)}${f("limpio", "Queda limpio")}</tbody>`;
-  $("#mesNota").textContent = (monthOffset === 0 ? `El mes va por el día ${new Date().getDate()} y se compara con el anterior entero. ` : "") + "La tienda cuenta cuando se cobra. Las compras de producto no se restan aparte: ya van en los costes.";
+  $("#mesNota").textContent = (monthOffset === 0 ? `El mes va por el día ${new Date().getDate()} y se compara con el anterior entero. ` : "") + "La tienda cuenta cuando se cobra. Las compras de producto no se restan aparte: ya van en los costes. Esto es lo que ganáis; el dinero que tenéis está en Saldos.";
 }
 function renderGastos(){
   const r = monthRange(monthOffset);
@@ -4361,7 +4415,7 @@ function renderGastos(){
     <div class="kpi"><b>${eurC(cv.c)}</b><span>coste de lo vendido${ms.ventas ? ` · ${Math.round(cv.c/ms.ventas*100)}%` : ""}<br><span class="mins">ingredientes, vaso, pegatina, hielo, agua… (también lo invitado)${cv.sin ? ` · ${cv.sin} sin receta o sin precio` : ""}</span></span></div>
     <div class="kpi"><b>${eurC(otros)}</b><span>otros gastos<br><span class="mins">limpieza, reparaciones…</span></span></div>
     <div class="kpi"><b>${eurC(fijo)}</b><span>gastos fijos</span></div>
-    <div class="kpi key ${ben < 0 ? "neg" : "pos"}"><b>${eurC(ben)}</b><span>beneficio${margen !== null ? ` · ${margen}% de las ventas` : ""}</span></div>
+    <div class="kpi key ${ben < 0 ? "neg" : "pos"}"><b>${eurC(ben)}</b><span>beneficio de la cafetería, sin la tienda${margen !== null ? ` · ${margen}% de las ventas` : ""}</span></div>
     <div class="kpi"><b>${eurC(compras)}</b><span>compras de suministros este mes<br><span class="mins">dinero que ha salido; no se resta dos veces</span></span></div>`;
   // Por categoría (gastos del mes + fijos)
   const byCat = {};
@@ -4379,7 +4433,7 @@ function renderGastos(){
     const ratio = Math.min(.95, (cv.c + otros)/ms.ventas), contrib = 1 - ratio;
     const needV = fijo / contrib, perDay = needV / Math.max(Math.round(cfg("diasSemana", 6)*4.33), 1);
     const pedDay = Math.ceil(perDay / ticket);
-    out.push(sug(ben < 0 ? "warn" : "", `Punto de equilibrio: ${eurC(Math.round(needV))} al mes`, `Con lo que te cuesta cada venta este mes (${Math.round(ratio*100)}%) y tus fijos, necesitas vender unos ${eurC(Math.round(perDay))} por día abierto, unos ${pedDay} pedidos con tu ticket medio de ${eurC(Math.round(ticket))}.`));
+    out.push(sug(ben < 0 ? "warn" : "", `Para no perder dinero: vende ${eurC(Math.round(needV))} al mes`, `Con lo que te cuesta cada venta este mes (${Math.round(ratio*100)}%) y tus fijos, necesitas vender unos ${eurC(Math.round(perDay))} por día abierto, unos ${pedDay} pedidos de ${eurC(Math.round(ticket))}. Cuenta con que abrís ${cfg("diasSemana", 6)} días a la semana.`));
   } else if (!fijos.length){
     out.push(sug("", "Añade tus gastos fijos", "Con el alquiler, autónomos y suministros del local la app te dice cuánto tienes que vender al día para no perder dinero."));
   }
@@ -4947,7 +5001,7 @@ function renderDatos(){
   $("#statKpis").innerHTML = `
     <div class="kpi key"><b>${eurC(m.ventas)}</b><span>ventas${m.bizum ? ` · ${eurC(m.bizum)} por Bizum` : ""}</span></div>
     <div class="kpi"><b>${m.n}</b><span>pedidos · ${units} productos</span></div>
-    <div class="kpi"><b>${eurC(m.n ? Math.round(m.ventas/m.n) : 0)}</b><span>ticket medio</span></div>
+    <div class="kpi"><b>${eurC(m.n ? Math.round(m.ventas/m.n) : 0)}</b><span>de media por pedido</span></div>
     <div class="kpi"><b>${dayList.length ? eurC(Math.round(m.ventas/dayList.length)) : eur(0)}</b><span>media por día abierto</span></div>
     ${best && dayList.length > 1 ? `<div class="kpi"><b>${eurC(best[1].ventas)}</b><span>mejor día · ${dmy(best[1].t)}</span></div>` : ""}
     ${m.espera.n ? `<div class="kpi ${m.espera.over/m.espera.n > .2 ? "neg" : ""}"><b>${fmtWait(m.espera.s/m.espera.n)}</b><span>espera media en cafetera · ${Math.round(m.espera.over/m.espera.n*100)}% más de 5 min</span></div>` : ""}
@@ -5006,7 +5060,7 @@ function insState(ins){
   const window14 = Date.now() - 14*86400000;
   let recent = closes.filter(c => (c.closedAt||0) >= window14);
   if (!recent.length) recent = closes.slice().sort((a,b) => (b.closedAt||0) - (a.closedAt||0)).slice(0, 4);   // tras unas semanas cerrados, lo de los últimos días abiertos
-  const days = new Set(recent.map(c => dayKey(c.openedAt))).size;
+  const days = new Set(recent.flatMap(diasDe)).size;
   const used14 = recent.reduce((a,c) => a + useOf(ins.id, c.productos), 0);
   const perDay = days ? used14/days : null;
   let left = null;
@@ -5483,7 +5537,7 @@ function renderCombos(){
 function renderSlow(){
   const from = Date.now() - 21*86400000;
   const recent = closes.filter(c => (c.closedAt||0) >= from);
-  const days = new Set(recent.map(c => dayKey(c.openedAt))).size;
+  const days = new Set(recent.flatMap(diasDe)).size;
   if (days < 5){ $("#slowSugs").innerHTML = `<div class="empty">Con al menos 5 días de cierres de caja te diré qué productos no salen y qué hacer con ellos (llevas ${days}).</div>`; return; }
   const m = merge(recent.map(c => ({day:dayKey(c.openedAt), t:c.openedAt, ventas:cents(c.ventas), n:c.pedidos||0, productos:c.productos||{}, horas:{}})));
   const avail = menu.filter(isOn);
@@ -5542,7 +5596,7 @@ function informeData(){
   const all = merge(recs), totV = all.ventas/100, dias = Object.keys(all.days).length;
   const totG = meses.reduce((a,m) => a + m[5] + m[6], 0), totB = meses.reduce((a,m) => a + m[7], 0);
   const cs = closes.slice().sort((a,b) => a.openedAt - b.openedAt);
-  const cierres = cs.map(c => { const e = c.espera || {}; return [fmtD(c.openedAt), hhmm(c.openedAt), hhmm(c.closedAt), c.pedidos||0, Number(c.ventas)||0, Number(c.ventasBizum)||0, c.pedidos ? r2(c.ventas/c.pedidos) : 0, Number(c.propinas)||0, Number(c.entradas)||0, Number(c.salidas)||0, Number(c.esperado)||0, Number(c.contado)||0, Number(c.diferencia)||0, e.n ? Math.round(e.s/e.n/6000)/10 : ""]; });
+  const cierres = cs.map(c => { const e = c.espera || {}; return [diasDe(c).map(d => fmtD(d + "T12:00")).join(" y "), (dayKey(c.openedAt) === dayKey(c.closedAt) ? "" : dmy(c.openedAt) + " ") + hhmm(c.openedAt), hhmm(c.closedAt), c.pedidos||0, Number(c.ventas)||0, Number(c.ventasBizum)||0, c.pedidos ? r2(c.ventas/c.pedidos) : 0, Number(c.propinas)||0, Number(c.entradas)||0, Number(c.salidas)||0, Number(c.esperado)||0, Number(c.contado)||0, Number(c.diferencia)||0, e.n ? Math.round(e.s/e.n/6000)/10 : ""]; });
   const horas = Object.entries(all.horas||{}).map(([h, v]) => [Number(h), v]).sort((a,b) => a[0]-b[0]).map(([h, v]) => [`${h}:00`, v.n||0, r2((v.c||0)/100)]);
   const wd = {}; recs.forEach(x => { const d = new Date(x.day+"T12:00").getDay(); const w = wd[d] || (wd[d] = {days:new Set(), n:0, c:0}); w.days.add(x.day); w.n += x.n||0; w.c += x.ventas||0; });
   const semana = [1,2,3,4,5,6,0].filter(d => wd[d]).map(d => { const w = wd[d], v = w.c/100; return [WEEKDAYS_FULL[d], w.days.size, w.n, r2(v), r2(v/w.days.size)]; });
@@ -5693,7 +5747,7 @@ function updateBanner(){
   const open = !!(shift && shift.open);
   let txt = "", btn = "";
   if (gotShift && !open){ txt = "La caja no está abierta: estas ventas no se sumarán a ningún turno."; btn = `Abrir con ${eur(fondoAuto().v)}`; }
-  else if (open && dayKey(shift.openedAt) !== dayKey()){ txt = `La caja sigue abierta desde el ${dmy(shift.openedAt)}. Ciérrala para que cada día salga bien en los números.`; btn = "Ir a Caja"; }
+  else if (cajaVieja()){ txt = `La caja lleva abierta desde el ${diaLargo(shift.openedAt)}. Cuéntala y ciérrala; luego abre la de hoy.`; btn = "Ir a cerrarla"; }
   $("#shiftBanner").hidden = !txt;
   $("#bannerTxt").textContent = txt; $("#bannerBtn").textContent = btn;
   $("#cupsToggle").setAttribute("aria-pressed", String(vasosCaja()));
@@ -5837,7 +5891,7 @@ function renderSetup(){
         <div class="field"><label for="cf3">Días que abrís a la semana</label><select id="cf3">${[1,2,3,4,5,6,7].map(n => `<option ${n === cfg("diasSemana", 6) ? "selected" : ""}>${n}</option>`).join("")}</select></div>
       </div>
       <label class="check"><input type="checkbox" id="cf5" ${vasosCaja() ? "checked" : ""}> Mientras cobro, preparo yo los vasos (hielo, leche fría y nombre) para que en la cafetera solo se añada el espresso o el matcha</label>
-      ${open ? `<p class="hint">La caja ya está abierta desde las ${hhmm(shift.openedAt)}.</p>` : `<label class="check"><input type="checkbox" id="cf4"${config && config.setupDone ? "" : " checked"}> Abrir la caja ahora con este fondo</label>`}</div>`;
+      ${open ? `<p class="hint">La caja ya está abierta ${cajaDesde()}.</p>` : `<label class="check"><input type="checkbox" id="cf4"${config && config.setupDone ? "" : " checked"}> Abrir la caja ahora con este fondo</label>`}</div>`;
   } else {
     body = barraOnly
       ? `<div class="card"><h2>Listo para la cafetera</h2><p class="hint">En esta pantalla verás cada bebida con el nombre del cliente y un aviso al llegar. Toca la pantalla una vez para activar el sonido. La carta, precios y caja se configuran desde el móvil de caja.</p></div>`
@@ -6027,7 +6081,7 @@ function pintaMins(donde){
 const lateWarned = new Set();
 setInterval(() => {
   tocaYa();
-  pintaMins(document);
+  pintaMins(document); if (gotShift) updateBanner();   // la app puede pasar la noche abierta: el aviso de la caja sale al cambiar de día
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){
     const late = abiertos("nuevo").filter(o => mins(turnoDe(o)) >= 5 && !lateWarned.has(o.id));
