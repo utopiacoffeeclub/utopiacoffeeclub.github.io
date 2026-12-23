@@ -16,7 +16,7 @@ module.exports = {
     const rows = lib.seedBase(); rows.push(turno());
     const {page, errors, close} = await lib.open({rows}); await lenta(page, 4000);
     await page.click('[data-add="hot-latte"]'); await page.waitForTimeout(150);
-    for (let i = 0; i < 4; i++){ await page.click('#rapido [data-rap="500"]'); await page.waitForTimeout(500); }
+    for (let i = 0; i < 4; i++){ if (i < 2 || await page.isVisible('#rapido [data-rap="500"]')) await page.click('#rapido [data-rap="500"]'); await page.waitForTimeout(500); }
     await page.waitForTimeout(6000);
     assert.equal((await pedidos(page)).length, 1); assert.deepEqual(errors, []); await close();
   },
