@@ -11,25 +11,37 @@
 @font-face{font-family:"Bebas Neue";src:url("fonts/bebas.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url("fonts/barlow-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url("fonts/barlow-600.woff2") format("woff2");font-weight:600 700;font-style:normal;font-display:swap}
-:root{--bg:#f1e9db;--surface:#faf5ec;--ink:#5e0f1c;--text:#3b0a12;--muted:#8a4a52;--line:#dcc6bd}
+:root{--bg:#f1e9db;--surface:#faf5ec;--ink:#5e0f1c;--text:#3b0a12;--muted:#8a4a52;--line:#dcc6bd;--oro:#b88a3e;--sh1:0 1px 2px rgba(94,15,28,.05),0 6px 16px -10px rgba(94,15,28,.22)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-size:19px;line-height:1.45;
   padding:20px max(18px,env(safe-area-inset-right,0px)) 60px max(18px,env(safe-area-inset-left,0px))}
 main{max-width:640px;margin:0 auto}
-.brand{font-family:"Bebas Neue",Impact,sans-serif;color:var(--ink);font-size:1.3rem;letter-spacing:.2em;text-decoration:none}
+.brand{font-family:"Bebas Neue",Impact,sans-serif;color:var(--ink);font-size:1.3rem;letter-spacing:.2em;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+h1::after{content:"";display:block;width:72px;height:2px;background:var(--oro);margin:12px 0 14px}
 h1{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--ink);font-size:2.8rem;line-height:1;letter-spacing:.04em;margin:14px 0 6px}
-h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--ink);font-size:1.6rem;letter-spacing:.06em;margin:28px 0 6px;border-top:1px solid var(--line);padding-top:16px}
+h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--ink);font-size:1.6rem;letter-spacing:.06em;line-height:1;margin:36px 0 10px;display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;min-width:24px;height:1px;background:var(--ink);opacity:.55}
 p{margin:0 0 10px}
 ul{margin:0 0 10px;padding-left:22px}
 li{margin-bottom:4px}
 a{color:var(--ink)}
 .lead{color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.card{background:var(--surface);box-shadow:var(--sh1);border-radius:12px;padding:16px;margin:10px 0}
 .card p:last-child{margin-bottom:0}
 table{border-collapse:collapse;width:100%;font-size:.95em}
 th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:600}
 .wrap{overflow-x:auto}
+/* En el móvil cada caso es un bloque: tres columnas estrechas se leen mal */
+@media (max-width:560px){
+  table,tbody,tr,td{display:block}
+  tr:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  td{padding:0 0 4px;border:0}
+  td:first-child{color:var(--ink);font-weight:700;font-size:1.1em}
+  td:nth-child(3){color:var(--muted)}
+  td:nth-child(3)::before{content:"Para: "}
+}
 .small{color:var(--muted);font-size:.9rem}
 </style>
 </head>
@@ -45,20 +57,20 @@ th{color:var(--muted);font-weight:600}
   <h2>Qué datos usamos y para qué</h2>
   <div class="wrap"><table>
     <tr><th>Cuándo</th><th>Qué datos</th><th>Para qué</th></tr>
-    <tr><td>Pides en la cafetería</td><td>El nombre que escribas y lo que pides</td><td>Preparar tu pedido y llamarte para recogerlo</td></tr>
+    <tr><td>Pides en la cafetería</td><td>El nombre que escribas, lo que pides y la hora a la que lo recoges</td><td>Preparar tu pedido, cobrarlo y llamarte para recogerlo</td></tr>
     <tr><td>Pides en la tienda (café en grano y chocolate)</td><td>Nombre, correo electrónico, lo que pides y la nota que quieras dejar</td><td>Preparar tu pedido, avisarte cuando esté listo y cobrarlo al recogerlo</td></tr>
-    <tr><td>Eres cliente habitual</td><td>Tu nombre, lo que sueles pedir, tus visitas y, si tienes, tu bono</td><td>Atenderte más rápido en el mostrador</td></tr>
+    <tr><td>Cada vez que nos compras en la cafetería</td><td>Tu nombre, lo que sueles pedir, la fecha y el importe de tus visitas y, si tienes, tu bono o lo que quede por pagar</td><td>Atenderte más rápido, contar tus visitas para la bebida gratis y llevar las cuentas</td></tr>
   </table></div>
-  <p>No pedimos datos de pago: se paga en el local, en efectivo o por Bizum. No hacemos perfiles ni tomamos decisiones automáticas con tus datos, y no te enviamos publicidad.</p>
+  <p>No pedimos datos de pago: se paga en el local, en efectivo o por Bizum. No tomamos decisiones automáticas con tus datos ni te enviamos publicidad.</p>
 
   <h2>Con qué base legal</h2>
-  <p>Tratamos tus datos porque son necesarios para atender el pedido que nos haces (artículo 6.1.b del Reglamento General de Protección de Datos). Guardar el pedido habitual de un cliente se basa en nuestro interés legítimo de atenderle mejor (artículo 6.1.f); puedes oponerte cuando quieras.</p>
+  <p>Tratamos tus datos porque son necesarios para atender el pedido que nos haces (artículo 6.1.b del Reglamento General de Protección de Datos). Guardar lo que sueles pedir y tus visitas se basa en nuestro interés legítimo de atenderle mejor (artículo 6.1.f); puedes oponerte cuando quieras.</p>
 
   <h2>Cuánto tiempo los guardamos</h2>
   <ul>
-    <li><b>Pedidos de cafetería:</b> se borran solos a los pocos días.</li>
-    <li><b>Pedidos de tienda:</b> mientras gestionamos el pedido y, una vez entregado o cancelado, solo el tiempo necesario para atender posibles reclamaciones.</li>
-    <li><b>Clientes habituales:</b> mientras sigas viniendo, o hasta que nos pidas que lo borremos.</li>
+    <li><b>Pedidos de cafetería:</b> se borran a los pocos días, salvo los que queden sin pagar. De cada visita guardamos tu nombre, la fecha y el importe.</li>
+    <li><b>Pedidos de tienda:</b> cuando está entregado y cobrado, borramos tu nombre, tu correo y tu teléfono a los 90 días. Si lo cancelas, los guardamos solo el tiempo necesario para atender posibles reclamaciones.</li>
+    <li><b>Tu ficha de cliente (cuántas veces vienes y lo que sueles pedir):</b> se borra si pasas un año sin venir, salvo que quede algo por pagar o te queden bebidas de un bono.</li>
   </ul>
   <p>Puedes pedirnos que borremos tus datos en cualquier momento.</p>
 
@@ -72,7 +84,7 @@ th{color:var(--muted);font-weight:600}
   <p>Las fotos de los productos de la tienda se cargan desde la web de Puchero (somospuchero.com), por lo que su servidor también recibe tu dirección IP al mostrarlas.</p>
 
   <h2>Cookies y datos guardados en tu móvil</h2>
-  <p>Esta página <b>no usa cookies</b> ni herramientas de seguimiento o publicidad. Solo guarda en tu propio móvil lo imprescindible para que funcione: tu nombre y correo para no tener que escribirlos otra vez, tu cesta y la lista de tus pedidos para enseñarte cómo van. Puedes borrarlo todo con el botón «Borrar mis datos guardados en este móvil», al final de la página de pedidos.</p>
+  <p>Esta página <b>no usa cookies</b> ni herramientas de seguimiento o publicidad. Solo guarda en tu propio móvil lo imprescindible para que funcione: tu nombre y correo para no tener que escribirlos otra vez, tu cesta, tu último pedido para poder repetirlo, tu tarjeta de sellos y la lista de tus pedidos para enseñarte cómo van. Puedes borrarlo todo con el botón «Borrar mis datos guardados en este móvil», al final de la página de pedidos.</p>
 
   <h2>Tus derechos</h2>
   <p>Puedes pedirnos en cualquier momento:</p>
@@ -88,7 +100,7 @@ th{color:var(--muted);font-weight:600}
   <h2>Menores</h2>
   <p>Los pedidos de la tienda están pensados para mayores de 14 años. Si eres menor de esa edad, pide a un adulto que haga el pedido por ti.</p>
 
-  <p class="small" style="margin-top:28px">Última actualización: 14 de noviembre de 2026.</p>
+  <p class="small" style="margin-top:28px">Última actualización: 23 de diciembre de 2026.</p>
   <p><a href="pedir.html">← Volver a los pedidos</a></p>
 </main>
 <script src="config.js"></script>

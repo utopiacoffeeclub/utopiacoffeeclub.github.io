@@ -26,6 +26,11 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
   --ok:#066d77; --ok-soft:#d9ebe9; --warn:#a8680f; --warn-soft:#f4e4c6; --danger:#c2360f;
   --display:"Bebas Neue","Oswald","Arial Narrow",Impact,sans-serif;
   --body:"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:12px; --r-s:8px; --r-l:18px; --ease:cubic-bezier(.2,.7,.2,1); --oro:#b88a3e;
+  --sh1:0 1px 2px rgba(94,15,28,.05),0 6px 16px -10px rgba(94,15,28,.22); --sh2:0 2px 6px rgba(94,15,28,.08),0 18px 40px -18px rgba(94,15,28,.42);
+  --campo:#b08a86;   /* borde de los campos: se distingue bien del papel */
+  --reloj:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+  --flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e0f1c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
   color-scheme:light;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
@@ -37,105 +42,136 @@ main{max-width:560px;margin:0 auto}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.lockup{text-align:center;color:var(--ink);display:grid;justify-items:center;gap:2px;padding-block:22px 10px}
+.lockup{text-align:center;color:var(--ink);display:grid;justify-items:center;gap:2px;padding-block:20px 8px}
 .word{font-family:var(--display);font-size:clamp(3.6rem,18vw,5rem);line-height:.86;letter-spacing:.03em}
 .club{font-family:var(--display);font-size:1.35rem;letter-spacing:.2em}
 .rule{display:flex;align-items:center;gap:10px;width:min(60%,220px);margin-top:6px}
-.rule::before,.rule::after{content:"";flex:1;height:1.5px;background:var(--ink)}
-.rule svg{width:18px;height:18px}
-.intro{text-align:center;color:var(--muted);margin:4px 0 0}
-.pill{display:inline-block;margin-top:8px;border:1.5px solid var(--ink);color:var(--ink);border-radius:999px;padding:3px 12px;font-weight:700;font-size:.95rem;letter-spacing:.04em}
-h2{font-family:var(--display);font-weight:400;color:var(--ink);font-size:1.9rem;letter-spacing:.07em;margin:24px 0 8px;display:flex;align-items:center;gap:12px}
-h2::after{content:"";flex:1;height:1.5px;background:var(--ink)}
-.espera{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center;font-weight:600}
-.sellos{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center}
+.rule::before,.rule::after{content:"";flex:1;height:1px;background:var(--ink)}
+.rule svg{width:16px;height:16px}
+/* Bimbo a un lado y el texto al otro: la carta empieza antes. El primer hijo es la imagen */
+.intro{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:16px;color:var(--text);margin:12px 0 0;line-height:1.3}
+.intro br{display:none}
+.intro>:first-child{grid-row:1/3}
+.intro .pill{align-self:start}
+.pill{justify-self:start;color:var(--muted);font-weight:600;font-size:1rem;letter-spacing:.02em}
+h2{font-family:var(--display);font-weight:400;color:var(--ink);font-size:1.8rem;line-height:1;letter-spacing:.06em;margin:28px 0 4px;display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:var(--ink);opacity:.55}
+.espera{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;padding:10px 0;border-block:1px solid var(--line);text-align:center;font-weight:600;font-size:1.1rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.espera::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--reloj) center/contain no-repeat;mask:var(--reloj) center/contain no-repeat}
+.aviso{position:sticky;top:8px;z-index:6;margin:10px 0;padding:12px 16px;border-radius:var(--r);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn),var(--sh2);color:var(--text);font-weight:600}
+.sellos{margin:12px 0 0;padding:12px 12px 14px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh1);text-align:center;font-size:1rem;line-height:1.25}
 .sellos div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
-.sello{width:22px;height:22px;border-radius:50%;border:2px solid #5e0f1c;display:inline-grid;place-items:center;font-size:.72rem;font-weight:700}
-.sello.on{background:#5e0f1c;color:#f8f1e6}
-.para{font-size:1.3rem;font-weight:700;text-align:center;margin:0 0 8px}
+.sellos b{font-weight:600}
+.sello{width:22px;height:22px;border-radius:50%;border:1px solid var(--muted);display:inline-grid;place-items:center;font-size:.72rem;font-weight:700;line-height:1}
+.sello:last-child{border-color:var(--oro);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--oro);color:var(--ink)}
+.sello.on{background:var(--ink);border-color:var(--ink);color:#f8f1e6}
+.para{font-family:var(--display);font-weight:400;font-size:1.7rem;letter-spacing:.05em;color:var(--ink);text-align:center;margin:0 0 8px}
 .espera[hidden],.sellos[hidden]{display:none}
-#repetir button{margin:0 0 6px}
-#hora{width:100%;border:1.5px solid var(--line);background:#fff;color:#2b0a10;border-radius:12px;padding:13px 14px;font-size:1.1rem;font-family:inherit}
-.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.item:last-child{border-bottom:0}
-.item .n{font-weight:600;font-size:1.15rem;letter-spacing:.03em;min-width:0;overflow-wrap:anywhere}
-.item .p{color:var(--muted)}
-.step{display:flex;align-items:center;gap:6px}
-.step button{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);font-size:1.4rem;font-weight:700;line-height:1}
+#repetir button{margin:12px 0 0;min-height:48px;border:1px solid var(--ink);border-radius:var(--r);color:var(--ink);font-weight:600;font-size:1.05rem;text-decoration:none}
+#hora{width:100%;border:1px solid var(--campo);background:#fff var(--flecha) right 14px center/14px no-repeat;color:var(--text);border-radius:var(--r);padding:13px 40px 13px 14px;font-size:1.15rem;font-family:inherit;-webkit-appearance:none;appearance:none}
+/* Línea de carta impresa: nombre, puntos y precio. El precio no salta al añadir porque va pegado al control */
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;min-height:56px;padding:6px 0}
+.item .n{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:1.2rem;line-height:1.2;letter-spacing:.02em;min-width:0}
+.item .nm{min-width:0;overflow-wrap:anywhere}
+.item .n i{flex:1;min-width:8px;border-bottom:1.5px dotted var(--muted);opacity:.45;transform:translateY(-3px)}
+.item .p{white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+.item.has .nm{color:var(--ink);font-weight:700}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:none;color:var(--ink);font-size:1.5rem;font-weight:500;line-height:1;padding:0;transition:transform .14s var(--ease)}
+.step button:active,.btn:active,.bar button:active,.copy:active{transform:scale(.96)}
 .step button.add{background:var(--ink);color:var(--bg)}
+.item:not(.has) .step button.add{background:var(--surface);color:var(--ink)}
 .step button:disabled{opacity:.35;cursor:not-allowed}
-.step span{min-width:2ch;text-align:center;font-weight:700;font-size:1.15rem}
-.chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:.95rem;font-weight:600;color:var(--muted)}
+.step span{min-width:2.2ch;text-align:center;font-weight:700;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.chips{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 6px}
+.chips button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 14px;font-size:1rem;font-weight:600;color:var(--muted)}
 .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;margin-top:16px}
-label{font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-input[type=text]{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;font-size:1.2rem;min-width:0}
-.total{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:2.2rem;color:var(--ink);letter-spacing:.04em}
-.btn{border:0;border-radius:14px;background:var(--ink);color:var(--bg);font-family:var(--display);font-size:1.6rem;letter-spacing:.06em;padding:14px 18px;width:100%}
-.btn.ghost{background:none;color:var(--muted);font-family:var(--body);font-size:1rem;letter-spacing:0;padding:10px;text-decoration:underline}
+.card{background:var(--surface);border-radius:var(--r-l);box-shadow:var(--sh1);padding:20px 16px;display:grid;gap:14px;margin-top:28px}
+.card>div>label{display:block;margin-bottom:-6px}
+#horaBox label{margin-bottom:8px}
+label{font-size:1rem;font-weight:600;color:var(--ink)}
+input[type=text]{width:100%;border:1px solid var(--campo);background:#fff;border-radius:var(--r);padding:13px 14px;font-size:1.2rem;min-width:0}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1;font-weight:400}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-width:2px;outline-offset:0;border-color:var(--ink)}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:2.2rem;line-height:1;color:var(--ink);letter-spacing:.04em;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);padding-top:16px}
+.btn{border:0;border-radius:var(--r);background:var(--ink);color:var(--bg);font-family:var(--display);font-size:1.6rem;letter-spacing:.06em;padding:14px 18px;width:100%;transition:transform .14s var(--ease)}
+.btn.ghost{min-height:44px;background:none;color:var(--muted);font-family:var(--body);font-size:1rem;letter-spacing:0;padding:10px;text-decoration:underline}
 .btn:disabled{opacity:.5}
 .err{color:var(--danger);font-weight:700}
 [aria-invalid="true"]{border-color:var(--danger)!important}
-.note{color:var(--muted);font-size:.95rem;margin:0}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;
-  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.bar span{flex:1;font-weight:700;font-size:1.1rem}
-.bar button{border:0;border-radius:12px;background:var(--bg);color:var(--ink);font-family:var(--display);font-size:1.4rem;letter-spacing:.06em;padding:10px 18px}
+.note{color:var(--muted);font-size:1rem;margin:0}
+.bar{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:576px;margin-inline:auto;z-index:8;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;
+  padding:8px 8px 8px 20px;border-radius:var(--r-l);box-shadow:var(--sh2);animation:sube .22s var(--ease)}
+@keyframes sube{from{opacity:0;transform:translateY(16px)}}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.bar,.big,.sheetbg{animation:none!important}.step button,.btn,.bar button,.copy{transition:none}}
+.bar span{flex:1;font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.bar button{border:0;border-radius:var(--r);background:var(--bg);color:var(--ink);font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;padding:0 24px;min-height:48px;transition:transform .14s var(--ease)}
 .closed{text-align:center;margin-top:28px}
 .closed b{display:block;font-family:var(--display);font-weight:400;font-size:2rem;color:var(--ink);letter-spacing:.05em}
 /* Estado del pedido */
 .status{text-align:center;display:grid;gap:10px;margin-top:10px}
 .status .who{font-family:var(--display);font-size:clamp(3rem,15vw,4.4rem);line-height:.95;color:var(--ink);letter-spacing:.03em;overflow-wrap:anywhere}
-.status .num{font-family:var(--display);font-size:1.6rem;color:var(--muted);letter-spacing:.08em}
-.big{border-radius:16px;padding:18px;font-size:1.25rem;font-weight:600}
-.big b{display:block;font-family:var(--display);font-weight:400;font-size:2.2rem;letter-spacing:.05em;line-height:1.05}
-.big.pay{background:var(--warn-soft);border:2px solid var(--warn);color:var(--text)}
-.big.pay b{color:var(--warn)}
-.big.prep{background:var(--surface);border:2px solid var(--line)}
+.status .num{font-family:var(--display);font-size:1.35rem;line-height:1;color:var(--muted);letter-spacing:.1em}
+.big{border-radius:var(--r-l);padding:20px 16px;font-size:1.2rem;font-weight:500;box-shadow:var(--sh1);text-wrap:balance;animation:entra .22s var(--ease)}
+.big b{display:block;font-family:var(--display);font-weight:400;font-size:2.3rem;letter-spacing:.04em;line-height:1.05;margin-bottom:6px}
+.big.pay{background:linear-gradient(var(--oro),var(--oro)) 50% 0/72px 3px no-repeat var(--surface);color:var(--text)}
+.big.pay b{color:var(--ink)}
+.big.prep{background:var(--surface)}
 .big.prep b{color:var(--ink)}
-.big.ready{background:var(--ok-soft);border:2px solid var(--ok)}
+.big.ready{background:var(--ok-soft);box-shadow:inset 0 0 0 1.5px var(--ok),var(--sh1)}
 .big.ready b{color:var(--ok)}
-.big.ready{animation:glow 1.4s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:0 0 0 8px rgba(6,109,119,.15)}}
+.big.ready{animation:entra .22s var(--ease),late 1.6s ease-in-out .3s 3}
+@keyframes late{50%{transform:scale(1.015)}}
 @media (prefers-reduced-motion:reduce){.big.ready{animation:none}}
-.track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.track i{height:6px;border-radius:3px;background:var(--line)}
-.track i.on{background:var(--ink)}
-.track span{font-size:.85rem;color:var(--muted);font-style:normal}
+/* Pasos: un hilo con tres puntos; los hechos van llenos */
+.track{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 0;margin:8px 0 6px}
+.track i{position:relative;height:14px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.track i:nth-child(1){background-position:100% 50%;background-size:50% 2px}
+.track i:nth-child(3){background-position:0 50%;background-size:50% 2px}
+.track i::after{content:"";position:absolute;left:50%;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.track i.on{background-image:linear-gradient(var(--ink),var(--ink))}
+.track i.on::after{background:var(--ink);border-color:var(--ink)}
+.track span{font-size:1rem;font-weight:600;color:var(--muted)}
 .paysel{text-align:center}
-.paysel button{border:0;background:none;color:var(--muted);font-size:.95rem;text-decoration:underline;padding:6px}
+.paysel button{border:0;background:none;color:var(--muted);font-size:1rem;text-decoration:underline;text-underline-offset:3px;padding:6px;min-height:44px}
 .paybadge{display:inline-block;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.9rem}
-.bz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;margin:8px 0;text-align:left}
-.bz span{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.bz strong{font-size:1.2rem;color:var(--text);overflow-wrap:anywhere}
-.copy{border:1.5px solid var(--warn);background:none;color:var(--warn);border-radius:999px;padding:4px 12px;font-weight:700}
-.summary{list-style:none;margin:0;padding:0;display:grid;gap:4px;text-align:left}
+.bz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;text-align:left}
+.big b+.bz{border-top:1px solid var(--line);margin-top:12px}
+.bz+.bz{margin-bottom:12px}
+.bz span{font-size:1rem;color:var(--muted);min-width:4.6em}
+.bz strong{font-size:1.4rem;color:var(--text);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.copy{border:1px solid var(--ink);background:none;color:var(--ink);border-radius:999px;padding:4px 16px;min-height:44px;font-weight:600;transition:transform .14s var(--ease)}
+.summary{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}
+.summary b{display:inline-block;min-width:1.8em;color:var(--ink);font-variant-numeric:tabular-nums}
+.status .card .total{border-top-style:dashed}
+.card>.total:first-child{border:0;padding:0}
 .bimbo{display:block;margin:0 auto 8px;height:auto;max-width:70%;pointer-events:none}
 .big .bimbo{margin-bottom:10px}
 .intro .bimbo{margin-bottom:6px}
 .loading{text-align:center;color:var(--muted);margin-top:30px}
 
 /* ---------- Cafetería / Tienda ---------- */
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1.5px solid var(--ink);border-radius:999px;padding:4px;margin:6px auto 4px;max-width:360px}
-.tabs button{border:0;background:none;border-radius:999px;padding:9px 10px;font-family:var(--display);font-size:1.25rem;letter-spacing:.08em;color:var(--ink)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface);border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);padding:4px;margin:8px auto 4px;max-width:360px}
+.tabs button{border:0;background:none;border-radius:999px;padding:9px 10px;font-family:var(--display);font-size:1.3rem;line-height:1;letter-spacing:.07em;color:var(--ink)}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 body.shop #secCafe, body.shop #bar{display:none!important}
 body:not(.shop) #secShop, body:not(.shop) #shopBar{display:none!important}
-.shophead{text-align:center;display:grid;justify-items:center;gap:6px;margin-top:10px}
-.shophead img{height:26px;width:auto;mix-blend-mode:multiply}
-.shophead p{margin:0;color:var(--muted)}
+.shophead{text-align:center;display:grid;justify-items:center;gap:6px;margin-top:20px}
+.shophead .pill{justify-self:center}
+.shophead img{height:24px;width:auto;mix-blend-mode:multiply}
+.shophead p{margin:0;color:var(--text);text-wrap:balance;line-height:1.3}
 .cats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin-top:8px}
-.cats button{border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:999px;padding:6px 16px;font-weight:700;letter-spacing:.04em}
-.cats button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.prod{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0}
+.cats button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 18px;font-weight:600;font-size:1.05rem;letter-spacing:.02em}
+.cats button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.prod{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0}
 .prod:last-child{border-bottom:0}
 .prod img{width:92px;height:118px;object-fit:cover;border-radius:10px;background:var(--surface)}
 .prod img.fit,.psheet img.fit{object-fit:contain;background:none}
 /* Xmas Box: cabecera navideña con luces y destellos (sin animación si el móvil pide reducir movimiento) */
 .cats button.xmas{position:relative;padding-right:20px}
 .cats button.xmas svg{position:absolute;right:-7px;top:-11px;width:26px;height:22px;transform:rotate(18deg);pointer-events:none}
-.xmasban{position:relative;overflow:hidden;background:#5e0f1c;color:#f6ecdc;border-radius:18px;padding:40px 16px 16px;margin:8px 0 6px;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;align-items:end;box-shadow:0 6px 0 #3b0a12}
+.xmasban{position:relative;overflow:hidden;background:#5e0f1c;color:#f6ecdc;border-radius:18px;padding:40px 16px 16px;margin:8px 0 6px;outline:1px solid var(--oro);outline-offset:-6px;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;align-items:end;box-shadow:var(--sh2)}
 .xmasban .wire{position:absolute;left:0;top:0;width:100%;height:34px}
 .xmasban .bulbs{position:absolute;left:4%;right:4%;top:0;height:34px;display:flex;justify-content:space-between;pointer-events:none}
 .xmasban .bulbs i{width:9px;height:13px;margin-top:var(--y);border-radius:45% 45% 50% 50%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:xtw 1.8s ease-in-out infinite;animation-delay:var(--d)}
@@ -148,42 +184,45 @@ body:not(.shop) #secShop, body:not(.shop) #shopBar{display:none!important}
 @keyframes xtw{50%{opacity:.3;box-shadow:0 0 2px 0 var(--c)}}
 @keyframes xsp{0%,100%{opacity:.15;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 @media (prefers-reduced-motion:reduce){.xmasban .bulbs i,.xmasban .sp{animation:none}}
-.prod .n{display:block;font-weight:700;font-size:1.2rem;letter-spacing:.02em;color:var(--text);overflow-wrap:anywhere}
-.prod .s{display:block;color:var(--muted);font-size:.98rem}
+.prod .n{display:block;font-weight:700;font-size:1.25rem;line-height:1.2;letter-spacing:.01em;color:var(--ink);overflow-wrap:anywhere}
+.prod .s{display:block;color:var(--text);font-size:1.02rem;line-height:1.3}
 .prod .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:.92rem;font-style:italic;margin-top:2px}
-.prod .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-family:var(--display);font-size:1.35rem;color:var(--ink);letter-spacing:.04em}
-.prod .pr i{font-style:normal;font-family:var(--body);font-weight:700;font-size:.9rem;letter-spacing:.04em;border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px}
+.prod .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-family:var(--display);font-size:1.45rem;line-height:1;color:var(--ink);letter-spacing:.04em}
+.prod .pr i{font-style:normal;font-family:var(--body);font-weight:600;font-size:1rem;letter-spacing:.02em;border:1px solid var(--ink);border-radius:999px;padding:6px 14px}
 .prod .pr i.has{background:var(--ink);color:var(--bg)}
 /* ficha de producto */
-.sheetbg{position:fixed;inset:0;z-index:30;background:rgba(59,10,18,.55);display:flex;align-items:flex-end;justify-content:center}
-.psheet{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+.sheetbg{position:fixed;inset:0;z-index:30;background:rgba(59,10,18,.55);display:flex;align-items:flex-end;justify-content:center;animation:velo .18s ease-out}
+@keyframes velo{from{opacity:0}}
+.psheet{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:24px 24px 0 0;box-shadow:var(--sh2);padding:24px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:18px}
 .psheet .top{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
 .psheet .top img{width:120px;height:155px;object-fit:cover;border-radius:12px;background:var(--surface)}
-.psheet h3{margin:0;font-family:var(--display);font-weight:400;font-size:1.9rem;line-height:1;letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
+.psheet h3{margin:0;font-family:var(--display);font-weight:400;font-size:2.2rem;line-height:1;letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
 .psheet .s{color:var(--muted);margin:4px 0 0}
 .psheet .d{color:var(--text);font-size:.98rem;margin:6px 0 0;font-style:italic}
 .opt{display:grid;gap:6px}
 .opt .chips{display:flex;gap:8px;flex-wrap:wrap}
-.opt .chips button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;font-weight:700;color:var(--text);display:grid;justify-items:center;line-height:1.15}
+.opt .chips{padding:0}
+.opt .chips button{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:8px 14px;font-weight:700;color:var(--text);display:grid;justify-items:center;line-height:1.15}
 .opt .chips button small{font-weight:500;color:var(--muted)}
 .opt .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .opt .chips button[aria-pressed="true"] small{color:var(--bg)}
 .addrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
 .x{border:0;background:none;color:var(--muted);text-decoration:underline;padding:8px;justify-self:center}
 /* cesta de la tienda */
+#shopCheckout{scroll-margin-top:72px}   /* que no lo tapen las categorías, que van pegadas arriba */
 .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .line .n{font-weight:700;overflow-wrap:anywhere}
 .line .p{color:var(--muted);font-size:.95rem}
-input[type=tel],input[type=email],textarea{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;font-size:1.2rem;min-width:0;font-family:inherit;color:inherit}
+input[type=tel],input[type=email],textarea{width:100%;border:1px solid var(--campo);background:#fff;border-radius:var(--r);padding:13px 14px;font-size:1.2rem;min-width:0;font-family:inherit;color:inherit}
 textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 .consent{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;text-transform:none;letter-spacing:0;font-weight:500;font-size:1rem;color:var(--text)}
 .consent input{width:24px;height:24px;margin:0;accent-color:var(--ink)}
 .consent a,.legal a,.foot a{color:var(--ink)}
-.legal{color:var(--muted);font-size:.85rem;margin:0;line-height:1.3}
-.foot{text-align:center;color:var(--muted);font-size:.85rem;margin:28px 0 0;display:grid;gap:6px;justify-items:center}
+.legal{color:var(--muted);font-size:.95rem;margin:0;line-height:1.3}
+.foot{text-align:center;color:var(--muted);font-size:.95rem;margin:32px 0 0;display:grid;gap:4px;justify-items:center}
 .foot button{border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;padding:4px}
-.mine{background:var(--ok-soft);border:1.5px solid var(--ok);border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:4px}
-.mine.wait{background:var(--surface);border-color:var(--line)}
+.mine{background:var(--ok-soft);box-shadow:inset 0 0 0 1.5px var(--ok);border-radius:var(--r);padding:12px 14px;margin-top:12px;display:grid;gap:4px}
+.mine.wait{background:var(--surface);box-shadow:var(--sh1)}
 .mine b{font-family:var(--display);font-weight:400;font-size:1.4rem;letter-spacing:.05em;color:var(--ink)}
 .mine.ready b{color:var(--ok)}
 .mine ul{margin:2px 0 0;padding-left:18px;color:var(--muted);font-size:.95rem}
@@ -210,6 +249,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   <!-- Carta -->
   <div id="vMenu" hidden>
     <p class="intro"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="104" height="117" alt="Bimbo, el perro de Utopía, con su café">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
     <div class="sellos" id="sellos" hidden></div>
     <div id="repetir" hidden></div>
@@ -222,7 +262,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
       <p class="note" id="limit" role="status" hidden></p>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
-      <p class="legal"><span id="legalNom">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="legal"><span id="legalNom">Tu nombre se usa para llamarte al recoger el pedido y para llevar la cuenta de tus visitas.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
       <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
@@ -242,6 +282,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div class="who" id="sWho"></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
     <div id="sBox" aria-live="polite"></div>
+    <p class="err" id="sRed" role="status" hidden>Sin conexión: puede que esto no esté al día. Pregunta en el mostrador si tarda.</p>
     <div class="sellos" id="sellosSt" hidden></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
@@ -315,14 +356,17 @@ const sb = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG
 window.utopiaSb = sb;
 const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
-const fmtTel = t => String(t||"").replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
+const tel9 = t => String(t||"").replace(/^(00)?34(?=\d{9}$)/, "");   // sin el prefijo de España
+const fmtTel = t => tel9(t).replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
+const PAGO_HORA = "Si pagas antes, lo preparamos para esa hora. Si pagas al llegar, puede que lo preparemos en ese momento.";
 function renderPay(){
+  const conHora = !!Number($("#hora").value);
   // El efectivo es la forma de pago normal; Bizum queda como última opción, discreta, debajo del botón
   $("#payChoice").hidden = !bizum;
   if (!bizum) metodo = "efectivo";
   $("#payPill").textContent = "Pago en caja · efectivo";
   $("#payAlt").textContent = metodo === "bizum" ? "Mejor pago en efectivo en caja" : "¿No llevas efectivo? Pagar por Bizum";
-  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : $("#hora").value ? "Pagas en caja en efectivo. Tu pedido queda apuntado para esa hora." : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
+  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. ' + (conHora ? "Cuando nos llegue, queda apuntado para esa hora." : "Empezamos a prepararlo en cuanto nos llegue.") : conHora ? "Pagas en caja en efectivo. " + PAGO_HORA : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
 }
 
 /* Espera real, hora de recogida, sellos y repetir el último pedido */
@@ -330,27 +374,42 @@ const esperaTxt = x => x && x.min ? (x.delante ? `${x.delante === 1 ? "1 pedido"
 const horaDe = t => new Date(Number(t)).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Madrid"});
 function sellosHTML(x){
   const falta = x.cada - 1 - x.van, prox = falta <= 0;
-  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis!" : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
+  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis! Te la descontamos al pagar en caja." : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
 }
 function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (ok) $(sel).innerHTML = sellosHTML(x); }
 function renderExtra(data){
   const e = esperaTxt(data.espera); $("#espera").hidden = !e; $("#espera").textContent = e;
   const fr = Array.isArray(data.franjas) ? data.franjas : [], h = $("#hora"), v = h.value; $("#horaBox").hidden = !fr.length;
-  h.innerHTML = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
-  if ([...h.options].some(o => o.value === v && !o.disabled)) h.value = v;
+  const op = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
+  if (h._k !== op){   // solo si cambia algo: en el iPhone rehacer la lista cierra la rueda de horas
+    h.innerHTML = op; h._k = op;
+    if (fr.length && v && ![...h.options].some(o => o.value === v && !o.disabled)){   // la hora elegida ya no vale: que elija otra, sin pasar a «lo antes posible» por su cuenta
+      h.insertAdjacentHTML("afterbegin", `<option value="otra" disabled>Elige otra hora</option>`); h.value = "otra"; if (v !== "otra") aviso(`La hora que habías elegido (${horaDe(v)}) ya no está libre. Elige otra.`);
+    } else h.value = fr.length ? v : "";
+  }
+  renderPay();
   let s = null; try { s = JSON.parse(ls.get("utopia_sellos") || "null"); } catch(e){}
   pintaSellos("#sellos", data.fidelidad ? s : null);
-  if (data.fidelidad) $("#legalNom").textContent = "Tu nombre se usa para llamarte al recoger el pedido y para contar tus visitas en la tarjeta de sellos.";
   const l = ultimo(); $("#repetir").hidden = !l.length;
   $("#repetir").innerHTML = l.length ? `<button type="button" class="btn ghost">Repetir: ${l.map(i => `${Number(i.qty)||1}× ${esc(products.find(p => p.id === i.id).name)}`).join(", ")}</button>` : "";
 }
 function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "[]") || []; } catch(e){} return Array.isArray(l) ? l.filter(i => i && products.some(p => p.id === i.id)) : []; }
-$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; cart.clear(); ultimo().forEach(i => cart.set(i.id, {qty:Math.max(1, Math.min(10, Number(i.qty)||1)), note:String(i.note||"")})); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
-$("#hora").addEventListener("change", () => renderPay());
+$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; ultimo().forEach(i => { const c = cart.get(i.id), ya = c ? c.qty : 0, q = Math.min(MAX_UNO - ya, MAX_TOTAL - cartInfo().n, Math.max(1, Number(i.qty)||1)); if (q > 0) cart.set(i.id, {qty:ya + q, note:c ? c.note : String(i.note||"")}); }); sinAviso(); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
+$("#hora").addEventListener("change", () => { sinAviso(); $("#err").hidden = true; renderPay(); });
 
 function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
 
 /* ---------- carta ---------- */
+function aviso(t){ $("#aviso").textContent = [$("#aviso").textContent, t].filter(Boolean).join(" "); $("#aviso").hidden = false; }
+function sinAviso(){ $("#aviso").hidden = true; $("#aviso").textContent = ""; }
+// Con la página abierta un rato, la espera, las horas y lo que queda cambian: se mira otra vez cada minuto y al volver a ella
+async function alDia(){
+  if (!sb || document.hidden || $("#order").disabled || ($("#vMenu").hidden && $("#vClosed").hidden)) return;
+  let r; try { r = await sb.rpc("carta_publica"); } catch(e){ return; }
+  if (r.data && !r.error && !$("#order").disabled && !($("#vMenu").hidden && $("#vClosed").hidden)) pintaCarta(r.data);
+}
+setInterval(alDia, 60000);
+document.addEventListener("visibilitychange", alDia);
 async function loadMenu(){
   if (!sb){ $("#loading").textContent = "No se pudo cargar la carta."; return; }
   // Sin cobertura la llamada puede fallar (error o excepción): se avisa y se deja reintentar
@@ -358,23 +417,38 @@ async function loadMenu(){
   let data, error;
   try { ({data, error} = await sb.rpc("carta_publica")); } catch(e){ error = e; }
   if (error || !data){ sinCarta(); return; }
+  pintaCarta(data);
+}
+let cartaK = "";
+// Lo que estaba a medio pedir sigue ahí si se cierra la pestaña (3 horas; otro día se empieza de cero)
+try { const g = JSON.parse(ls.get("utopia_cesta") || "null"); if (g && Date.now() - g.t < 3*3600000) g.c.forEach(([id, c]) => { const q = Math.min(10, Math.floor(Number(c.qty))); if (q > 0) cart.set(id, {qty:q, note:String(c.note || "")}); }); } catch(e){}
+function pintaCarta(data){
   if (!data.abierto){ show("vClosed"); return; }
-  products = data.productos || []; bizum = data.bizum || null; renderPay();
-  [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
-  renderMenu(); renderExtra(data); show("vMenu");
+  const antes = products, fuera = [], k = JSON.stringify(data.productos || []);
+  products = data.productos || []; bizum = data.bizum || null;
+  [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)){ fuera.push((antes.find(p => p.id === id) || {}).name || "algo de tu pedido"); cart.delete(id); } });
+  if (fuera.length) aviso(`Se ha agotado: ${fuera.join(", ")}. Lo hemos quitado de tu pedido.`);
+  if (k !== cartaK || fuera.length){ cartaK = k; renderMenu(); }
+  renderExtra(data); if ($("#vMenu").hidden) show("vMenu"); else renderBar();
 }
 const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
 function renderMenu(){
   const groups = new Map(), n = cartInfo().n;
   products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
     .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
+  const foco = $("#menu").contains(document.activeElement) ? {...document.activeElement.dataset} : null;
   $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
-    return `<div class="item"><span class="n">${esc(p.name)}<br><span class="p">${eur(p.price)}</span></span>
+    return `<div class="item${q ? " has" : ""}"><span class="n"><span class="nm">${esc(p.name)}</span><i></i><span class="p">${eur(p.price)}</span></span>
       <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}"${q >= MAX_UNO || n >= MAX_TOTAL ? " disabled" : ""}>+</button></span>
       ${q && p.frio ? `<span class="chips">${["Sin hielo","Poco hielo"].map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${c.note === t}">${t}</button>`).join("")}</span>` : ""}
     </div>`;
   }).join("")).join("");
+  if (foco){   // al repintar, el foco vuelve al mismo producto (si no, se iría al principio de la página)
+    const id = foco.inc || foco.dec || foco.note, b = [...$("#menu").querySelectorAll("button:not(:disabled)")], q = f => b.find(f);
+    (q(x => foco.note ? x.dataset.note === id && x.dataset.t === foco.t : foco.dec ? x.dataset.dec === id : x.dataset.inc === id) || q(x => x.dataset.inc === id || x.dataset.dec === id))?.focus({preventScroll:true});
+  }
+  if (cart.size) ls.set("utopia_cesta", JSON.stringify({t:Date.now(), c:[...cart]})); else ls.del("utopia_cesta");
   const lleno = [...cart.values()].some(c => c.qty >= MAX_UNO);
   $("#limit").hidden = !(n >= MAX_TOTAL || lleno);
   $("#limit").textContent = n >= MAX_TOTAL ? "Como mucho 20 en total por pedido. Si necesitas más, pide en el mostrador." : "Como mucho 10 de cada cosa por pedido.";
@@ -394,7 +468,7 @@ $("#menu").addEventListener("click", e => {
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
   else if (nt){ const c = cart.get(nt.dataset.note); if (c) c.note = c.note === nt.dataset.t ? "" : nt.dataset.t; }
   else return;
-  renderMenu();
+  sinAviso(); renderMenu();
 });
 $("#payAlt").addEventListener("click", () => { metodo = metodo === "bizum" ? "efectivo" : "bizum"; renderPay(); });
 $("#toCheckout").addEventListener("click", () => { $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => { if (!$("#name").value) $("#name").focus({preventScroll:true}); }, 400); });
@@ -408,7 +482,16 @@ function ding(){
   try { navigator.vibrate && navigator.vibrate([250,120,250]); } catch(e){}
   try { if (!actx || actx.state !== "running") return; [880, 1175, 1568].forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; const t = actx.currentTime + i*.18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.25); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.27); }); } catch(e){}
 }
-const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora se acaba de llenar. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
+// Si la red se corta a medias, el pedido puede haber llegado: no se dice que no, para que no lo repita
+const NOSE = "Se ha cortado la conexión. Vuelve a pulsar «Hacer pedido»: si ya nos había llegado, no saldrá dos veces.";
+// Clave del envío: mientras no cambie el pedido se repite la misma, y la base devuelve el que ya entró en vez de crear otro
+function claveDe(firma){
+  let c = null; try { c = JSON.parse(ls.get("utopia_clave") || "null"); } catch(e){}
+  if (!c || c.firma !== firma || Date.now() - (c.t||0) > 3600000){ c = {k:Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""), firma, t:Date.now()}; ls.set("utopia_clave", JSON.stringify(c)); }
+  return c.k;
+}
+const cortada = e => /failed to fetch|load failed|network|abort/i.test(String(e && e.message));
+const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora ya no está libre. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
 $("#order").addEventListener("click", async () => {
   unlock();
   const name = $("#name").value.trim(), err = $("#err"); err.hidden = true;
@@ -416,23 +499,26 @@ $("#order").addEventListener("click", async () => {
   if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").setAttribute("aria-invalid", "true"); $("#name").setAttribute("aria-describedby", "err"); $("#name").focus(); return; }
   const items = [...cart].map(([id, c]) => ({id, qty:c.qty, note:c.note || ""}));
   if (!items.length) return;
+  if ($("#hora").value === "otra" || $("#hora").selectedIndex < 0){ err.textContent = "Elige otra hora o «Lo antes posible»."; err.hidden = false; $("#hora").focus(); return; }
   const recoger = Number($("#hora").value) || null;
+  if (navigator.onLine === false){ err.textContent = "No tienes conexión: tu pedido no se ha enviado."; err.hidden = false; return; }
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
-    const {data, error} = await sb.rpc("pedido_cliente_pago", {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})});
+    const envio = {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})};
+    const {data, error} = await sb.rpc("pedido_cliente_pago", {...envio, p_clave:claveDe(JSON.stringify(envio))});
     if (error){
       const code = Object.keys(ERR).find(k => String(error.message).includes(k));
-      err.textContent = code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
-      if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
+      err.textContent = code ? ERR[code] : cortada(error) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
+      sinAviso(); if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
       return;
     }
-    ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
+    ls.del("utopia_clave"); ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
     current = {id:data.id, token:data.token};
     ls.set("utopia_pedido", JSON.stringify({...current, t:Date.now()}));
     cart.clear(); renderMenu();
-    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); startPoll();
+    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); window.scrollTo(0, 0); startPoll();
   } catch(e){
-    err.textContent = "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
+    err.textContent = NOSE; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
 });
 
@@ -448,42 +534,46 @@ function showStatus(s){
   const cola = esperaTxt(s.espera), para = s.recoger ? `<p class="para">Para las ${horaDe(s.recoger)}</p>` : "";
   if (s.sellos) ls.set("utopia_sellos", JSON.stringify(s.sellos));
   pintaSellos("#sellosSt", s.sellos);
+  const debe = s.pendiente ? `<br><strong>Pagas ${eur(s.total)} al recogerlo.</strong>` : "";
   let box = "";
   if (st === "porcobrar" && s.metodo === "bizum" && s.bizum){
     box = `<div class="big pay"><b>Haz un Bizum de ${eur(s.total)}</b>
-      <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${s.bizum}">Copiar</button></div>
+      <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${tel9(s.bizum)}">Copiar</button></div>
       <div class="bz"><span>Importe</span><strong>${eur(s.total)}</strong><button type="button" class="copy" data-copy="${String(Number(s.total).toFixed(2)).replace(".", ",")}">Copiar</button></div>
-      En cuanto nos llegue, empezamos a prepararlo. ¿Prefieres efectivo? Dilo en caja.</div>`;
+      Pon «${esc(s.customer)}» en el concepto. ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
-  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${cola ? `<br>${cola}` : ""}</div>`;
-  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.</div>`;
-  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.</div>`;
+  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
+  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
+  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.${debe}</div>`;
   else if (st === "entregado") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-listo.webp" width="180" height="209" alt="Bimbo con su comida, con el pulgar arriba"><b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
   if (para && (st === "porcobrar" || st === "nuevo")) box = para + box;
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
-  $("#cancel").hidden = st !== "porcobrar";
+  $("#cancel").hidden = st !== "porcobrar"; $("#cancel").dataset.biz = s.metodo === "bizum" ? "1" : "";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;
-  $("#again").hidden = !(st === "entregado" || st === "anulado");
+  $("#again").hidden = !(st === "listo" || st === "entregado" || st === "anulado");
   if (lastStatus && lastStatus !== st && st === "listo") ding();
   lastStatus = st;
   if (st === "entregado" || st === "anulado"){ stopPoll(); ls.del("utopia_pedido"); }
 }
+let sinRed = 0;   // consultas seguidas que fallan: a la segunda se avisa, porque «te avisamos aquí» ya no sería verdad
+const red = ok => { sinRed = ok ? 0 : sinRed + 1; $("#sRed").hidden = sinRed < 2; };
 async function poll(){
   if (!current) return;
   try {
     const {data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token});
-    if (error) return;
+    red(!error); if (error) return;
+    if (!current) return;   // mientras contestaba ya se ha pulsado «Hacer otro pedido»
     if (!data){ stopPoll(); ls.del("utopia_pedido"); current = null; loadMenu(); return; }
     showStatus(data);
-  } catch(e){}
+  } catch(e){ red(false); }
 }
 function startPoll(){ stopPoll(); pollT = setInterval(poll, 5000); }
 function stopPoll(){ clearInterval(pollT); pollT = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && current) poll(); });
 $("#cancel").addEventListener("click", async e => {
   const b = e.currentTarget;
-  if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
+  if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = b.dataset.biz ? "Si ya has hecho el Bizum, no canceles: avisa en caja. Toca otra vez para cancelar" : "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
   b.disabled = true; $("#cancelErr").hidden = true;
   try {
     const {error} = await sb.rpc("cancelar_pedido", {p_id:current.id, p_token:current.token});
@@ -501,7 +591,9 @@ $("#sBox").addEventListener("click", async e => {
   catch(err){ const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Seleccionado"; }
   setTimeout(() => b.textContent = "Copiar", 1800);
 });
-$("#retry").addEventListener("click", () => { $("#retry").hidden = true; $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
+$("#retry").addEventListener("click", () => { $("#retry").hidden = true;
+  if (current){ $("#loading").textContent = "Buscando tu pedido…"; poll().then(() => { if (current && $("#vStatus").hidden) sinEstado(); }); return; }
+  $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
 addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
 $("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
@@ -511,12 +603,16 @@ document.addEventListener("pointerdown", unlock, {once:true});
   let saved = null; try { saved = JSON.parse(ls.get("utopia_pedido") || "null"); } catch(e){}
   if (saved && sb && Date.now() - (saved.t||0) < 6*3600000){
     current = {id:saved.id, token:saved.token};
-    const {data} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token}).catch(() => ({data:null}));
+    let data = null, error = null;
+    try { ({data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token})); } catch(e){ error = e; }   // rpc() no tiene .catch()
+    if (error){ sinEstado(); startPoll(); loadMenuQuiet(); return; }   // sin cobertura: el pedido sigue guardado y se vuelve a mirar solo
     if (data && data.status !== "entregado" && data.status !== "anulado"){ lastStatus = data.status; showStatus(data); startPoll(); loadMenuQuiet(); return; }
+    if (data && data.sellos) ls.set("utopia_sellos", JSON.stringify(data.sellos));
     ls.del("utopia_pedido"); current = null;
   }
   loadMenu();
 })();
+function sinEstado(){ $("#loading").hidden = false; $("#loading").textContent = "No podemos ver cómo va tu pedido. No hace falta que lo repitas: revisa tu conexión."; $("#retry").hidden = false; }
 async function loadMenuQuiet(){ try { const {data} = await sb.rpc("carta_publica"); if (data) products = data.productos || []; } catch(e){} }
 })();
 </script>
@@ -538,7 +634,7 @@ const XMASBAN = (() => {
   const bulbs = Array.from({length:n}, (_, i) => `<i style="--c:${cols[i % cols.length]};--y:${(8 + 9 * Math.sin(i / (n - 1) * Math.PI * 3)).toFixed(1)}px;--d:-${(i * .37 % 1.8).toFixed(2)}s"></i>`).join("");
   const star = (x, y, d) => `<svg class="sp" viewBox="0 0 20 20" style="left:${x};top:${y};animation-delay:-${d}s" aria-hidden="true"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>`;
   return `<div class="xmasban"><svg class="wire" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q 8 22 16.7 8 T 33.3 8 T 50 8 T 66.7 8 T 83.3 8 T 100 8" fill="none" stroke="#2b3b2a" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
-    <div class="bulbs">${bulbs}</div>${star("58%","44px",.4)}${star("8%","70%",1.3)}${star("66%","78%",2.1)}
+    <div class="bulbs">${bulbs}</div>${star("57%","26px",.4)}${star("8%","70%",1.3)}${star("66%","78%",2.1)}
     <div><h3>Utopía Xmas Box</h3><p>Cajas regalo con café y chocolate de Puchero. Cada una lleva <b>una pegatina de Bimbo navideño y una holográfica exclusivas</b>. Hasta fin de existencias.</p></div>
     <img src="img/xmas/amigo.webp" alt="" width="104" height="125"></div>`;
 })();
@@ -649,8 +745,10 @@ function renderBar(){
   $("#shopBarTxt").textContent = `${n} ${n === 1 ? "producto" : "productos"} · ${eurC(t)}`;
 }
 function renderCart(){
-  const {n, t} = totals();
+  const {n, t} = totals(), e = $("#shopErr");
   $("#shopCheckout").hidden = !n;
+  // con la cesta vacía el aviso sale encima de la lista: dentro de la ficha del pedido no se vería
+  if (n) $("#shopOrder").before(e); else $("#shopList").before(e);
   $("#shopLines").innerHTML = [...cart].map(([id, q]) => { const x = byVar.get(id); if (!x) return "";
     return `<div class="line"><span><span class="n">${esc(x.p.nombre)}</span><br><span class="p">${esc([vLabel(x.v), eurC(x.v.p)].filter(Boolean).join(" · "))}</span></span>
       <span class="step"><button type="button" data-ldec="${id}" aria-label="Quitar uno">−</button><span>${q}</span><button type="button" class="add" data-linc="${id}" aria-label="Añadir uno">+</button></span></div>`; }).join("");
@@ -667,6 +765,7 @@ $("#shopToCheckout").addEventListener("click", () => $("#shopCheckout").scrollIn
 $("#sName").value = ls.get("utopia_tienda_nombre") || ""; $("#sMail").value = ls.get("utopia_tienda_correo") || "";
 
 /* ---------- pedir ---------- */
+const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregúntanos en el mostrador antes de repetirlo.";
 const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu nombre.", correo:"Escribe un correo electrónico válido para poder avisarte.", privacidad:"Marca la casilla de la política de privacidad para poder hacer el pedido.", agotado:"Algo de tu pedido se acaba de agotar. Hemos actualizado la tienda: revísalo.", lleno:"Estamos recibiendo muchos pedidos. Prueba dentro de un rato, por favor.", productos:"Revisa tu pedido: hay demasiados productos."};
 $("#shopOrder").addEventListener("click", async () => {
   const err = $("#shopErr"); err.hidden = true;
@@ -677,10 +776,11 @@ $("#shopOrder").addEventListener("click", async () => {
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(mail)) return fail(ERR.correo, $("#sMail"));
   if (!$("#sOk").checked) return fail(ERR.privacidad, $("#sOk"));
   const items = [...cart].map(([v, q]) => ({v, q})); if (!items.length) return;
+  if (navigator.onLine === false) return fail("No tienes conexión: tu pedido no se ha enviado.");
   const btn = $("#shopOrder"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
     const {data, error} = await sb.rpc("pedido_tienda_correo", {p_nombre:name, p_email:mail, p_items:items, p_nota:nota, p_acepta:true});
-    if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
+    if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : /failed to fetch|load failed|network|abort/i.test(error.message) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
     ls.set("utopia_tienda_nombre", name); ls.set("utopia_tienda_correo", mail); try { localStorage.removeItem("utopia_tienda_tel"); } catch(e){}
     const lines = [...cart].map(([id, q]) => { const x = byVar.get(id); return {q, n:x.p.nombre, l:vLabel(x.v)}; });
     let mine = []; try { mine = JSON.parse(ls.get("utopia_tienda_pedidos") || "[]") || []; } catch(e){}
@@ -691,7 +791,7 @@ $("#shopOrder").addEventListener("click", async () => {
     $("#dItems").innerHTML = lines.map(l => `<li><b>${l.q}×</b> ${esc(l.n)}${l.l ? ` · <span class="p">${esc(l.l)}</span>` : ""}</li>`).join("");
     $("#dTotal").textContent = eur(data.total);
     $("#shopBody").hidden = true; $("#shopDone").hidden = false; renderBar(); window.scrollTo(0, 0);
-  } catch(e){ fail("No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); }
+  } catch(e){ fail(NOSE); }
   finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
 });
 $("#dMore").addEventListener("click", () => { $("#shopDone").hidden = true; $("#shopBody").hidden = false; render(); mineT = 0; checkMine(); window.scrollTo(0, 0); });
@@ -722,7 +822,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let wipeArmed = false;
 $("#wipe").addEventListener("click", () => {
   const b = $("#wipe");
-  if (!wipeArmed){ wipeArmed = true; b.textContent = "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
+  if (!wipeArmed){ wipeArmed = true; b.textContent = ls.get("utopia_pedido") ? "Tienes un pedido en curso y dejarás de verlo. Toca otra vez para borrar" : "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
   wipeArmed = false;
   try { Object.keys(localStorage).filter(k => k.startsWith("utopia")).forEach(k => localStorage.removeItem(k)); } catch(e){}
   location.reload();

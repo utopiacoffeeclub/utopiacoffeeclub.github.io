@@ -60,4 +60,14 @@ module.exports = {
     assert.equal(await page.isVisible("#soloPanel"), false); assert.equal(await page.isVisible("#menuGrid"), true);
     assert.deepEqual(errors, []); await close();
   },
+  "un pedido para más tarde no se abre solo al entregar, y dice su hora": async (lib, assert) => {
+    const rows = lib.seedBase(), now = Date.now(), m = latte(rows);
+    [["q1","Ana",0],["q2","Tarde",now + 60*60e3]].forEach(([id, customer, recoger], i) => rows.push({col:"orders", id, data:{num:i+1, customer, items:[{id:m.id, name:m.data.name, qty:1, price:2.2, station:"barra"}], total:2.2, pay:"efectivo", status:"nuevo", createdAt:now - 5*60e3, day:lib.dayKey(), ...(recoger ? {recoger} : {})}}));
+    const {page, errors, close} = await lib.open({rows, init:soloInit});
+    await page.click("#soloCola [data-soloopen]"); await page.waitForTimeout(200);
+    assert.match(await page.textContent("#soloPanel [data-solodone]"), /pedido nuevo/); assert.match(await page.textContent('#soloPanel [data-soloopen="q2"]'), /para las/);
+    await page.click("#soloPanel [data-solodone]"); await page.waitForTimeout(400);
+    assert.equal(await page.isVisible("#soloPanel"), false); assert.match(await page.textContent("#soloCola"), /Preparar a Tarde \(\d/);
+    assert.deepEqual(errors, []); await close();
+  },
 };

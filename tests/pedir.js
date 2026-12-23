@@ -34,4 +34,4 @@ function fake(o){
   };
 }
 const abrir = (lib, o = {}) => lib.open({file:"pedir.html", width:o.width || 412, hash:o.hash || "", dark:o.dark, init:[fake, o]});
-module.exports = {abrir};
+module.exports = {abrir, fake};
