@@ -50,9 +50,9 @@ module.exports = {
     const toca = p => p.evaluate(() => document.querySelector("#v-pedidos [data-devsale]").click()); await Promise.all([toca(M.page), toca(L.page)]); await M.page.waitForTimeout(5000);
     a.equal(B.dato("turno|actual").movs.length, 1); a.deepEqual([...M.errors, ...L.errors], []); await M.close(); await L.close();
   },
-  "«No salió de la caja» lo quita sin apuntar; lo de la caja abierta o por Bizum no se ofrece": async (lib, a) => {
+  "«No salió de la caja» lo quita sin apuntar; lo de la caja abierta no se ofrece": async (lib, a) => {
     let r = await lib.open({rows:caso(lib)}); await anula(r.page); await r.page.click("#v-pedidos [data-devno]"); await r.page.waitForTimeout(400); a.equal(await aviso(r.page), ""); a.equal((await caja(r.page)).movs.length, 0); a.deepEqual(r.errors, []); await r.close();
-    for (const o of [{createdAt:Date.now()}, {pay:"bizum"}]){ r = await lib.open({rows:caso(lib, true, o)}); await anula(r.page); a.equal((await todos(r.page, "orders"))[0].status, "anulado"); a.equal(await aviso(r.page), ""); await r.close(); }
+    for (const o of [{createdAt:Date.now()}]){ r = await lib.open({rows:caso(lib, true, o)}); await anula(r.page); a.equal((await todos(r.page, "orders"))[0].status, "anulado"); a.equal(await aviso(r.page), ""); await r.close(); }
   },
   "una devolución sin apuntar no se borra al limpiar pedidos viejos": async (lib, a) => {
     const n = Date.now(), {page, close} = await lib.open({rows:datos(lib, [turno(n - H), {col:"orders", id:"o1", data:{num:1, customer:"Ana", items:[], total:5, pay:"efectivo", status:"anulado", devolver:5, createdAt:n - 6*D, cancelledAt:n - 5*D, day:"x"}}])}); await page.waitForTimeout(500);

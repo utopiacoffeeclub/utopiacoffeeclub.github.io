@@ -989,6 +989,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 
   <!-- OFICINA · CAJA -->
   <div id="v-tienda" hidden>
+    <div class="banner" data-devs hidden></div>
     <section>
       <div class="sec-h"><h2>Pedidos de tienda</h2></div>
       <p class="hint">Café en grano y chocolate de Puchero que los clientes piden desde el móvil. Se cobra al entregarlo (el efectivo entra en la caja al momento) o, si lo deja a deber, otro día.</p>
@@ -2601,31 +2602,54 @@ async function chargeGroup(g, btn){
 }
 /* Pedidos finalizados de hoy (y de la caja abierta): para corregir un cobro, deshacer una entrega o anular */
 let finOpen = null;
-/* Anular un pedido cobrado en efectivo en una caja ya cerrada: ese dinero ya se contó, así que la devolución sale de la caja de hoy.
-   Se ofrece apuntarla (order.devolver, en euros); la salida lleva devPedido, y devDe para no confundirla con la de antes de recuperarlo */
-function devolverC(o){   // en céntimos, lo que hay que sacar de la caja de hoy si se anula
-  if (!o || o.invitacion || !["efectivo","mixto"].includes(o.pay)) return 0;
-  const t = Math.max(o.createdAt||0, o.paidAt||0); if (shift && shift.open && t >= shift.openedAt) return 0;   // es de la caja abierta: se descuenta solo
-  return closes.some(c => t >= (c.openedAt||0) && t <= (c.closedAt||0)) ? cents(o.total) - bizC(o) : 0;
+/* Anular o cancelar algo cobrado en una caja ya cerrada (cafetería o tienda): ese dinero ya se contó, así que la devolución se apunta hoy.
+   Se ofrece, nunca se apunta sola. En el pedido, en euros: devolver (efectivo, sale de la caja de hoy) y devolverBiz (por Bizum, baja el banco).
+   El apunte lleva devPedido, y devDe para no confundirlo con el de antes de recuperar el pedido */
+function devolverDe(o, tienda){   // lo que habría que devolver si se anula ahora; vacío si aún no lo ha contado ningún cierre (entonces se descuenta solo)
+  if (!o || o.invitacion || (tienda && !o.pagado)) return {};
+  const t0 = o.createdAt||0, pt = o.paidAt||t0, t = Math.max(t0, pt), en = x => closes.some(c => x >= (c.openedAt||0) && x <= (c.closedAt||0)), hoy = shift && shift.open ? shift.openedAt : Infinity;
+  const biz = tienda ? (o.pago === "bizum" ? cents(o.total) : 0) : bizC(o), ef = tienda ? (o.pago === "efectivo" ? cents(o.total) : 0) : ["efectivo","mixto"].includes(o.pay) ? cents(o.total) - biz : 0;
+  const efC = tienda ? closes.some(c => (c.movs || []).some(m => m.tiendaId === o.id)) : t < hoy && en(t);
+  const bizCerrado = bizumGuardados().has((tienda ? "tienda_pedidos/" : "orders/") + o.id) || (!tienda && t0 < hoy && closes.some(c => t0 >= (c.openedAt||0) && t0 <= (c.closedAt||0) && !(pt > c.closedAt)));
+  return {...(ef > 0 && efC ? {devolver:ef/100} : {}), ...(biz > 0 && bizCerrado && dineroOn() && bancoMovs() ? {devolverBiz:biz/100} : {})};
 }
 const esDev = o => m => m.devPedido === o.id && (m.devDe||0) === (o.recuperadoT||0);
-const devPend = o => o.status === "anulado" && cents(o.devolver) > 0 && !turnosMovs().some(esDev(o));
+const devId = o => `dev-${o.id}-${o.recuperadoT||0}`;   // la devolución por Bizum tiene siempre el mismo id: dos aparatos o un reintento no la repiten
+const devNom = o => o.cliente !== undefined ? `${o.cliente || "Sin nombre"}, tienda ${tNum(o)}` : `${o.customer}, #${pad(o.num)}`;
+function devPend(o){
+  if (o.status !== "anulado" && o.status !== "cancelado") return [];
+  return [...(cents(o.devolver) > 0 && !turnosMovs().some(esDev(o)) ? [{o, m:"efectivo", v:o.devolver}] : []), ...(cents(o.devolverBiz) > 0 && !dineroCol.some(esDev(o)) ? [{o, m:"bizum", v:o.devolverBiz}] : [])];
+}
+const devTodas = () => [...orders, ...tPedidos].flatMap(devPend);
 function pintaDevs(){
-  const l = orders.filter(devPend), open = !!(shift && shift.open);
-  const h = l.map(o => `<div class="row"><span style="flex:1;min-width:200px"><b>${esc(o.customer)}, #${pad(o.num)}:</b> anulado, y se cobró en una caja ya cerrada. ${open ? `Si le devuelves ${eur(o.devolver)} del cajón, apúntalo.` : `Si le devuelves ${eur(o.devolver)} del cajón, abre la caja con el fondo que pone y apunta aquí la salida.`}</span>
-    ${open ? `<button type="button" class="btn primary" data-devsale="${o.id}">Apuntar la salida de ${eur(o.devolver)}</button>` : ""}<button type="button" class="btn small" data-devno="${o.id}">No salió de la caja</button></div>`).join("");
+  const open = !!(shift && shift.open);
+  const h = devTodas().map(({o, m, v}) => { const biz = m === "bizum", d = `data-m="${m}"`;
+    return `<div class="row" style="padding-block:4px"><span style="flex:1;min-width:200px"><b>${esc(devNom(o))}:</b> ${o.status}, y se cobró en una caja ya cerrada. ${biz ? `Si le devuelves ${eur(v)} por Bizum, apúntalo.` : open ? `Si le devuelves ${eur(v)} del cajón, apúntalo.` : `Si le devuelves ${eur(v)} del cajón, abre la caja con el fondo que pone y apunta aquí la salida.`}</span>
+    ${biz || open ? `<button type="button" class="btn primary" data-devsale="${o.id}" ${d}>${biz ? `Apuntar la devolución de ${eur(v)} por Bizum` : `Apuntar la salida de ${eur(v)}`}</button>` : ""}<button type="button" class="btn small" data-devno="${o.id}" ${d}>${biz ? "No se ha devuelto" : "No salió de la caja"}</button></div>`; }).join("");
   document.querySelectorAll("[data-devs]").forEach(b => { b.hidden = !h; setHTML(b, h); });
 }
+const veDevs = v => { pintaDevs(); $(`#v-${v} [data-devs]`).scrollIntoView({behavior:"smooth", block:"center"}); };
 let devolviendo = false;
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-devsale],[data-devno]"); if (!b || !db || devolviendo) return;
-  const o = orders.find(x => x.id === (b.dataset.devsale || b.dataset.devno)); if (!o || !devPend(o)) return;
+  const x = devTodas().find(y => y.o.id === (b.dataset.devsale || b.dataset.devno) && y.m === b.dataset.m); if (!x) return;
+  const {o, m, v} = x, biz = m === "bizum", ap = {t:Date.now(), importe:cents(v)/100, concepto:`Devuelto a ${devNom(o)}${biz ? " por Bizum" : ""}`, devPedido:o.id, devDe:o.recuperadoT||0};
   devolviendo = true; b.disabled = true;
   try {
-    if (b.dataset.devno) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{devolver:null}});
-    else { await cajaApunta({t:Date.now(), tipo:"salida", importe:cents(o.devolver)/100, concepto:`Devuelto a ${o.customer}: #${pad(o.num)} anulado`, devPedido:o.id, devDe:o.recuperadoT||0}); toast(`Apuntada la salida de ${eur(o.devolver)}${enCola()}`); }
+    if (b.dataset.devno) await writeOrQueue({k:"update", col:o.cliente !== undefined ? "tienda_pedidos" : "orders", id:o.id, data:{[biz ? "devolverBiz" : "devolver"]:null}});
+    else { if (biz) await writeOrQueue({k:"set", col:"dinero", id:devId(o), data:{...ap, tipo:"devolucion", de:"banco", a:"fuera"}}); else await cajaApunta({...ap, tipo:"salida"});
+      toast(`${biz ? "Apuntada la devolución" : "Apuntada la salida"} de ${eur(v)}${enCola()}`); }
   } catch(err){ b.disabled = false; toast(saveErrMsg(err, "No se pudo apuntar.")); } finally { devolviendo = false; pintaDevs(); }
 });
+// Al recuperar el pedido, fuera lo que se apuntó. Lo que ya está en una caja cerrada o en un banco cuadrado no se toca: se avisa
+async function devDeshaz(o){
+  if (shift && shift.open && (shift.movs || []).some(esDev(o))) await cajaMovs(l => l.filter(m => !esDev(o)(m)));   // primero la caja: si falla, no se recupera a medias
+  else if (closes.some(c => (c.movs || []).some(esDev(o)))) avisaNoEnv([`${RECUPERADO}${devNom(o)}: la salida de ${eur(o.devolver)} que apuntaste al anularlo está en una caja ya cerrada. Si te lo ha vuelto a pagar, apunta la entrada en Caja.`]);
+  const d = dineroCol.find(esDev(o));
+  if (d && (bancoMovs() || []).some(m => m.id === d.id)) await borra("dinero", d.id);
+  else if (d) avisaNoEnv([`${RECUPERADO}${devNom(o)}: la devolución de ${eur(o.devolverBiz)} por Bizum es de antes de cuadrar el banco. Mira en Saldos que el banco esté bien.`]);
+  return cents(o.devolver) || cents(o.devolverBiz) ? {devolver:null, devolverBiz:null, recuperadoT:Date.now()} : {};
+}
 function renderFinished(){
   const from = shift && shift.open ? Math.min(shift.openedAt, new Date().setHours(0,0,0,0)) : new Date().setHours(0,0,0,0);
   const list = orders.filter(o => (o.status === "entregado" || o.status === "anulado") && (o.createdAt||0) >= from).sort((a,b) => (b.deliveredAt||b.cancelledAt||b.createdAt) - (a.deliveredAt||a.cancelledAt||a.createdAt)).slice(0, 60);
@@ -3204,15 +3228,13 @@ $("#v-pedidos").addEventListener("click", async e => {
   if (sp){ const o = orders.find(x => x.id === sp.dataset.setpay), m = sp.dataset.m; if (!o) return;
     confirmTap(sp, "sp" + o.id + m, "¿Seguro? Toca otra vez", () => upd(o.id, {pay:m, metodo:m, parteBizum:null, received:m === "pendiente" ? 0 : o.total, change:0, propina:m === "efectivo" ? (o.propina||0) : 0}, m === "pendiente" ? "Pasa a Sin cobrar" : `Corregido: ${m === "bizum" ? "Bizum" : "efectivo"}`)); return; }
   if (rs){ const o = orders.find(x => x.id === rs.dataset.restore);
-    // La devolución que se apuntó al anularlo: fuera si sigue en la caja abierta (primero la caja: si falla, no se recupera a medias)
-    if (o && shift && shift.open && (shift.movs || []).some(esDev(o))){ rs.disabled = true; try { await cajaMovs(l => l.filter(m => !esDev(o)(m))); } catch(err){ rs.disabled = false; toast(saveErrMsg(err, "No se pudo recuperar: su salida sigue en la caja.")); return; } }
-    else if (o && closes.some(c => (c.movs || []).some(esDev(o)))) avisaNoEnv([`${RECUPERADO}${o.customer} (#${pad(o.num)}): la salida de ${eur(o.devolver)} que apuntaste al anularlo está en una caja ya cerrada. Si te lo ha vuelto a pagar, apunta la entrada en Caja.`]);
+    let dev = {}; if (o){ rs.disabled = true; try { dev = await devDeshaz(o); } catch(err){ rs.disabled = false; toast(saveErrMsg(err, "No se pudo recuperar: lo devuelto sigue apuntado.")); return; } }
     // Si se anuló en la cafetera o en Para entregar, vuelve allí (los antiguos, sin estado anterior, como entregados)
     if (o && o.pay === "efectivo" && shift && shift.open && (o.createdAt||0) < shift.openedAt && (o.paidAt||0) >= shift.openedAt)
       cajaApunta({t:Date.now(), tipo:"entrada", importe:o.total, concepto:`Cobro pendiente de ${o.customer}: #${pad(o.num)}`, cobro:true, pedidos:[o.id]}).catch(() => toast("Ojo: apunta a mano en la caja la entrada de " + eur(o.total)));
     const st = recuperarDonde() && o && (o.prevStatus === "nuevo" || o.prevStatus === "listo") ? o.prevStatus : "entregado";
     if (o) bonoVuelve(o, false).catch(() => toast("Ojo: revisa el bono de " + o.customer));
-    upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null, ...(o && cents(o.devolver) ? {devolver:null, recuperadoT:Date.now()} : {})}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
+    upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null, ...dev}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
   if (gv){ gv.disabled = true; giveItem(gv.dataset.give, Number(gv.dataset.i), true); return; }
   if (ug){ giveItem(ug.dataset.ungive, Number(ug.dataset.i), false); return; }
   if (d){ d.disabled = true; const o = orders.find(x => x.id === d.dataset.deliver);
@@ -3227,10 +3249,10 @@ $("#v-pedidos").addEventListener("click", async e => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
     const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
-    const dev = devolverC(o);
+    const dev = devolverDe(o);
     try { if (o && shift && shift.open && (shift.movs || []).some(m => m.pedidos && m.pedidos.includes(o.id))) await cajaMovs(l => l.map(m => m.pedidos && m.pedidos.includes(o.id) ? {...m, importe:(cents(m.importe) - cents(o.total))/100, pedidos:m.pedidos.filter(x => x !== o.id)} : m).filter(m => !m.pedidos || m.pedidos.length));
-      const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, ...(dev ? {devolver:dev/100} : {})}}); await bonoVuelve(o, true);
-      if (dev){ pintaDevs(); $("#v-pedidos [data-devs]").scrollIntoView({behavior:"smooth", block:"center"}); }
+      const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, ...dev}}); await bonoVuelve(o, true);
+      if (Object.keys(dev).length) veDevs("pedidos");
       toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
     catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
@@ -4980,12 +5002,13 @@ $("#v-tienda").addEventListener("click", async e => {
       o.monta = {...o.monta, [k]:v}; renderTienda(); await upd(o.id, {monta:{[k]:v}}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
-    else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
+    else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel), dev = en ? {} : devolverDe(o, true); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en, ...dev}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); if (Object.keys(dev).length) veDevs("tienda"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.trecupera){ const o = tPedidos.find(x => x.id === b.dataset.trecupera); if (!o || o.status !== "cancelado") return;
       confirmTap(b, "tr" + o.id, "¿Recuperar? Toca otra vez", async () => { try {
         // Vuelve a donde estaba y sigue cobrado solo si ya constaba. La caja no se toca. paidAt null = se quitó el cobro a propósito: si se cobra otra vez, sí entra
         const st = o.prevStatus === "preparado" ? "preparado" : "nuevo"; if (tSeen) tSeen.add(o.id);
-        await upd(o.id, {status:st, cancelledAt:null, prevStatus:null, cajaQuitada:false, enCaja:!o.pagado && o.paidAt !== null}, "cancelado");
+        const dev = await devDeshaz(o);
+        await upd(o.id, {status:st, cancelledAt:null, prevStatus:null, cajaQuitada:false, enCaja:!o.pagado && o.paidAt !== null, ...dev}, "cancelado");
         if (o.pagado && o.cajaQuitada) avisaNoEnv([`${CANCELADO}${o.cliente || "Sin nombre"} (${tNum(o)}): recuperado, y consta cobrado (${eur(o.total)} en efectivo), pero ese efectivo se quitó de la caja al cancelarlo. Si no llegaste a devolverlo, apunta la entrada en la caja; si lo devolviste, toca «Quitar el cobro» en el pedido.`]);
         toast(`Pedido recuperado: vuelve a ${st === "nuevo" ? "nuevos" : "listos para recoger"}${o.pagado ? " · ya cobrado" : " · sin cobrar"}${enCola()}`);
       } catch(err){ toast(saveErrMsg(err, "No se pudo recuperar.")); } }); }
@@ -6253,7 +6276,7 @@ $("#installBtn2").addEventListener("click", async () => {
 async function prune(){
   const limit = Date.now() - 2*86400000, g = bizumGuardados(), biz = new Set(bizumSueltos().filter(m => !g.has(m.id)).map(m => m.id));
   // no se borra lo que aún no está en ningún cierre: lo de la caja abierta, lo cobrado hace poco y los Bizum sin apuntar en el banco
-  const vivo = o => (shift && shift.open && Math.max(o.createdAt||0, o.paidAt||0) >= shift.openedAt) || (o.paidAt||0) >= limit || biz.has("orders/" + o.id) || devPend(o);
+  const vivo = o => (shift && shift.open && Math.max(o.createdAt||0, o.paidAt||0) >= shift.openedAt) || (o.paidAt||0) >= limit || biz.has("orders/" + o.id) || devPend(o).length > 0;
   const old = orders.filter(o => !vivo(o) && ((o.status === "entregado" || o.status === "anulado") && (o.createdAt||0) < limit && !(o.pay === "pendiente" && o.status === "entregado")) || (o.status === "porcobrar" && (o.createdAt||0) < Date.now() - 86400000));
   for (const o of old){ try { await db.collection("orders").doc(o.id).delete(); } catch(e){ break; } }
 }
@@ -6316,14 +6339,14 @@ async function boot(){
   setTimeout(flushOutbox, 3000);
   db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "datos") renderBox(); }, err => {});
   db.collection("claude").onSnapshot(snap => { const d = snap.docs.find(x => x.id === "semana"); claudeDoc = d ? d.data() : null; renderClaude(); }, err => {});
-  db.collection("dinero").onSnapshot(snap => { crudo.dinero = snap.docs.map(d => ({id:d.id, ...d.data()})); dineroCol = capa("dinero"); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "saldos") renderSaldos(); }, err => {});
+  db.collection("dinero").onSnapshot(snap => { crudo.dinero = snap.docs.map(d => ({id:d.id, ...d.data()})); dineroCol = capa("dinero"); pintaDevs(); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "saldos") renderSaldos(); }, err => {});
   db.collection("fuerte").onSnapshot(snap => { crudo.fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); fuerte = capa("fuerte"); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "cierre") renderCierre(); if (view === "saldos") renderSaldos(); }, err => {});   // con la caja cerrada se repinta Caja: el fondo al abrir depende de fuerte y dinero
   db.collection("tienda_pedidos").onSnapshot(snap => {
     crudo.tienda_pedidos = snap.docs.map(d => ({id:d.id, ...d.data()})); tPedidos = capa("tienda_pedidos");
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));
     if (tSeen && !snap.metadata.fromCache && [...ids].some(id => !tSeen.has(id))){ alertUser("new"); toast("Nuevo pedido de tienda"); }
     if (!snap.metadata.fromCache) tSeen = ids;
-    renderShopBadge(); if (view === "tienda") renderTienda(); if (view === "gastos") renderGastos(); if (view === "pedidos") renderUnpaid(); if (view === "cierre") renderCierre();
+    renderShopBadge(); pintaDevs(); if (view === "tienda") renderTienda(); if (view === "gastos") renderGastos(); if (view === "pedidos") renderUnpaid(); if (view === "cierre") renderCierre();
   }, err => {});
   db.collection("tienda").onSnapshot(snap => {
     const g = id => { const d = snap.docs.find(x => x.id === id); return d ? d.data() : null; };
