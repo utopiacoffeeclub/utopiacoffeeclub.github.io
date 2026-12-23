@@ -220,7 +220,7 @@ section{margin-top:22px}
 .prod{--filo:var(--accent);position:relative;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:10px 12px 9px 18px;min-height:68px;display:grid;align-content:space-between;gap:2px;transition:transform .12s var(--ease)}
 .prod::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--filo)}
 /* El último de un grupo impar ocupa la fila entera, más bajo: sin huecos y con más carta a la vista */
-@media (max-width:510px){.prod:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:1fr auto;align-items:center;align-content:center;min-height:50px}}
+@media (max-width:510px){.prod:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:1fr auto auto;align-items:center;align-content:center;min-height:50px}.prod:last-child:nth-child(odd) .badge{position:static;margin-left:8px;box-shadow:none}}
 .prod.cocina{--filo:var(--cocina)}
 .prod.sp{--filo:var(--gold);background:var(--gold-soft)}
 a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
@@ -254,6 +254,9 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 /* Ticket del mostrador */
 #cartLines .tline + .tline{padding-top:8px}
 #cartLines .exchips button{min-height:40px}
+/* 44 px de toque sin que crezca el ticket: la zona sobresale por arriba y por abajo, sin llegar a la fila de al lado */
+#cartLines .exchips button,#ticketSec .btn.small{position:relative}
+#cartLines .exchips button::after,#ticketSec .btn.small::after{content:"";position:absolute;inset:50% 0 auto;height:45px;transform:translateY(-50%)}
 #ticketSec :is(#regularBox,#loyalBox,#bonoBox):empty{display:none}
 #ticketSec .total{border-top:1px solid var(--rule);padding-top:10px;line-height:1}
 #cartTotal{font-size:2.7rem;letter-spacing:.02em;color:var(--ink)}
@@ -261,6 +264,7 @@ input[type=text],input[type=number],input[type=date],select{width:100%;box-sizin
 #ticketSec .toggles{flex-wrap:nowrap;gap:6px}
 #ticketSec .sw{flex:1 1 auto;justify-content:center;min-height:44px;padding:4px 6px;font-size:1rem;border-radius:10px;color:var(--muted)}
 #ticketSec .sw::before{display:none}
+#ticketSec .sw[aria-pressed="true"]::before{display:block;content:"✓";width:auto;height:auto;background:none;border-radius:0;margin-right:-3px}
 #ticketSec .sw[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #quickCash{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:5px}
 #quickCash button{min-width:0;min-height:44px;padding:9px 0}
@@ -525,18 +529,18 @@ body.limpia #barTot:not(:empty){display:block}
 .tag.hora{background:var(--accent);color:var(--accent-ink)}
 .tag.biz{background:var(--ready-soft);color:var(--ready)}
 /* Pedidos del móvil (QR) */
-.webord{border:1.5px solid var(--gold);background:var(--gold-soft)}
+.webord{box-shadow:inset 3px 0 0 var(--gold),var(--sh1);padding-left:14px}
 .webord b{font-family:var(--display);font-weight:400;font-size:1.4rem;color:var(--ink)}
 .webord.old{opacity:.6;border-style:dashed}
 .webord.charging{outline:3px solid var(--accent)}
 .mbadge.web{background:var(--gold);color:var(--on-danger);animation:pulse 1.2s ease-in-out infinite}
-.webbanner{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--gold-soft);border-color:var(--gold)}
+.webbanner{display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:inset 3px 0 0 var(--gold),var(--sh1)}
 .qrbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .qrbox img{border-radius:8px;background:#fff;padding:6px}
 /* Fidelidad y sin conexión */
-.loyal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--gold-soft);border:1.5px solid var(--gold);border-radius:var(--r);padding:10px 12px}
-.loyal.on{background:var(--accent-soft);border-color:var(--accent)}
-.loyal.soft{background:none;border:1px dashed var(--line);color:var(--muted);font-size:.95rem}
+.loyal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--gold);border-radius:var(--r);padding:10px 12px 10px 14px}
+.loyal.on{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.loyal.soft{background:none;box-shadow:none;border:1px dashed var(--line);color:var(--muted);font-size:.95rem}
 .banner.off{background:var(--danger-soft);border-color:var(--danger);box-shadow:none;color:var(--danger)}
 #cartTotal s{margin-right:6px}
 /* Suministros */
