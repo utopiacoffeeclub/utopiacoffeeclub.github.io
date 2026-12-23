@@ -23,4 +23,9 @@ module.exports = {
     await page.click("#retry"); await page.waitForTimeout(300); a.equal(await page.isVisible("#vStatus"), true); a.equal(await page.isVisible("#retry"), false);
     a.deepEqual(errors, []); await close();
   },
+  "si se va la red mientras espera, se avisa de que puede no estar al día, y se quita al volver": async (lib, a) => {
+    const {page, errors, close} = await conPedido(lib, {estado:{status:"nuevo"}}); const mira = async () => { await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(150); };
+    await page.evaluate(() => { window.__buena = __rpc.estado_pedido; __rpc.estado_pedido = () => ({data:null, error:{message:"TypeError: Failed to fetch"}}); }); await mira(); await mira();
+    a.equal(await page.isVisible("#sRed"), true); await page.evaluate(() => { __rpc.estado_pedido = __buena; }); await mira(); a.equal(await page.isVisible("#sRed"), false); a.deepEqual(errors, []); await close();
+  },
 };

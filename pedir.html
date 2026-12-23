@@ -244,6 +244,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div class="who" id="sWho"></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
     <div id="sBox" aria-live="polite"></div>
+    <p class="err" id="sRed" role="status" hidden>Sin conexión: puede que esto no esté al día. Pregunta en el mostrador si tarda.</p>
     <div class="sellos" id="sellosSt" hidden></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
@@ -510,15 +511,17 @@ function showStatus(s){
   lastStatus = st;
   if (st === "entregado" || st === "anulado"){ stopPoll(); ls.del("utopia_pedido"); }
 }
+let sinRed = 0;   // consultas seguidas que fallan: a la segunda se avisa, porque «te avisamos aquí» ya no sería verdad
+const red = ok => { sinRed = ok ? 0 : sinRed + 1; $("#sRed").hidden = sinRed < 2; };
 async function poll(){
   if (!current) return;
   try {
     const {data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token});
-    if (error) return;
+    red(!error); if (error) return;
     if (!current) return;   // mientras contestaba ya se ha pulsado «Hacer otro pedido»
     if (!data){ stopPoll(); ls.del("utopia_pedido"); current = null; loadMenu(); return; }
     showStatus(data);
-  } catch(e){}
+  } catch(e){ red(false); }
 }
 function startPoll(){ stopPoll(); pollT = setInterval(poll, 5000); }
 function stopPoll(){ clearInterval(pollT); pollT = null; }
