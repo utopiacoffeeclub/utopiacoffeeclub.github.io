@@ -318,13 +318,15 @@ window.utopiaSb = sb;
 const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
 const fmtTel = t => String(t||"").replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
+const PAGO_HORA = "Si pagas antes, lo preparamos para esa hora. Si pagas al llegar, puede que lo preparemos en ese momento.";
 function renderPay(){
+  const conHora = !!Number($("#hora").value);
   // El efectivo es la forma de pago normal; Bizum queda como última opción, discreta, debajo del botón
   $("#payChoice").hidden = !bizum;
   if (!bizum) metodo = "efectivo";
   $("#payPill").textContent = "Pago en caja · efectivo";
   $("#payAlt").textContent = metodo === "bizum" ? "Mejor pago en efectivo en caja" : "¿No llevas efectivo? Pagar por Bizum";
-  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : $("#hora").value ? "Pagas en caja en efectivo. Tu pedido queda apuntado para esa hora." : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
+  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. ' + (conHora ? "Cuando nos llegue, queda apuntado para esa hora." : "Empezamos a prepararlo en cuanto nos llegue.") : conHora ? "Pagas en caja en efectivo. " + PAGO_HORA : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
 }
 
 /* Espera real, hora de recogida, sellos y repetir el último pedido */
@@ -474,16 +476,17 @@ function showStatus(s){
   const cola = esperaTxt(s.espera), para = s.recoger ? `<p class="para">Para las ${horaDe(s.recoger)}</p>` : "";
   if (s.sellos) ls.set("utopia_sellos", JSON.stringify(s.sellos));
   pintaSellos("#sellosSt", s.sellos);
+  const debe = s.pendiente ? `<br><strong>Pagas ${eur(s.total)} al recogerlo.</strong>` : "";
   let box = "";
   if (st === "porcobrar" && s.metodo === "bizum" && s.bizum){
     box = `<div class="big pay"><b>Haz un Bizum de ${eur(s.total)}</b>
       <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${s.bizum}">Copiar</button></div>
       <div class="bz"><span>Importe</span><strong>${eur(s.total)}</strong><button type="button" class="copy" data-copy="${String(Number(s.total).toFixed(2)).replace(".", ",")}">Copiar</button></div>
-      En cuanto nos llegue, empezamos a prepararlo. ¿Prefieres efectivo? Dilo en caja.</div>`;
+      ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
-  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${cola ? `<br>${cola}` : ""}</div>`;
-  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.</div>`;
-  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.</div>`;
+  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
+  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
+  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.${debe}</div>`;
   else if (st === "entregado") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-listo.webp" width="180" height="209" alt="Bimbo con su comida, con el pulgar arriba"><b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
   if (para && (st === "porcobrar" || st === "nuevo")) box = para + box;
