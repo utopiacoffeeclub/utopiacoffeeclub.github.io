@@ -126,4 +126,23 @@ module.exports = {
     await page.click(b); await page.waitForTimeout(150); a.ok(await dato(page, "menu|batch"), "sigue ahí"); a.equal(await page.textContent(b), "¿Seguro?");
     await page.click(b); await page.waitForTimeout(150); a.equal(await dato(page, "menu|batch"), undefined); a.deepEqual(errors, []); await close();
   },
+  "lista del finde: 2 días si no se ha tocado, y sale de las últimas ventas aunque lleven semanas cerrados": async (lib, a) => {
+    for (const dias of [3, 40]){
+      const rows = datos(lib), n = Date.now(), t = n - dias*864e5; rows.push({col:"cierres", id:"c1", data:{openedAt:t - 36e5, closedAt:t, fondo:150, contado:150, ventas:44, pedidos:20, movs:[], horas:{}, productos:{"hot-latte":{name:"Hot latte", qty:20, c:4400}}}});
+      const {page, errors, close} = await lib.open({rows, hash:"compra"}); a.equal(await page.inputValue("#shopDays"), "2");
+      a.match((await page.textContent('#shopList tr:has([data-shop="leche"])')).replace(/\u00a0/g, " "), /8 paquetes \(8 l\).*gastáis 4 l\/día · quedan 2 l/); a.deepEqual(errors, []); await close();   // 4 l × 2 + 2 de mínimo − 2
+    }
+  },
+  "en el súper: lo marcado y los paquetes que te llevas siguen al reabrir la app, y se apunta eso": async (lib, a) => {
+    const rows = datos(lib); Object.assign(rows.find(r => r.col === "insumos" && r.id === "leche").data, {stockContado:0, minimo:2000});
+    const {page, errors, close} = await lib.open({rows, hash:"compra"}); await page.check('[data-shop="leche"]'); await page.fill('[data-shopn="leche"]', "5"); await page.press('[data-shopn="leche"]', "Tab"); await page.waitForTimeout(150);
+    a.match(await page.textContent("#shopCount"), /6,00/); await page.reload(); await page.waitForTimeout(1000); a.equal(await page.isChecked('[data-shop="leche"]'), true); a.equal(await page.inputValue('[data-shopn="leche"]'), "5");
+    await page.click("#shopBuy"); await page.waitForTimeout(400); a.equal((await dato(page, "insumos|leche")).stockContado, 5000); a.deepEqual((await todos(page, "gastos")).map(g => g.importe), [6]);
+    a.deepEqual(errors, []); await close();
+  },
+  "«Enviar lista» abre el menú de compartir del móvil; cancelar no copia nada": async (lib, a) => {
+    const rows = datos(lib); Object.assign(rows.find(r => r.col === "insumos" && r.id === "leche").data, {stockContado:0, minimo:2000});
+    const {page, errors, close} = await lib.open({rows, hash:"compra", init:[() => { navigator.share = d => { window.__comp = d.text; return Promise.reject(new DOMException("x", "AbortError")); }; }, null]});
+    a.equal(await page.textContent("#shopCopy"), "Enviar lista"); await page.click("#shopCopy"); await page.waitForTimeout(200); a.match(await page.evaluate(() => window.__comp), /- Leche: 2 paquetes \(2 l\)/); a.equal(await page.isVisible(".toast"), false); a.deepEqual(errors, []); await close();
+  },
 };
