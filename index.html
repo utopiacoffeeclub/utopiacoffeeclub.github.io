@@ -5918,6 +5918,8 @@ $("#setupBox").addEventListener("click", async e => {
 });
 $("#forceUpdate").addEventListener("click", async () => {
   toast("Actualizando…");
+  // Sin conexión no se borra lo guardado: la app se quedaría en blanco
+  if (!(await fetch("sw.js?t=" + Date.now(), {method:"HEAD", cache:"no-store"}).then(r => r.ok).catch(() => false))){ toast("Sin conexión: prueba cuando tengas cobertura"); return; }
   try { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map(r => r.unregister())); } catch(e){}
   try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e){}
   location.replace(location.pathname + "?v=" + Date.now() + location.hash);
@@ -6130,25 +6132,37 @@ async function boot(){
   db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "caja") renderFichas(); }, err => {});
 }
 // Lo que necesita el script de actualizaciones: avisar y saber si estáis a mitad de algo
-window.utopiaApp = {toast, busy:() => cart.size > 0 || enviando || outbox.length > 0 || flushing};
+// Lo tecleado sin guardar se mira en el propio campo: las casillas de AL_MOMENTO guardan solas (o solo buscan) y no cuentan. Al meter otra que guarde sola, va aquí
+const AL_MOMENTO = ["fiBusca","tPct","costeObj","shopDays","franjaMax","horaAbre","horaCierre","bizumIn","fidCada","jugG","jugP","boxDay","boxStaff"], tecleado = new Set();
+document.addEventListener("input", e => { const x = e.target; if (/^(INPUT|TEXTAREA)$/.test(x.tagName) && !/^(checkbox|radio|date)$/.test(x.type) && !AL_MOMENTO.includes(x.id)) tecleado.add(x); }, true);
+const aMedias = () => [...tecleado].some(x => { if (!x.isConnected || !x.value.trim() || x.value === x.defaultValue || x.closest("#login[hidden], #setup")) tecleado.delete(x); return tecleado.has(x); });
+window.utopiaApp = {toast, busy:() => cart.size > 0 || enviando || outbox.length > 0 || flushing || cobrando || tCobrando || comprando || bonoVende || inSetup
+  || countedCents() > 0 || !!corId || !!upOpen || !!tCalc || tmItems.length > 0 || aMedias()};
 boot();
 })();
 </script>
 
 <script>
-// Actualizaciones: al volver a la app busca versión nueva; si la hay, recarga sola cuando no estáis a mitad de algo
+// Actualizaciones: al volver a la app busca versión nueva. La nueva se descarga entera y espera; se cambia y se recarga cuando nadie está a mitad de algo
 if ("serviceWorker" in navigator) addEventListener("load", () => {
-  const hadCtrl = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg => {
+  const sw = navigator.serviceWorker; let habia = !!sw.controller, recargando = false, avisado = false, toque = 0;
+  ["pointerdown","keydown"].forEach(t => document.addEventListener(t, () => { toque = Date.now(); }, true));
+  const ocupado = () => (window.utopiaApp && window.utopiaApp.busy()) || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) || (!document.hidden && Date.now() - toque < 10000);
+  const cuandoSePueda = fn => { if (ocupado()) setTimeout(() => cuandoSePueda(fn), 5000); else fn(); };
+  const avisa = fn => {
+    if (!avisado && window.utopiaApp) window.utopiaApp.toast(ocupado() ? "Hay una versión nueva de la app: se actualiza cuando termines" : "Hay una versión nueva de la app: se actualiza en un momento");
+    setTimeout(() => cuandoSePueda(fn), avisado ? 0 : 2500); avisado = true;
+  };
+  const lista = w => { if (w && habia) avisa(() => w.postMessage("activa")); };
+  sw.register("sw.js", {updateViaCache: "none"}).then(reg => {
+    lista(reg.waiting);
+    reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") lista(reg.waiting); }); });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
     setInterval(() => reg.update().catch(() => {}), 30*60000);
   }).catch(() => {});
-  let reloading = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadCtrl || reloading) return;
-    const busy = () => (window.utopiaApp && window.utopiaApp.busy()) || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    const go = () => { if (reloading) return; if (busy()){ setTimeout(go, 20000); return; } reloading = true; location.reload(); };
-    if (window.utopiaApp) window.utopiaApp.toast("Hay una versión nueva de la app: se actualiza en un momento"); setTimeout(go, 2500);
+  sw.addEventListener("controllerchange", () => {
+    if (!habia){ habia = true; return; }   // la primera vez que se instala no hay nada que cambiar
+    avisa(() => { if (!recargando){ recargando = true; location.reload(); } });
   });
 });
 </script>

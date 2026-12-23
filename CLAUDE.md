@@ -13,7 +13,7 @@ App web instalable (PWA) de la cafetería takeaway Utopía Coffee Club (Valladol
 ## Ramas y publicación
 - `main` = lo que está en marcha. GitHub Pages lo publica solo en https://utopiacoffeeclub.github.io/ y se actualiza en el móvil y el iPad.
 - `mejoras` = trabajo de la semana (lunes a jueves). **Nunca** hagas push ni merge **a** `main` sin un «sube» explícito de Mario en el chat; eso solo pasa el viernes. (Mezclar `main` en `mejoras` sí está permitido.)
-- Cada cambio visible: sube a la vez `VERSION` en `sw.js` y `>Versión NN<` en `index.html`.
+- Cada cambio visible: sube a la vez `VERSION` en `sw.js` y `>Versión NN<` en `index.html`. También si solo cambia `store.js`, `config.js` o `informe.js`: la app se abre siempre con lo guardado, y sin subir la versión el cambio no llega a los aparatos. Si no coinciden los dos números, la versión no se instala.
 - Push con `git -c push.negotiate=true push origin <rama>`; autor `mgsandonis-hash <mgsandonis@gmail.com>`.
 
 ## Método (superpowers)
