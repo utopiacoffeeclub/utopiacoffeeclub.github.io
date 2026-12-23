@@ -224,7 +224,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
       <p class="note" id="limit" role="status" hidden></p>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
-      <p class="legal"><span id="legalNom">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="legal"><span id="legalNom">Tu nombre se usa para llamarte al recoger el pedido y para llevar la cuenta de tus visitas.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
       <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
@@ -334,7 +334,7 @@ const esperaTxt = x => x && x.min ? (x.delante ? `${x.delante === 1 ? "1 pedido"
 const horaDe = t => new Date(Number(t)).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Madrid"});
 function sellosHTML(x){
   const falta = x.cada - 1 - x.van, prox = falta <= 0;
-  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis!" : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
+  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis! Te la descontamos al pagar en caja." : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
 }
 function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (ok) $(sel).innerHTML = sellosHTML(x); }
 function renderExtra(data){
@@ -350,7 +350,6 @@ function renderExtra(data){
   renderPay();
   let s = null; try { s = JSON.parse(ls.get("utopia_sellos") || "null"); } catch(e){}
   pintaSellos("#sellos", data.fidelidad ? s : null);
-  if (data.fidelidad) $("#legalNom").textContent = "Tu nombre se usa para llamarte al recoger el pedido y para contar tus visitas en la tarjeta de sellos.";
   const l = ultimo(); $("#repetir").hidden = !l.length;
   $("#repetir").innerHTML = l.length ? `<button type="button" class="btn ghost">Repetir: ${l.map(i => `${Number(i.qty)||1}× ${esc(products.find(p => p.id === i.id).name)}`).join(", ")}</button>` : "";
 }
@@ -697,8 +696,10 @@ function renderBar(){
   $("#shopBarTxt").textContent = `${n} ${n === 1 ? "producto" : "productos"} · ${eurC(t)}`;
 }
 function renderCart(){
-  const {n, t} = totals();
+  const {n, t} = totals(), e = $("#shopErr");
   $("#shopCheckout").hidden = !n;
+  // con la cesta vacía el aviso sale encima de la lista: dentro de la ficha del pedido no se vería
+  if (n) $("#shopOrder").before(e); else $("#shopList").before(e);
   $("#shopLines").innerHTML = [...cart].map(([id, q]) => { const x = byVar.get(id); if (!x) return "";
     return `<div class="line"><span><span class="n">${esc(x.p.nombre)}</span><br><span class="p">${esc([vLabel(x.v), eurC(x.v.p)].filter(Boolean).join(" · "))}</span></span>
       <span class="step"><button type="button" data-ldec="${id}" aria-label="Quitar uno">−</button><span>${q}</span><button type="button" class="add" data-linc="${id}" aria-label="Añadir uno">+</button></span></div>`; }).join("");
@@ -715,6 +716,7 @@ $("#shopToCheckout").addEventListener("click", () => $("#shopCheckout").scrollIn
 $("#sName").value = ls.get("utopia_tienda_nombre") || ""; $("#sMail").value = ls.get("utopia_tienda_correo") || "";
 
 /* ---------- pedir ---------- */
+const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregúntanos en el mostrador antes de repetirlo.";
 const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu nombre.", correo:"Escribe un correo electrónico válido para poder avisarte.", privacidad:"Marca la casilla de la política de privacidad para poder hacer el pedido.", agotado:"Algo de tu pedido se acaba de agotar. Hemos actualizado la tienda: revísalo.", lleno:"Estamos recibiendo muchos pedidos. Prueba dentro de un rato, por favor.", productos:"Revisa tu pedido: hay demasiados productos."};
 $("#shopOrder").addEventListener("click", async () => {
   const err = $("#shopErr"); err.hidden = true;
@@ -725,10 +727,11 @@ $("#shopOrder").addEventListener("click", async () => {
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(mail)) return fail(ERR.correo, $("#sMail"));
   if (!$("#sOk").checked) return fail(ERR.privacidad, $("#sOk"));
   const items = [...cart].map(([v, q]) => ({v, q})); if (!items.length) return;
+  if (navigator.onLine === false) return fail("No tienes conexión: tu pedido no se ha enviado.");
   const btn = $("#shopOrder"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
     const {data, error} = await sb.rpc("pedido_tienda_correo", {p_nombre:name, p_email:mail, p_items:items, p_nota:nota, p_acepta:true});
-    if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
+    if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : /failed to fetch|load failed|network|abort/i.test(error.message) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
     ls.set("utopia_tienda_nombre", name); ls.set("utopia_tienda_correo", mail); try { localStorage.removeItem("utopia_tienda_tel"); } catch(e){}
     const lines = [...cart].map(([id, q]) => { const x = byVar.get(id); return {q, n:x.p.nombre, l:vLabel(x.v)}; });
     let mine = []; try { mine = JSON.parse(ls.get("utopia_tienda_pedidos") || "[]") || []; } catch(e){}
@@ -739,7 +742,7 @@ $("#shopOrder").addEventListener("click", async () => {
     $("#dItems").innerHTML = lines.map(l => `<li><b>${l.q}×</b> ${esc(l.n)}${l.l ? ` · <span class="p">${esc(l.l)}</span>` : ""}</li>`).join("");
     $("#dTotal").textContent = eur(data.total);
     $("#shopBody").hidden = true; $("#shopDone").hidden = false; renderBar(); window.scrollTo(0, 0);
-  } catch(e){ fail("No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); }
+  } catch(e){ fail(NOSE); }
   finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
 });
 $("#dMore").addEventListener("click", () => { $("#shopDone").hidden = true; $("#shopBody").hidden = false; render(); mineT = 0; checkMine(); window.scrollTo(0, 0); });
@@ -770,7 +773,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let wipeArmed = false;
 $("#wipe").addEventListener("click", () => {
   const b = $("#wipe");
-  if (!wipeArmed){ wipeArmed = true; b.textContent = "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
+  if (!wipeArmed){ wipeArmed = true; b.textContent = ls.get("utopia_pedido") ? "Tienes un pedido en curso y dejarás de verlo. Toca otra vez para borrar" : "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
   wipeArmed = false;
   try { Object.keys(localStorage).filter(k => k.startsWith("utopia")).forEach(k => localStorage.removeItem(k)); } catch(e){}
   location.reload();
