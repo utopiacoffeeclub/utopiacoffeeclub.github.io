@@ -263,6 +263,8 @@ body.concobro .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 .bar-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));align-items:start}
 .btk{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:var(--r);padding:14px;display:grid;gap:10px}
 .btk.late{border-top-color:var(--ready)}
+.btk.luego{border-style:dashed;border-color:var(--muted);background:none}
+.btk .aunno{font-weight:700;color:var(--muted)}
 .btk.late .mins{color:var(--ready);font-weight:700;font-size:1rem}
 .btk .who{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
 .btk .name{font-size:2.5rem}
@@ -1676,6 +1678,13 @@ const turnoDe = o => o.recoger ? Math.max(o.createdAt||0, o.recoger - 8*60000) :
 const paraHora = o => o.recoger ? `<span class="tag hora">Para las ${hhmm(o.recoger)}</span>` : "";
 const aunNo = o => !!o.recoger && turnoDe(o) > Date.now();
 const minsDe = o => aunNo(o) ? "" : `<span class="mins" data-t="${turnoDe(o)}">${minsTxt(turnoDe(o))}</span>`;
+const luego = new Set();   // pedidos con hora que aún no tocaban la última vez que se miró
+const apuntaLuego = () => orders.forEach(o => { if (o.status === "nuevo" && aunNo(o)) luego.add(o.id); });
+function tocaYa(){   // llega la hora de un pedido sin que cambie ningún dato: se repinta y la cafetera avisa
+  const ya = abiertos("nuevo").filter(o => luego.has(o.id) && !aunNo(o)); luego.clear(); apuntaLuego();
+  if (!ya.length) return;
+  softRender(); if (view === "barra" || role === "barra"){ alertUser("new"); toast(`Ya toca: ${ya.map(o => `${o.customer}, para las ${hhmm(o.recoger)}`).join(" · ")}`); }
+}
 const deOtroDia = o => otrosDiasOn() && !!o.createdAt && dayKey(o.createdAt) < dayKey();
 const abiertos = st => orders.filter(o => o.status === st && !deOtroDia(o));
 function pendingForMe(){
@@ -2687,7 +2696,7 @@ function applyOrders(){
     if (op.k === "set"){ if (!map.has(op.id)) map.set(op.id, {id:op.id, ...op.data, _local:true}); }
     else if (map.has(op.id)) map.set(op.id, {...map.get(op.id), ...op.data, _local:true});
   });
-  orders = [...map.values()]; capas();
+  orders = [...map.values()]; capas(); apuntaLuego();
   const n = outbox.length, b = $("#outboxBanner");
   b.hidden = !n; b.textContent = n ? `Sin conexión: ${n} ${n === 1 ? "cambio guardado" : "cambios guardados"} en el móvil. Se envían solos al volver la cobertura.` : "";
   softRender();
@@ -2881,8 +2890,9 @@ function renderBarra(){
   else $("#barGrid").innerHTML = list.map(o => {
     const items = (o.items||[]).map((it,i) => ({...it, i}));
     const bar = items.filter(i => i.station !== "cocina"), food = items.filter(i => i.station === "cocina");
-    return `<article class="btk ${mins(turnoDe(o)) >= 5 ? "late" : ""}">
+    return `<article class="btk ${aunNo(o) ? "luego" : mins(turnoDe(o)) >= 5 ? "late" : ""}">
       <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span>${paraHora(o)} ${minsDe(o)}</span></div>
+      ${aunNo(o) ? `<span class="aunno">Aún no: empieza a las ${hhmm(turnoDe(o))}</span>` : ""}
       ${o.vasos ? `<span class="tag rd">Vasos preparados por caja</span>` : ""}
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
         <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
@@ -2903,7 +2913,7 @@ const limpiaOn = () => lsGet("limpia") === "1";
 function syncLimpia(){ const on = limpiaOn(); document.body.classList.toggle("limpia", on); $("#limpiaBtn").textContent = on ? "Mostrar todo" : "Ver solo los pedidos"; $("#limpiaToggle").setAttribute("aria-pressed", String(on)); }
 function setLimpia(on){ lsSet("limpia", on ? "1" : "0"); syncLimpia(); window.scrollTo({top:0}); toast(on ? "Cafetera: solo los pedidos" : "Cafetera: se ve todo"); }
 syncLimpia();
-const autoT = {};
+const autoT = {}, deshecho = new Set();   // deshecho: lo que se devuelve desde aquí no vuelve a sonar
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
   const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
@@ -5493,6 +5503,7 @@ let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender){ pendingRender = false; softRenderNow(); } }, 50));
 const lateWarned = new Set();
 setInterval(() => {
+  tocaYa();
   document.querySelectorAll(".mins[data-t]").forEach(el => {
     el.textContent = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t));
     // En la cafetera y en «Esperando a la cafetera», el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
@@ -5599,14 +5610,14 @@ async function boot(){
     ordersRaw = snap.docs.map(d => ({id:d.id, ...d.data()}));
     applyOrders();
     if (primed){
-      let newOne = false, readyOne = false, webOne = [];
+      const nuevas = []; let readyOne = false, webOne = [];
       orders.forEach(o => {
         const p = prevStatus.get(o.id);
-        if ((p === undefined || p === "porcobrar") && o.status === "nuevo") newOne = true;
+        if (p !== "nuevo" && o.status === "nuevo" && !deshecho.delete(o.id)) nuevas.push(o.customer);   // también lo que el mostrador devuelve
         if (p === undefined && o.status === "porcobrar") webOne.push(o.customer + (o.metodo === "bizum" ? " (Bizum " + eur(o.total) + ")" : ""));
         if (p !== undefined && p !== "listo" && o.status === "listo") readyOne = true;
       });
-      if (view === "barra" && newOne) alertUser("new");
+      if ((view === "barra" || role === "barra") && nuevas.length){ alertUser("new"); if (view !== "barra") toast(`A la cafetera: ${nuevas.join(", ")}`); }
       if (webOne.length && role !== "barra"){ alertUser("new"); toast(`Pedido del móvil: ${webOne.join(", ")}`); }
       if (view === "pedidos" && readyOne){ alertUser("ready"); if (pedMode === "cobrar" && !cart.size && !$("#cust").value.trim()) setMode("entregar"); }
     }
