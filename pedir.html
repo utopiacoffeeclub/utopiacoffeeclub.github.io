@@ -230,6 +230,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 .foot{text-align:center;color:var(--muted);font-size:.95rem;margin:32px 0 0;display:grid;gap:4px;justify-items:center}
 .foot button{border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;padding:4px}
 .mine{background:var(--ok-soft);box-shadow:inset 0 0 0 1.5px var(--ok);border-radius:var(--r);padding:12px 14px;margin-top:12px;display:grid;gap:4px}
+button.mine{width:100%;border:0;text-align:center;justify-items:center}
 .mine.wait{background:var(--surface);box-shadow:var(--sh1)}
 .mine b{font-family:var(--display);font-weight:400;font-size:1.4rem;letter-spacing:.05em;color:var(--ink)}
 .mine.ready b{color:var(--ok)}
@@ -251,6 +252,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   </div>
 
   <div id="secCafe">
+  <div id="otros" aria-live="polite" hidden></div>
   <p class="loading" id="loading" role="status">Cargando la carta…</p>
   <button type="button" class="btn ghost" id="retry" hidden>Reintentar</button>
 
@@ -542,7 +544,7 @@ $("#order").addEventListener("click", async () => {
     if (!data || !data.id) throw new Error("respuesta vacía");   // antes de olvidar la clave: puede haber entrado
     ls.del("utopia_clave"); ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
     current = {id:data.id, token:data.token};
-    ls.set("utopia_pedido", JSON.stringify({...current, t:Date.now()}));
+    current.t = Date.now(); ls.set("utopia_pedido", JSON.stringify(current));
     cart.clear(); renderMenu();
     lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); window.scrollTo(0, 0); startPoll();
   } catch(e){
@@ -579,7 +581,9 @@ function showStatus(s){
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
   $("#cancel").hidden = st !== "porcobrar"; $("#cancel").dataset.biz = s.metodo === "bizum" ? "1" : "";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;
-  $("#again").hidden = !(st === "listo" || st === "entregado" || st === "anulado");
+  const reservado = !!s.recoger && (st === "porcobrar" || st === "nuevo");   // para más tarde: mientras, puede pedir otra cosa
+  $("#again").hidden = !(reservado || st === "listo" || st === "entregado" || st === "anulado"); $("#again").classList.toggle("ghost", reservado);
+  if (current) Object.assign(current, {num:s.num, recoger:s.recoger || null, st});
   if (lastStatus && lastStatus !== st && st === "listo") ding();
   lastStatus = st;
   if (st === "entregado" || st === "anulado"){ stopPoll(); ls.del("utopia_pedido"); }
@@ -627,7 +631,37 @@ $("#retry").addEventListener("click", () => { $("#retry").hidden = true;
   if (current){ $("#loading").textContent = "Buscando tu pedido…"; poll().then(() => { if (current && $("#vStatus").hidden) sinEstado(); }); return; }
   $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
 addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
-$("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
+/* Otros pedidos en marcha: al pedir algo más con uno reservado, el primero queda arriba, a un toque, y también avisa cuando está listo */
+let otros = []; try { otros = (JSON.parse(ls.get("utopia_otros") || "[]") || []).filter(o => o && o.id && Date.now() - (o.t||0) < 6*3600000); } catch(e){}
+function pintaOtros(){
+  if (otros.length) ls.set("utopia_otros", JSON.stringify(otros)); else ls.del("utopia_otros");
+  $("#otros").hidden = !otros.length;
+  const h = otros.map(o => `<button type="button" class="mine ${o.st === "listo" ? "ready" : "wait"}" data-otro="${esc(o.id)}"><b>${o.st === "listo" ? "¡Listo! " : ""}Pedido nº ${pad(o.num)}</b><span>${[o.recoger && o.st !== "listo" ? `Para las ${horaDe(o.recoger)}` : "", o.st === "listo" ? "Recógelo en el mostrador" : o.st === "porcobrar" ? "sin pagar todavía" : "te avisamos aquí"].filter(Boolean).join(" · ")} · <u>Ver</u></span></button>`).join("");
+  if ($("#otros")._k !== h){ $("#otros").innerHTML = h; $("#otros")._k = h; }
+}
+const aparta = (vale = ["porcobrar","nuevo"]) => { if (current && vale.includes(lastStatus)) otros.push({...current, st:lastStatus}); };
+async function miraOtros(){
+  if (!sb || document.hidden) return;
+  for (const o of [...otros]){
+    let r; try { r = await sb.rpc("estado_pedido", {p_id:o.id, p_token:o.token}); } catch(e){ continue; }
+    if (r.error || !otros.includes(o)) continue;
+    const st = r.data ? r.data.status : "";
+    if (!["porcobrar","nuevo","listo"].includes(st)) otros = otros.filter(x => x !== o);
+    else { if (st === "listo" && o.st !== "listo") ding(); o.st = st; }
+  }
+  pintaOtros();
+}
+$("#otros").addEventListener("click", e => {
+  const b = e.target.closest("[data-otro]"), o = b && otros.find(x => x.id === b.dataset.otro); if (!o) return;
+  otros = otros.filter(x => x !== o); aparta(["porcobrar","nuevo","listo"]); pintaOtros();
+  current = o; lastStatus = o.st; ls.set("utopia_pedido", JSON.stringify(o));
+  ["#vMenu","#vClosed","#vStatus"].forEach(v => $(v).hidden = true); renderBar(); $("#retry").hidden = true; $("#loading").hidden = false; $("#loading").textContent = "Buscando tu pedido…"; window.scrollTo(0, 0);
+  startPoll(); poll().then(() => { if (current === o && $("#vStatus").hidden) sinEstado(); });
+});
+setInterval(miraOtros, 10000);
+document.addEventListener("visibilitychange", miraOtros);
+pintaOtros(); miraOtros();
+$("#again").addEventListener("click", () => { aparta(); pintaOtros(); stopPoll(); $("#sRed").hidden = true; sinRed = 0; current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
 // La barra flotante se aparta cuando ya se ve el formulario (en los dos tercios de arriba) o su botón
 if (window.IntersectionObserver) [["#bar", "#checkout", "#order"], ["#shopBar", "#shopCheckout", "#shopOrder"]].forEach(([bar, form, btn]) => {
@@ -639,7 +673,7 @@ if (window.IntersectionObserver) [["#bar", "#checkout", "#order"], ["#shopBar", 
 (async () => {
   let saved = null; try { saved = JSON.parse(ls.get("utopia_pedido") || "null"); } catch(e){}
   if (saved && sb && Date.now() - (saved.t||0) < 6*3600000){
-    current = {id:saved.id, token:saved.token};
+    current = saved;
     let data = null, error = null;
     try { ({data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token})); } catch(e){ error = e; }   // rpc() no tiene .catch()
     if (error){ sinEstado(); startPoll(); loadMenuQuiet(); return; }   // sin cobertura: el pedido sigue guardado y se vuelve a mirar solo
@@ -864,7 +898,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let wipeArmed = false;
 $("#wipe").addEventListener("click", () => {
   const b = $("#wipe");
-  if (!wipeArmed){ wipeArmed = true; b.textContent = ls.get("utopia_pedido") ? "Tienes un pedido en curso y dejarás de verlo. Toca otra vez para borrar" : "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
+  if (!wipeArmed){ wipeArmed = true; b.textContent = ls.get("utopia_pedido") || ls.get("utopia_otros") ? "Tienes un pedido en curso y dejarás de verlo. Toca otra vez para borrar" : "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
   wipeArmed = false;
   try { Object.keys(localStorage).filter(k => k.startsWith("utopia")).forEach(k => localStorage.removeItem(k)); } catch(e){}
   location.reload();
