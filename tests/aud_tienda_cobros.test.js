@@ -10,7 +10,8 @@ const txt = s => s.replace(/\u00a0/g, " ").replace(/\s+/g, " ");
 const red = o => [o => { window.__red = o; window.__rpc = {merge_doc: async a => { const k = a.p_col + "|" + a.p_id, r = window.__rows.get(k);
   await new Promise(s => setTimeout(s, o.ms || 0));
   if (o.falla && o.falla[k] > 0){ o.falla[k]--; return {data:null, error:{message:"Failed to fetch"}}; }
-  r.data = {...r.data, ...JSON.parse(JSON.stringify(a.p_patch))}; return {data:JSON.parse(JSON.stringify(r.data)), error:null}; }}; }, o];
+  const obj = x => x && typeof x === "object" && !Array.isArray(x), junta = (x, y) => { if (!obj(x) || !obj(y)) return y; const n = {...x}; for (const c in y) n[c] = junta(x[c], y[c]); return n; };   // como jsonb_deep_merge
+  r.data = junta(r.data, JSON.parse(JSON.stringify(a.p_patch))); return {data:JSON.parse(JSON.stringify(r.data)), error:null}; }}; }, o];
 // Cambio hecho en otro aparato: se escribe en la base y la app lo recibe
 const otro = async (page, filas) => { await page.evaluate(f => { f.forEach(r => window.__rows.set(r.col + "|" + r.id, r)); dispatchEvent(new Event("online")); }, filas); await page.waitForTimeout(300); };
 const cobraEfectivo = async (page, sel) => { await page.click(sel + ' [data-tcobrar][data-m="efectivo"]'); await page.waitForSelector("#tRecv"); };
@@ -73,7 +74,7 @@ module.exports = {
     const caja = {nombre:"Te has portado bien", cat:"xmas", pid:-104, vid:-4, f:"", m:"En grano", qty:1, price:44.9};
     const {page, close} = await lib.open({rows:datos(lib, [ped("a", 1, "Ana", "a@x.es", 44.9, {items:[caja]})]), hash:"tienda", init:red({ms:0})});
     for (let j = 0; j < 5; j++){ await page.click(`[data-tmonta="a"][data-k="0:${j}"]`); await page.waitForTimeout(300); }
-    assert.equal((await dato(page, "tienda_pedidos|a")).montado.length, 5); await close();
+    assert.deepEqual((await dato(page, "tienda_pedidos|a")).monta, {"0:0":true, "0:1":true, "0:2":true, "0:3":true, "0:4":true}); await close();
   },
   "Z · control: nombres con comillas y HTML, y céntimos de tres pedidos unidos": async (lib, assert) => {
     const mal = `O'Brien "<img src=x onerror=window.__xss=1>`;
@@ -115,7 +116,7 @@ module.exports = {
     const {page, close} = await lib.open({rows:datos(lib, [ped("a", 1, "Ana", "a@x.es", 44.9, {items:[caja]})]), hash:"tienda", init:red({ms:500})});
     for (let j = 0; j < 5; j++){ await page.click(`[data-tmonta="a"][data-k="0:${j}"]`); await page.waitForTimeout(300); }
     await page.waitForTimeout(1500);
-    const m = (await dato(page, "tienda_pedidos|a")).montado; assert.equal(m.length, 5); await close();
+    const m = (await dato(page, "tienda_pedidos|a")).monta; assert.equal(Object.values(m).filter(Boolean).length, 5); await close();
   },
   "I · cancelar un pedido ya cobrado en efectivo saca el dinero de la caja o avisa": async (lib, assert) => {
     const {page, close} = await lib.open({rows:datos(lib, [ped("j", 15, "Javi", "j@x.es", 74.9)]), hash:"tienda"});
