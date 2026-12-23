@@ -48,6 +48,7 @@ button{cursor:pointer}
 h2{font-family:var(--display);font-weight:400;color:var(--ink);font-size:1.9rem;letter-spacing:.07em;margin:24px 0 8px;display:flex;align-items:center;gap:12px}
 h2::after{content:"";flex:1;height:1.5px;background:var(--ink)}
 .espera{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center;font-weight:600}
+.aviso{position:sticky;top:8px;z-index:6;margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--warn-soft);border:1.5px solid var(--warn);color:var(--text);font-weight:700}
 .sellos{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center}
 .sellos div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 .sello{width:22px;height:22px;border-radius:50%;border:2px solid #5e0f1c;display:inline-grid;place-items:center;font-size:.72rem;font-weight:700}
@@ -210,6 +211,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   <!-- Carta -->
   <div id="vMenu" hidden>
     <p class="intro"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="104" height="117" alt="Bimbo, el perro de Utopía, con su café">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
     <div class="sellos" id="sellos" hidden></div>
     <div id="repetir" hidden></div>
@@ -336,8 +338,14 @@ function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).h
 function renderExtra(data){
   const e = esperaTxt(data.espera); $("#espera").hidden = !e; $("#espera").textContent = e;
   const fr = Array.isArray(data.franjas) ? data.franjas : [], h = $("#hora"), v = h.value; $("#horaBox").hidden = !fr.length;
-  h.innerHTML = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
-  if ([...h.options].some(o => o.value === v && !o.disabled)) h.value = v;
+  const op = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
+  if (h._k !== op){   // solo si cambia algo: en el iPhone rehacer la lista cierra la rueda de horas
+    h.innerHTML = op; h._k = op;
+    if (fr.length && v && ![...h.options].some(o => o.value === v && !o.disabled)){   // la hora elegida ya no vale: que elija otra, sin pasar a «lo antes posible» por su cuenta
+      h.insertAdjacentHTML("afterbegin", `<option value="otra" disabled>Elige otra hora</option>`); h.value = "otra"; if (v !== "otra") aviso(`La hora que habías elegido (${horaDe(v)}) ya no está libre. Elige otra.`);
+    } else h.value = fr.length ? v : "";
+  }
+  renderPay();
   let s = null; try { s = JSON.parse(ls.get("utopia_sellos") || "null"); } catch(e){}
   pintaSellos("#sellos", data.fidelidad ? s : null);
   if (data.fidelidad) $("#legalNom").textContent = "Tu nombre se usa para llamarte al recoger el pedido y para contar tus visitas en la tarjeta de sellos.";
@@ -346,11 +354,21 @@ function renderExtra(data){
 }
 function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "[]") || []; } catch(e){} return Array.isArray(l) ? l.filter(i => i && products.some(p => p.id === i.id)) : []; }
 $("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; cart.clear(); ultimo().forEach(i => cart.set(i.id, {qty:Math.max(1, Math.min(10, Number(i.qty)||1)), note:String(i.note||"")})); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
-$("#hora").addEventListener("change", () => renderPay());
+$("#hora").addEventListener("change", () => { sinAviso(); $("#err").hidden = true; renderPay(); });
 
 function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
 
 /* ---------- carta ---------- */
+function aviso(t){ $("#aviso").textContent = [$("#aviso").textContent, t].filter(Boolean).join(" "); $("#aviso").hidden = false; }
+function sinAviso(){ $("#aviso").hidden = true; $("#aviso").textContent = ""; }
+// Con la página abierta un rato, la espera, las horas y lo que queda cambian: se mira otra vez cada minuto y al volver a ella
+async function alDia(){
+  if (!sb || document.hidden || $("#order").disabled || ($("#vMenu").hidden && $("#vClosed").hidden)) return;
+  let r; try { r = await sb.rpc("carta_publica"); } catch(e){ return; }
+  if (r.data && !r.error && !$("#order").disabled && !($("#vMenu").hidden && $("#vClosed").hidden)) pintaCarta(r.data);
+}
+setInterval(alDia, 60000);
+document.addEventListener("visibilitychange", alDia);
 async function loadMenu(){
   if (!sb){ $("#loading").textContent = "No se pudo cargar la carta."; return; }
   // Sin cobertura la llamada puede fallar (error o excepción): se avisa y se deja reintentar
@@ -358,10 +376,17 @@ async function loadMenu(){
   let data, error;
   try { ({data, error} = await sb.rpc("carta_publica")); } catch(e){ error = e; }
   if (error || !data){ sinCarta(); return; }
+  pintaCarta(data);
+}
+let cartaK = "";
+function pintaCarta(data){
   if (!data.abierto){ show("vClosed"); return; }
-  products = data.productos || []; bizum = data.bizum || null; renderPay();
-  [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
-  renderMenu(); renderExtra(data); show("vMenu");
+  const antes = products, fuera = [], k = JSON.stringify(data.productos || []);
+  products = data.productos || []; bizum = data.bizum || null;
+  [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)){ fuera.push((antes.find(p => p.id === id) || {}).name || "algo de tu pedido"); cart.delete(id); } });
+  if (fuera.length) aviso(`Se ha agotado: ${fuera.join(", ")}. Lo hemos quitado de tu pedido.`);
+  if (k !== cartaK || fuera.length){ cartaK = k; renderMenu(); }
+  renderExtra(data); if ($("#vMenu").hidden) show("vMenu"); else renderBar();
 }
 const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
 function renderMenu(){
@@ -394,7 +419,7 @@ $("#menu").addEventListener("click", e => {
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
   else if (nt){ const c = cart.get(nt.dataset.note); if (c) c.note = c.note === nt.dataset.t ? "" : nt.dataset.t; }
   else return;
-  renderMenu();
+  sinAviso(); renderMenu();
 });
 $("#payAlt").addEventListener("click", () => { metodo = metodo === "bizum" ? "efectivo" : "bizum"; renderPay(); });
 $("#toCheckout").addEventListener("click", () => { $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => { if (!$("#name").value) $("#name").focus({preventScroll:true}); }, 400); });
@@ -408,7 +433,7 @@ function ding(){
   try { navigator.vibrate && navigator.vibrate([250,120,250]); } catch(e){}
   try { if (!actx || actx.state !== "running") return; [880, 1175, 1568].forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; const t = actx.currentTime + i*.18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.25); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.27); }); } catch(e){}
 }
-const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora se acaba de llenar. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
+const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora ya no está libre. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
 $("#order").addEventListener("click", async () => {
   unlock();
   const name = $("#name").value.trim(), err = $("#err"); err.hidden = true;
@@ -416,6 +441,7 @@ $("#order").addEventListener("click", async () => {
   if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").setAttribute("aria-invalid", "true"); $("#name").setAttribute("aria-describedby", "err"); $("#name").focus(); return; }
   const items = [...cart].map(([id, c]) => ({id, qty:c.qty, note:c.note || ""}));
   if (!items.length) return;
+  if ($("#hora").value === "otra" || $("#hora").selectedIndex < 0){ err.textContent = "Elige otra hora o «Lo antes posible»."; err.hidden = false; $("#hora").focus(); return; }
   const recoger = Number($("#hora").value) || null;
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
@@ -423,7 +449,7 @@ $("#order").addEventListener("click", async () => {
     if (error){
       const code = Object.keys(ERR).find(k => String(error.message).includes(k));
       err.textContent = code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
-      if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
+      sinAviso(); if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
       return;
     }
     ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
@@ -523,7 +549,7 @@ document.addEventListener("pointerdown", unlock, {once:true});
   }
   loadMenu();
 })();
-function sinEstado(){ $("#loading").hidden = false; $("#loading").textContent = "No podemos ver cómo va tu pedido. Sigue apuntado: revisa tu conexión y vuelve a intentarlo."; $("#retry").hidden = false; }
+function sinEstado(){ $("#loading").hidden = false; $("#loading").textContent = "No podemos ver cómo va tu pedido. No hace falta que lo repitas: revisa tu conexión."; $("#retry").hidden = false; }
 async function loadMenuQuiet(){ try { const {data} = await sb.rpc("carta_publica"); if (data) products = data.productos || []; } catch(e){} }
 })();
 </script>
