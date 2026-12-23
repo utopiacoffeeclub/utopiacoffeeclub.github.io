@@ -48,6 +48,7 @@ button{cursor:pointer}
 h2{font-family:var(--display);font-weight:400;color:var(--ink);font-size:1.9rem;letter-spacing:.07em;margin:24px 0 8px;display:flex;align-items:center;gap:12px}
 h2::after{content:"";flex:1;height:1.5px;background:var(--ink)}
 .espera{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center;font-weight:600}
+.aviso{position:sticky;top:8px;z-index:6;margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--warn-soft);border:1.5px solid var(--warn);color:var(--text);font-weight:700}
 .sellos{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center}
 .sellos div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 .sello{width:22px;height:22px;border-radius:50%;border:2px solid #5e0f1c;display:inline-grid;place-items:center;font-size:.72rem;font-weight:700}
@@ -210,6 +211,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   <!-- Carta -->
   <div id="vMenu" hidden>
     <p class="intro"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="104" height="117" alt="Bimbo, el perro de Utopía, con su café">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
     <div class="sellos" id="sellos" hidden></div>
     <div id="repetir" hidden></div>
@@ -222,7 +224,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
       <p class="note" id="limit" role="status" hidden></p>
       <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
-      <p class="legal"><span id="legalNom">Tu nombre solo se usa para llamarte al recoger el pedido y se borra a los pocos días.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="legal"><span id="legalNom">Tu nombre se usa para llamarte al recoger el pedido y para llevar la cuenta de tus visitas.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
       <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
@@ -242,6 +244,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
     <div class="who" id="sWho"></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
     <div id="sBox" aria-live="polite"></div>
+    <p class="err" id="sRed" role="status" hidden>Sin conexión: puede que esto no esté al día. Pregunta en el mostrador si tarda.</p>
     <div class="sellos" id="sellosSt" hidden></div>
     <div class="card" style="margin-top:6px"><ul class="summary" id="sItems"></ul><div class="total" style="font-size:1.6rem"><span>Total</span><span id="sTotal"></span></div></div>
     <button type="button" class="btn ghost" id="cancel" hidden>Cancelar pedido</button>
@@ -315,14 +318,17 @@ const sb = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG
 window.utopiaSb = sb;
 const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
-const fmtTel = t => String(t||"").replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
+const tel9 = t => String(t||"").replace(/^(00)?34(?=\d{9}$)/, "");   // sin el prefijo de España
+const fmtTel = t => tel9(t).replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
+const PAGO_HORA = "Si pagas antes, lo preparamos para esa hora. Si pagas al llegar, puede que lo preparemos en ese momento.";
 function renderPay(){
+  const conHora = !!Number($("#hora").value);
   // El efectivo es la forma de pago normal; Bizum queda como última opción, discreta, debajo del botón
   $("#payChoice").hidden = !bizum;
   if (!bizum) metodo = "efectivo";
   $("#payPill").textContent = "Pago en caja · efectivo";
   $("#payAlt").textContent = metodo === "bizum" ? "Mejor pago en efectivo en caja" : "¿No llevas efectivo? Pagar por Bizum";
-  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. Empezamos a prepararlo en cuanto nos llegue.' : $("#hora").value ? "Pagas en caja en efectivo. Tu pedido queda apuntado para esa hora." : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
+  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. ' + (conHora ? "Cuando nos llegue, queda apuntado para esa hora." : "Empezamos a prepararlo en cuanto nos llegue.") : conHora ? "Pagas en caja en efectivo. " + PAGO_HORA : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
 }
 
 /* Espera real, hora de recogida, sellos y repetir el último pedido */
@@ -330,27 +336,42 @@ const esperaTxt = x => x && x.min ? (x.delante ? `${x.delante === 1 ? "1 pedido"
 const horaDe = t => new Date(Number(t)).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Madrid"});
 function sellosHTML(x){
   const falta = x.cada - 1 - x.van, prox = falta <= 0;
-  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis!" : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
+  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis! Te la descontamos al pagar en caja." : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
 }
 function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (ok) $(sel).innerHTML = sellosHTML(x); }
 function renderExtra(data){
   const e = esperaTxt(data.espera); $("#espera").hidden = !e; $("#espera").textContent = e;
   const fr = Array.isArray(data.franjas) ? data.franjas : [], h = $("#hora"), v = h.value; $("#horaBox").hidden = !fr.length;
-  h.innerHTML = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
-  if ([...h.options].some(o => o.value === v && !o.disabled)) h.value = v;
+  const op = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
+  if (h._k !== op){   // solo si cambia algo: en el iPhone rehacer la lista cierra la rueda de horas
+    h.innerHTML = op; h._k = op;
+    if (fr.length && v && ![...h.options].some(o => o.value === v && !o.disabled)){   // la hora elegida ya no vale: que elija otra, sin pasar a «lo antes posible» por su cuenta
+      h.insertAdjacentHTML("afterbegin", `<option value="otra" disabled>Elige otra hora</option>`); h.value = "otra"; if (v !== "otra") aviso(`La hora que habías elegido (${horaDe(v)}) ya no está libre. Elige otra.`);
+    } else h.value = fr.length ? v : "";
+  }
+  renderPay();
   let s = null; try { s = JSON.parse(ls.get("utopia_sellos") || "null"); } catch(e){}
   pintaSellos("#sellos", data.fidelidad ? s : null);
-  if (data.fidelidad) $("#legalNom").textContent = "Tu nombre se usa para llamarte al recoger el pedido y para contar tus visitas en la tarjeta de sellos.";
   const l = ultimo(); $("#repetir").hidden = !l.length;
   $("#repetir").innerHTML = l.length ? `<button type="button" class="btn ghost">Repetir: ${l.map(i => `${Number(i.qty)||1}× ${esc(products.find(p => p.id === i.id).name)}`).join(", ")}</button>` : "";
 }
 function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "[]") || []; } catch(e){} return Array.isArray(l) ? l.filter(i => i && products.some(p => p.id === i.id)) : []; }
-$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; cart.clear(); ultimo().forEach(i => cart.set(i.id, {qty:Math.max(1, Math.min(10, Number(i.qty)||1)), note:String(i.note||"")})); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
-$("#hora").addEventListener("change", () => renderPay());
+$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; ultimo().forEach(i => { const c = cart.get(i.id), ya = c ? c.qty : 0, q = Math.min(MAX_UNO - ya, MAX_TOTAL - cartInfo().n, Math.max(1, Number(i.qty)||1)); if (q > 0) cart.set(i.id, {qty:ya + q, note:c ? c.note : String(i.note||"")}); }); sinAviso(); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
+$("#hora").addEventListener("change", () => { sinAviso(); $("#err").hidden = true; renderPay(); });
 
 function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
 
 /* ---------- carta ---------- */
+function aviso(t){ $("#aviso").textContent = [$("#aviso").textContent, t].filter(Boolean).join(" "); $("#aviso").hidden = false; }
+function sinAviso(){ $("#aviso").hidden = true; $("#aviso").textContent = ""; }
+// Con la página abierta un rato, la espera, las horas y lo que queda cambian: se mira otra vez cada minuto y al volver a ella
+async function alDia(){
+  if (!sb || document.hidden || $("#order").disabled || ($("#vMenu").hidden && $("#vClosed").hidden)) return;
+  let r; try { r = await sb.rpc("carta_publica"); } catch(e){ return; }
+  if (r.data && !r.error && !$("#order").disabled && !($("#vMenu").hidden && $("#vClosed").hidden)) pintaCarta(r.data);
+}
+setInterval(alDia, 60000);
+document.addEventListener("visibilitychange", alDia);
 async function loadMenu(){
   if (!sb){ $("#loading").textContent = "No se pudo cargar la carta."; return; }
   // Sin cobertura la llamada puede fallar (error o excepción): se avisa y se deja reintentar
@@ -358,16 +379,26 @@ async function loadMenu(){
   let data, error;
   try { ({data, error} = await sb.rpc("carta_publica")); } catch(e){ error = e; }
   if (error || !data){ sinCarta(); return; }
+  pintaCarta(data);
+}
+let cartaK = "";
+// Lo que estaba a medio pedir sigue ahí si se cierra la pestaña (3 horas; otro día se empieza de cero)
+try { const g = JSON.parse(ls.get("utopia_cesta") || "null"); if (g && Date.now() - g.t < 3*3600000) g.c.forEach(([id, c]) => { const q = Math.min(10, Math.floor(Number(c.qty))); if (q > 0) cart.set(id, {qty:q, note:String(c.note || "")}); }); } catch(e){}
+function pintaCarta(data){
   if (!data.abierto){ show("vClosed"); return; }
-  products = data.productos || []; bizum = data.bizum || null; renderPay();
-  [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)) cart.delete(id); });
-  renderMenu(); renderExtra(data); show("vMenu");
+  const antes = products, fuera = [], k = JSON.stringify(data.productos || []);
+  products = data.productos || []; bizum = data.bizum || null;
+  [...cart.keys()].forEach(id => { if (!products.find(p => p.id === id)){ fuera.push((antes.find(p => p.id === id) || {}).name || "algo de tu pedido"); cart.delete(id); } });
+  if (fuera.length) aviso(`Se ha agotado: ${fuera.join(", ")}. Lo hemos quitado de tu pedido.`);
+  if (k !== cartaK || fuera.length){ cartaK = k; renderMenu(); }
+  renderExtra(data); if ($("#vMenu").hidden) show("vMenu"); else renderBar();
 }
 const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
 function renderMenu(){
   const groups = new Map(), n = cartInfo().n;
   products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
     .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
+  const foco = $("#menu").contains(document.activeElement) ? {...document.activeElement.dataset} : null;
   $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
     return `<div class="item"><span class="n">${esc(p.name)}<br><span class="p">${eur(p.price)}</span></span>
@@ -375,6 +406,11 @@ function renderMenu(){
       ${q && p.frio ? `<span class="chips">${["Sin hielo","Poco hielo"].map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${c.note === t}">${t}</button>`).join("")}</span>` : ""}
     </div>`;
   }).join("")).join("");
+  if (foco){   // al repintar, el foco vuelve al mismo producto (si no, se iría al principio de la página)
+    const id = foco.inc || foco.dec || foco.note, b = [...$("#menu").querySelectorAll("button:not(:disabled)")], q = f => b.find(f);
+    (q(x => foco.note ? x.dataset.note === id && x.dataset.t === foco.t : foco.dec ? x.dataset.dec === id : x.dataset.inc === id) || q(x => x.dataset.inc === id || x.dataset.dec === id))?.focus({preventScroll:true});
+  }
+  if (cart.size) ls.set("utopia_cesta", JSON.stringify({t:Date.now(), c:[...cart]})); else ls.del("utopia_cesta");
   const lleno = [...cart.values()].some(c => c.qty >= MAX_UNO);
   $("#limit").hidden = !(n >= MAX_TOTAL || lleno);
   $("#limit").textContent = n >= MAX_TOTAL ? "Como mucho 20 en total por pedido. Si necesitas más, pide en el mostrador." : "Como mucho 10 de cada cosa por pedido.";
@@ -394,7 +430,7 @@ $("#menu").addEventListener("click", e => {
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
   else if (nt){ const c = cart.get(nt.dataset.note); if (c) c.note = c.note === nt.dataset.t ? "" : nt.dataset.t; }
   else return;
-  renderMenu();
+  sinAviso(); renderMenu();
 });
 $("#payAlt").addEventListener("click", () => { metodo = metodo === "bizum" ? "efectivo" : "bizum"; renderPay(); });
 $("#toCheckout").addEventListener("click", () => { $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => { if (!$("#name").value) $("#name").focus({preventScroll:true}); }, 400); });
@@ -408,7 +444,10 @@ function ding(){
   try { navigator.vibrate && navigator.vibrate([250,120,250]); } catch(e){}
   try { if (!actx || actx.state !== "running") return; [880, 1175, 1568].forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; const t = actx.currentTime + i*.18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.25); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.27); }); } catch(e){}
 }
-const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora se acaba de llenar. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
+// Si la red se corta a medias, el pedido puede haber llegado: no se dice que no, para que no lo repita
+const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregunta en el mostrador antes de repetirlo.";
+const cortada = e => /failed to fetch|load failed|network|abort/i.test(String(e && e.message));
+const ERR = {cerrado:"Ahora mismo no tomamos pedidos por el móvil. Pide en el mostrador.", nombre:"Escribe tu nombre para que te llamemos.", agotado:"Se acaba de agotar algo de tu pedido. Lo hemos quitado: revísalo.", franja:"Esa hora ya no está libre. Elige otra, por favor.", lleno:"Hay muchos pedidos pendientes ahora mismo. Pide en el mostrador, por favor.", productos:"Revisa tu pedido: como mucho 10 de cada cosa y 20 en total."};
 $("#order").addEventListener("click", async () => {
   unlock();
   const name = $("#name").value.trim(), err = $("#err"); err.hidden = true;
@@ -416,23 +455,25 @@ $("#order").addEventListener("click", async () => {
   if (!name){ err.textContent = ERR.nombre; err.hidden = false; $("#name").setAttribute("aria-invalid", "true"); $("#name").setAttribute("aria-describedby", "err"); $("#name").focus(); return; }
   const items = [...cart].map(([id, c]) => ({id, qty:c.qty, note:c.note || ""}));
   if (!items.length) return;
+  if ($("#hora").value === "otra" || $("#hora").selectedIndex < 0){ err.textContent = "Elige otra hora o «Lo antes posible»."; err.hidden = false; $("#hora").focus(); return; }
   const recoger = Number($("#hora").value) || null;
+  if (navigator.onLine === false){ err.textContent = "No tienes conexión: tu pedido no se ha enviado."; err.hidden = false; return; }
   const btn = $("#order"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
     const {data, error} = await sb.rpc("pedido_cliente_pago", {p_nombre:name, p_items:items, p_metodo:metodo, ...(recoger ? {p_recoger:recoger} : {})});
     if (error){
       const code = Object.keys(ERR).find(k => String(error.message).includes(k));
-      err.textContent = code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
-      if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
+      err.textContent = code ? ERR[code] : cortada(error) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
+      sinAviso(); if (code === "agotado" || code === "cerrado" || code === "franja") loadMenu();
       return;
     }
     ls.set("utopia_nombre", name); ls.set("utopia_ultimo", JSON.stringify(items)); $("#hora").value = "";
     current = {id:data.id, token:data.token};
     ls.set("utopia_pedido", JSON.stringify({...current, t:Date.now()}));
     cart.clear(); renderMenu();
-    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); startPoll();
+    lastStatus = null; showStatus({status:"porcobrar", num:data.num, customer:name, total:data.total, items, metodo:data.metodo, bizum:data.bizum || bizum, recoger}); window.scrollTo(0, 0); startPoll();
   } catch(e){
-    err.textContent = "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."; err.hidden = false;
+    err.textContent = NOSE; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
 });
 
@@ -448,42 +489,46 @@ function showStatus(s){
   const cola = esperaTxt(s.espera), para = s.recoger ? `<p class="para">Para las ${horaDe(s.recoger)}</p>` : "";
   if (s.sellos) ls.set("utopia_sellos", JSON.stringify(s.sellos));
   pintaSellos("#sellosSt", s.sellos);
+  const debe = s.pendiente ? `<br><strong>Pagas ${eur(s.total)} al recogerlo.</strong>` : "";
   let box = "";
   if (st === "porcobrar" && s.metodo === "bizum" && s.bizum){
     box = `<div class="big pay"><b>Haz un Bizum de ${eur(s.total)}</b>
-      <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${s.bizum}">Copiar</button></div>
+      <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${tel9(s.bizum)}">Copiar</button></div>
       <div class="bz"><span>Importe</span><strong>${eur(s.total)}</strong><button type="button" class="copy" data-copy="${String(Number(s.total).toFixed(2)).replace(".", ",")}">Copiar</button></div>
-      En cuanto nos llegue, empezamos a prepararlo. ¿Prefieres efectivo? Dilo en caja.</div>`;
+      Pon «${esc(s.customer)}» en el concepto. ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
-  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${cola ? `<br>${cola}` : ""}</div>`;
-  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.</div>`;
-  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.</div>`;
+  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
+  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
+  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.${debe}</div>`;
   else if (st === "entregado") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-listo.webp" width="180" height="209" alt="Bimbo con su comida, con el pulgar arriba"><b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
   if (para && (st === "porcobrar" || st === "nuevo")) box = para + box;
   if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
-  $("#cancel").hidden = st !== "porcobrar";
+  $("#cancel").hidden = st !== "porcobrar"; $("#cancel").dataset.biz = s.metodo === "bizum" ? "1" : "";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;
-  $("#again").hidden = !(st === "entregado" || st === "anulado");
+  $("#again").hidden = !(st === "listo" || st === "entregado" || st === "anulado");
   if (lastStatus && lastStatus !== st && st === "listo") ding();
   lastStatus = st;
   if (st === "entregado" || st === "anulado"){ stopPoll(); ls.del("utopia_pedido"); }
 }
+let sinRed = 0;   // consultas seguidas que fallan: a la segunda se avisa, porque «te avisamos aquí» ya no sería verdad
+const red = ok => { sinRed = ok ? 0 : sinRed + 1; $("#sRed").hidden = sinRed < 2; };
 async function poll(){
   if (!current) return;
   try {
     const {data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token});
-    if (error) return;
+    red(!error); if (error) return;
+    if (!current) return;   // mientras contestaba ya se ha pulsado «Hacer otro pedido»
     if (!data){ stopPoll(); ls.del("utopia_pedido"); current = null; loadMenu(); return; }
     showStatus(data);
-  } catch(e){}
+  } catch(e){ red(false); }
 }
 function startPoll(){ stopPoll(); pollT = setInterval(poll, 5000); }
 function stopPoll(){ clearInterval(pollT); pollT = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && current) poll(); });
 $("#cancel").addEventListener("click", async e => {
   const b = e.currentTarget;
-  if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
+  if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = b.dataset.biz ? "Si ya has hecho el Bizum, no canceles: avisa en caja. Toca otra vez para cancelar" : "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
   b.disabled = true; $("#cancelErr").hidden = true;
   try {
     const {error} = await sb.rpc("cancelar_pedido", {p_id:current.id, p_token:current.token});
@@ -501,7 +546,9 @@ $("#sBox").addEventListener("click", async e => {
   catch(err){ const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Seleccionado"; }
   setTimeout(() => b.textContent = "Copiar", 1800);
 });
-$("#retry").addEventListener("click", () => { $("#retry").hidden = true; $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
+$("#retry").addEventListener("click", () => { $("#retry").hidden = true;
+  if (current){ $("#loading").textContent = "Buscando tu pedido…"; poll().then(() => { if (current && $("#vStatus").hidden) sinEstado(); }); return; }
+  $("#loading").textContent = "Cargando la carta…"; loadMenu(); });
 addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
 $("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
@@ -511,12 +558,16 @@ document.addEventListener("pointerdown", unlock, {once:true});
   let saved = null; try { saved = JSON.parse(ls.get("utopia_pedido") || "null"); } catch(e){}
   if (saved && sb && Date.now() - (saved.t||0) < 6*3600000){
     current = {id:saved.id, token:saved.token};
-    const {data} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token}).catch(() => ({data:null}));
+    let data = null, error = null;
+    try { ({data, error} = await sb.rpc("estado_pedido", {p_id:current.id, p_token:current.token})); } catch(e){ error = e; }   // rpc() no tiene .catch()
+    if (error){ sinEstado(); startPoll(); loadMenuQuiet(); return; }   // sin cobertura: el pedido sigue guardado y se vuelve a mirar solo
     if (data && data.status !== "entregado" && data.status !== "anulado"){ lastStatus = data.status; showStatus(data); startPoll(); loadMenuQuiet(); return; }
+    if (data && data.sellos) ls.set("utopia_sellos", JSON.stringify(data.sellos));
     ls.del("utopia_pedido"); current = null;
   }
   loadMenu();
 })();
+function sinEstado(){ $("#loading").hidden = false; $("#loading").textContent = "No podemos ver cómo va tu pedido. No hace falta que lo repitas: revisa tu conexión."; $("#retry").hidden = false; }
 async function loadMenuQuiet(){ try { const {data} = await sb.rpc("carta_publica"); if (data) products = data.productos || []; } catch(e){} }
 })();
 </script>
@@ -649,8 +700,10 @@ function renderBar(){
   $("#shopBarTxt").textContent = `${n} ${n === 1 ? "producto" : "productos"} · ${eurC(t)}`;
 }
 function renderCart(){
-  const {n, t} = totals();
+  const {n, t} = totals(), e = $("#shopErr");
   $("#shopCheckout").hidden = !n;
+  // con la cesta vacía el aviso sale encima de la lista: dentro de la ficha del pedido no se vería
+  if (n) $("#shopOrder").before(e); else $("#shopList").before(e);
   $("#shopLines").innerHTML = [...cart].map(([id, q]) => { const x = byVar.get(id); if (!x) return "";
     return `<div class="line"><span><span class="n">${esc(x.p.nombre)}</span><br><span class="p">${esc([vLabel(x.v), eurC(x.v.p)].filter(Boolean).join(" · "))}</span></span>
       <span class="step"><button type="button" data-ldec="${id}" aria-label="Quitar uno">−</button><span>${q}</span><button type="button" class="add" data-linc="${id}" aria-label="Añadir uno">+</button></span></div>`; }).join("");
@@ -667,6 +720,7 @@ $("#shopToCheckout").addEventListener("click", () => $("#shopCheckout").scrollIn
 $("#sName").value = ls.get("utopia_tienda_nombre") || ""; $("#sMail").value = ls.get("utopia_tienda_correo") || "";
 
 /* ---------- pedir ---------- */
+const NOSE = "Se ha cortado la conexión y no sabemos si nos ha llegado. Pregúntanos en el mostrador antes de repetirlo.";
 const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu nombre.", correo:"Escribe un correo electrónico válido para poder avisarte.", privacidad:"Marca la casilla de la política de privacidad para poder hacer el pedido.", agotado:"Algo de tu pedido se acaba de agotar. Hemos actualizado la tienda: revísalo.", lleno:"Estamos recibiendo muchos pedidos. Prueba dentro de un rato, por favor.", productos:"Revisa tu pedido: hay demasiados productos."};
 $("#shopOrder").addEventListener("click", async () => {
   const err = $("#shopErr"); err.hidden = true;
@@ -677,10 +731,11 @@ $("#shopOrder").addEventListener("click", async () => {
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(mail)) return fail(ERR.correo, $("#sMail"));
   if (!$("#sOk").checked) return fail(ERR.privacidad, $("#sOk"));
   const items = [...cart].map(([v, q]) => ({v, q})); if (!items.length) return;
+  if (navigator.onLine === false) return fail("No tienes conexión: tu pedido no se ha enviado.");
   const btn = $("#shopOrder"); btn.disabled = true; btn.textContent = "Enviando…";
   try {
     const {data, error} = await sb.rpc("pedido_tienda_correo", {p_nombre:name, p_email:mail, p_items:items, p_nota:nota, p_acepta:true});
-    if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
+    if (error){ const code = Object.keys(ERR).find(k => String(error.message).includes(k)); fail(code ? ERR[code] : /failed to fetch|load failed|network|abort/i.test(error.message) ? NOSE : "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); if (code === "agotado" || code === "cerrado"){ loaded = false; load(); } return; }
     ls.set("utopia_tienda_nombre", name); ls.set("utopia_tienda_correo", mail); try { localStorage.removeItem("utopia_tienda_tel"); } catch(e){}
     const lines = [...cart].map(([id, q]) => { const x = byVar.get(id); return {q, n:x.p.nombre, l:vLabel(x.v)}; });
     let mine = []; try { mine = JSON.parse(ls.get("utopia_tienda_pedidos") || "[]") || []; } catch(e){}
@@ -691,7 +746,7 @@ $("#shopOrder").addEventListener("click", async () => {
     $("#dItems").innerHTML = lines.map(l => `<li><b>${l.q}×</b> ${esc(l.n)}${l.l ? ` · <span class="p">${esc(l.l)}</span>` : ""}</li>`).join("");
     $("#dTotal").textContent = eur(data.total);
     $("#shopBody").hidden = true; $("#shopDone").hidden = false; renderBar(); window.scrollTo(0, 0);
-  } catch(e){ fail("No se pudo enviar. Revisa tu conexión y vuelve a intentarlo."); }
+  } catch(e){ fail(NOSE); }
   finally { btn.disabled = false; btn.textContent = "Hacer pedido"; }
 });
 $("#dMore").addEventListener("click", () => { $("#shopDone").hidden = true; $("#shopBody").hidden = false; render(); mineT = 0; checkMine(); window.scrollTo(0, 0); });
@@ -722,7 +777,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let wipeArmed = false;
 $("#wipe").addEventListener("click", () => {
   const b = $("#wipe");
-  if (!wipeArmed){ wipeArmed = true; b.textContent = "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
+  if (!wipeArmed){ wipeArmed = true; b.textContent = ls.get("utopia_pedido") ? "Tienes un pedido en curso y dejarás de verlo. Toca otra vez para borrar" : "¿Seguro? Toca otra vez para borrarlos"; setTimeout(() => { if (wipeArmed){ wipeArmed = false; b.textContent = "Borrar mis datos guardados en este móvil"; } }, 4000); return; }
   wipeArmed = false;
   try { Object.keys(localStorage).filter(k => k.startsWith("utopia")).forEach(k => localStorage.removeItem(k)); } catch(e){}
   location.reload();
