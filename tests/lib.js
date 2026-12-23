@@ -30,18 +30,19 @@ function orders(rows, n, opts = {}){
 }
 // file: otra página (p. ej. "pedir.html"); init: [función, argumento] que corre en la página antes que nada
 // (sirve para dar respuestas falsas a las rpc de la página de clientes con window.__rpc)
-async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false, file = "index.html", init = null, dark = false} = {}){
+async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false, file = "index.html", init = null, dark = false, real = null} = {}){
   browser = browser || await chromium.launch();
   const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES", colorScheme: dark ? "dark" : "light"});
   await ctx.route(/^https:\/\/app\.test\/(.*)$/, r => {
     const f = new URL(r.request().url()).pathname.slice(1) || "index.html";
     if (f === "sw.js") return r.abort();
     if (f === "vendor/supabase.js") return r.fulfill({contentType:"application/javascript", body:fs.readFileSync(path.join(__dirname, "mock-supa.js"))});
+    if (f === "rpc.js" && !real) return r.fulfill({contentType:"application/javascript", body:fs.readFileSync(path.join(__dirname, "mock-supa.js")) + "\n;window.utopiaRpc = window.supabase.createClient();"});   // las páginas de clientes
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p)) return r.fulfill({status:404, body:""});
     r.fulfill({contentType: TYPES[path.extname(f)] || "application/octet-stream", body:fs.readFileSync(p)});
   });
-  await ctx.route(/^https:\/\/(?!app\.test)/, r => r.abort());
+  await ctx.route(/^https:\/\/(?!app\.test)/, r => real ? real(r) : r.abort());   // real: contesta la prueba (nunca sale a internet), para probar rpc.js de verdad
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
   if (cpu > 1){ const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", {rate:cpu}); }

@@ -6,6 +6,11 @@
 <title>Pide en Utopía</title>
 <meta name="description" content="Pide desde tu móvil en Utopía Coffee Club: cafetería y tienda de café en grano y chocolate de Puchero.">
 <meta name="theme-color" content="#f1e9db">
+<link rel="preconnect" href="https://inswxtucoxksnsacepfa.supabase.co" crossorigin>
+<link rel="preload" href="config.js" as="script">
+<link rel="preload" href="rpc.js" as="script">
+<link rel="preload" href="fonts/bebas.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -102,9 +107,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-width:2p
 .note{color:var(--muted);font-size:1rem;margin:0}
 .bar{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:576px;margin-inline:auto;z-index:8;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;
   padding:8px 8px 8px 20px;border-radius:var(--r-l);box-shadow:var(--sh2);animation:sube .22s var(--ease)}
+/* Con el formulario delante la barra sobra: se aparta sin mover nada */
+.bar{transition:opacity .18s var(--ease),transform .18s var(--ease),visibility .18s}
+.bar.fuera{opacity:0;transform:translateY(16px);visibility:hidden}
 @keyframes sube{from{opacity:0;transform:translateY(16px)}}
 @keyframes entra{from{opacity:0;transform:translateY(8px)}}
-@media (prefers-reduced-motion:reduce){.bar,.big,.sheetbg{animation:none!important}.step button,.btn,.bar button,.copy{transition:none}}
+@media (prefers-reduced-motion:reduce){.bar,.big,.sheetbg{animation:none!important}.bar{transition:none}.step button,.btn,.bar button,.copy{transition:none}}
 .bar span{flex:1;font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .bar button{border:0;border-radius:var(--r);background:var(--bg);color:var(--ink);font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;padding:0 24px;min-height:48px;transition:transform .14s var(--ease)}
 .closed{text-align:center;margin-top:28px}
@@ -294,7 +302,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
   <!-- Tienda: café en grano y chocolate de Puchero -->
   <div id="secShop">
     <div class="shophead">
-      <img src="logos/puchero.png" alt="Puchero">
+      <img src="logos/puchero.png" alt="Puchero" loading="lazy">
       <p>Café en grano y chocolate de Puchero, al mismo precio que en su web.</p>
       <span class="pill" id="shopPick">Recogida y pago en Utopía</span>
     </div>
@@ -339,7 +347,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 <div class="bar" id="bar" hidden><span id="barTxt"></span><button type="button" id="toCheckout">Pedir</button></div>
 
 <script src="config.js"></script>
-<script src="vendor/supabase.js"></script>
+<script src="rpc.js"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s);
@@ -351,8 +359,7 @@ const ls = {get:k => { try { return localStorage.getItem(k); } catch(e){ return 
 const QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function calm(){ if (QUIETO) document.querySelectorAll("img.bimbo").forEach(i => { const f = i.getAttribute("src").replace(/bimbo-(cafe|espera|listo)\.webp/, "gafas.png").replace("bimbo-estira.webp", "estira.png"); if (f !== i.getAttribute("src")) i.src = f; }); }
 calm();
-const CFG = window.UTOPIA_CONFIG || {};
-const sb = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:false, autoRefreshToken:false}}) : null;
+const sb = window.utopiaRpc || null;
 window.utopiaSb = sb;
 const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
@@ -379,14 +386,15 @@ function sellosHTML(x){
 function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (ok) $(sel).innerHTML = sellosHTML(x); }
 function renderExtra(data){
   const e = esperaTxt(data.espera); $("#espera").hidden = !e; $("#espera").textContent = e;
-  const fr = Array.isArray(data.franjas) ? data.franjas : [], h = $("#hora"), v = h.value; $("#horaBox").hidden = !fr.length;
+  const fr = Array.isArray(data.franjas) ? data.franjas : [], h = $("#hora"), v = h.value; 
   const op = `<option value="">Lo antes posible</option>` + fr.map(f => `<option value="${Number(f.t)}"${f.llena ? " disabled" : ""}>${esc(f.hora)}${f.llena ? " · completa" : ""}</option>`).join("");
   if (h._k !== op){   // solo si cambia algo: en el iPhone rehacer la lista cierra la rueda de horas
     h.innerHTML = op; h._k = op;
-    if (fr.length && v && ![...h.options].some(o => o.value === v && !o.disabled)){   // la hora elegida ya no vale: que elija otra, sin pasar a «lo antes posible» por su cuenta
+    if (v && ![...h.options].some(o => o.value === v && !o.disabled)){   // la hora elegida ya no vale: que elija otra, sin pasar a «lo antes posible» por su cuenta
       h.insertAdjacentHTML("afterbegin", `<option value="otra" disabled>Elige otra hora</option>`); h.value = "otra"; if (v !== "otra") aviso(`La hora que habías elegido (${horaDe(v)}) ya no está libre. Elige otra.`);
-    } else h.value = fr.length ? v : "";
+    } else h.value = v;
   }
+  $("#horaBox").hidden = !fr.length && !h.value;   // sin horas libres (fuera de horario) no sale; si ya había elegido una, tiene que confirmar «lo antes posible»
   renderPay();
   let s = null; try { s = JSON.parse(ls.get("utopia_sellos") || "null"); } catch(e){}
   pintaSellos("#sellos", data.fidelidad ? s : null);
@@ -597,6 +605,11 @@ $("#retry").addEventListener("click", () => { $("#retry").hidden = true;
 addEventListener("online", () => { if (!$("#retry").hidden) $("#retry").click(); });
 $("#again").addEventListener("click", () => { current = null; lastStatus = null; ls.del("utopia_pedido"); loadMenu(); window.scrollTo(0,0); });
 document.addEventListener("pointerdown", unlock, {once:true});
+// La barra flotante se aparta cuando ya se ve el formulario (en los dos tercios de arriba) o su botón
+if (window.IntersectionObserver) [["#bar", "#checkout", "#order"], ["#shopBar", "#shopCheckout", "#shopOrder"]].forEach(([bar, form, btn]) => {
+  const ve = {}, mira = (k, sel, m) => new IntersectionObserver(l => { ve[k] = l[l.length - 1].isIntersecting; $(bar).classList.toggle("fuera", !!(ve.f || ve.b)); }, {rootMargin:m}).observe($(sel));
+  mira("f", form, "0px 0px -35% 0px"); mira("b", btn, "0px");
+});
 
 /* ---------- inicio: si ya hay un pedido en curso, se muestra ---------- */
 (async () => {
