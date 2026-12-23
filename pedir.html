@@ -256,7 +256,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 
   <!-- Carta -->
   <div id="vMenu" hidden>
-    <p class="intro"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="104" height="117" alt="Bimbo, el perro de Utopía, con su café">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <p class="intro"><img class="bimbo" data-b="portada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="104" height="117" alt="" decoding="async" fetchpriority="low">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
     <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
     <div class="sellos" id="sellos" hidden></div>
@@ -279,7 +279,7 @@ textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 
   <!-- Cerrado -->
   <div id="vClosed" class="closed" hidden>
-    <img class="bimbo" src="stickers/bimbo-estira.webp" width="230" height="160" alt="Bimbo estirándose" loading="lazy">
+    <img class="bimbo" data-b="cerrado" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="230" height="160" alt="" decoding="async">
     <b>Ahora no tomamos pedidos por el móvil</b>
     <p class="note">Pide directamente en el mostrador. ¡Te esperamos!</p>
   </div>
@@ -355,10 +355,21 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const eur = n => (Number(n)||0).toLocaleString("es-ES", {style:"currency", currency:"EUR"});
 const pad = n => String(n).padStart(3, "0");
 const ls = {get:k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, set:(k,v) => { try { localStorage.setItem(k, v); } catch(e){} }, del:k => { try { localStorage.removeItem(k); } catch(e){} }};
-// Quien tiene "reducir movimiento" activado ve a Bimbo quieto
+// Bimbo: del 1 de diciembre al 6 de enero (hora de Madrid) sale el navideño y el resto del año el de siempre, solo.
+// Cada animación se descarga cuando toca verla. Quien tiene "reducir movimiento" ve el dibujo quieto. Si la navideña falla, sale la de siempre.
 const QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-function calm(){ if (QUIETO) document.querySelectorAll("img.bimbo").forEach(i => { const f = i.getAttribute("src").replace(/bimbo-(cafe|espera|listo)\.webp/, "gafas.png").replace("bimbo-estira.webp", "estira.png"); if (f !== i.getAttribute("src")) i.src = f; }); }
-calm();
+const esNavidad = (t = Date.now()) => { const [d, m] = new Intl.DateTimeFormat("es-ES", {timeZone:"Europe/Madrid", day:"numeric", month:"numeric"}).format(t).split("/").map(Number); return m === 12 || (m === 1 && d <= 6); };
+const BIMBO = {   // [animación, quieto, texto, ancho, alto]
+  portada: {nav:["navidad-gafas.webp", "navidad-gafas.png", "Bimbo, el perro de Utopía, con gorro de Navidad y luces", 104, 117], siempre:["bimbo-portada.webp", "gafas.png", "Bimbo, el perro de Utopía, con su café", 104, 117]},
+  cerrado: {nav:["navidad-dormido.webp", "navidad-dormido.png", "Bimbo dormido con gorro de Navidad", 138, 160], siempre:["bimbo-estira.webp", "estira.png", "Bimbo estirándose", 230, 160]},
+  espera: {nav:["navidad-dormido.webp", "navidad-dormido.png", "Bimbo dormido sobre un saco de café, con gorro de Navidad", 180, 209], siempre:["bimbo-espera.webp", "gafas.png", "Bimbo esperando su comida", 180, 209]},
+  listo: {nav:["navidad-estira.webp", "navidad-estira.png", "Bimbo estirándose junto a tu café, con gorro de Navidad", 150, 169], siempre:["bimbo-cafe.webp", "gafas.png", "Bimbo con su café", 150, 169]},
+  entregado: {nav:["navidad-regalo.webp", "navidad-regalo.png", "Bimbo con gorro de Navidad y un regalo", 180, 209], siempre:["bimbo-listo.webp", "gafas.png", "Bimbo con su comida, con el pulgar arriba", 180, 209]},
+};
+const bimboDe = (k, nav = esNavidad()) => { const [anim, quieto, alt, w, h] = BIMBO[k][nav ? "nav" : "siempre"]; return {src:"stickers/" + (QUIETO ? quieto : anim), alt, w, h}; };
+const bimbo = k => { const b = bimboDe(k); return `<img class="bimbo" data-b="${k}" src="${b.src}" width="${b.w}" height="${b.h}" alt="${b.alt}" decoding="async">`; };
+const ponBimbo = (i, nav) => { const b = bimboDe(i.dataset.b, nav); if (i.getAttribute("src") === b.src) return; i.width = b.w; i.height = b.h; i.alt = b.alt; i.src = b.src; };
+document.addEventListener("error", e => { const i = e.target; if (i.dataset && i.dataset.b && i.getAttribute("src").includes("navidad-")){ i.dataset.falla = "1"; ponBimbo(i, false); } }, true);
 const sb = window.utopiaRpc || null;
 window.utopiaSb = sb;
 const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
@@ -405,7 +416,7 @@ function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "
 $("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; ultimo().forEach(i => { const c = cart.get(i.id), ya = c ? c.qty : 0, q = Math.min(MAX_UNO - ya, MAX_TOTAL - cartInfo().n, Math.max(1, Number(i.qty)||1)); if (q > 0) cart.set(i.id, {qty:ya + q, note:c ? c.note : String(i.note||"")}); }); sinAviso(); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
 $("#hora").addEventListener("change", () => { sinAviso(); $("#err").hidden = true; renderPay(); });
 
-function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; renderBar(); }
+function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; $("#"+v).querySelectorAll("img[data-b]:not([data-falla])").forEach(i => ponBimbo(i)); renderBar(); }
 
 /* ---------- carta ---------- */
 function aviso(t){ $("#aviso").textContent = [$("#aviso").textContent, t].filter(Boolean).join(" "); $("#aviso").hidden = false; }
@@ -551,12 +562,12 @@ function showStatus(s){
       Pon «${esc(s.customer)}» en el concepto. ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
   else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
-  else if (st === "nuevo") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-espera.webp" width="180" height="209" alt="Bimbo esperando su comida"><b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
-  else if (st === "listo") box = `<div class="big ready"><img class="bimbo" src="stickers/bimbo-cafe.webp" width="150" height="169" alt="Bimbo con su café"><b>¡Tu pedido está listo!</b>Recógelo en el mostrador.${debe}</div>`;
-  else if (st === "entregado") box = `<div class="big prep"><img class="bimbo" src="stickers/bimbo-listo.webp" width="180" height="209" alt="Bimbo con su comida, con el pulgar arriba"><b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;
+  else if (st === "nuevo") box = `<div class="big prep">${bimbo("espera")}<b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
+  else if (st === "listo") box = `<div class="big ready">${bimbo("listo")}<b>¡Tu pedido está listo!</b>Recógelo en el mostrador.${debe}</div>`;
+  else if (st === "entregado") box = `<div class="big prep">${bimbo("entregado")}<b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;
   else box = `<div class="big prep"><b>Pedido cancelado</b>Si quieres, puedes hacer otro.</div>`;
   if (para && (st === "porcobrar" || st === "nuevo")) box = para + box;
-  if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; calm(); }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
+  if ($("#sBox")._k !== box){ $("#sBox").innerHTML = box; $("#sBox")._k = box; }   // sin repintar en cada consulta: la animación de Bimbo no se reinicia
   $("#cancel").hidden = st !== "porcobrar"; $("#cancel").dataset.biz = s.metodo === "bizum" ? "1" : "";
   if (st !== "porcobrar") $("#cancelErr").hidden = true;
   $("#again").hidden = !(st === "listo" || st === "entregado" || st === "anulado");
