@@ -880,6 +880,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <section id="soloPanel" class="solop" hidden></section>
     <div class="solocola m-cobrar" id="soloCola" hidden></div>
     <div class="banner row" id="shiftBanner" hidden><span id="bannerTxt" style="flex:1;min-width:200px"></span><button type="button" class="btn small" id="bannerBtn"></button></div>
+    <div class="banner" data-devs hidden></div>
 
     <section id="unpaidSec" hidden>
       <details class="fold unpaidbox" id="f-unpaid"><summary class="sec-h"><h2>Sin cobrar</h2><span class="count" id="unpaidCount"></span><span class="mins aside" id="unpaidTot"></span></summary>
@@ -1117,6 +1118,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
   <!-- DINERO · CIERRE (con el nuevo dinero encendido: el contador de «Cerrar caja» se mueve aquí) -->
   <div id="v-cierre" hidden>
     <div id="cierreCerrada" hidden></div>
+    <div class="banner" data-devs hidden></div>
     <div id="cierreSec" hidden>
       <div class="banner" data-vieja hidden></div>
       <section><div class="sec-h"><h2>Antes de contar</h2></div><div class="ticket" id="repaso"></div></section>
@@ -2507,7 +2509,7 @@ $("#unpaidList").addEventListener("click", e => {
 });
 let cobrando = false;
 // Apuntes de la caja abierta: se lee la lista al momento (el otro aparato puede haber apuntado algo) y un reintento no repite el mismo cobro
-const movClave = m => m.tiendaId ? "t" + m.tiendaId : m.pedidos ? "p" + m.pedidos.join() : m.deudas ? "d" + m.deudas.join() : null;
+const movClave = m => m.tiendaId ? "t" + m.tiendaId : m.pedidos ? "p" + m.pedidos.join() : m.deudas ? "d" + m.deudas.join() : m.devPedido ? "v" + m.devPedido + ":" + (m.devDe || 0) : null;
 function cajaSuma(t, op){   // la caja con los apuntes de op: con la misma clave o el mismo mid no se repiten
   const k = new Set(op.movs.map(movClave).filter(Boolean)), ids = new Set([...op.movs, ...op.props].map(m => m.mid)), l = x => Array.isArray(x) ? x : [];
   return {...(op.movs.length ? {movs:[...l(t.movs).filter(m => !k.has(movClave(m)) && !(m.mid && ids.has(m.mid))), ...op.movs]} : {}), ...(op.props.length ? {propinas:[...l(t.propinas).filter(m => !(m.mid && ids.has(m.mid))), ...op.props]} : {})};
@@ -2599,6 +2601,31 @@ async function chargeGroup(g, btn){
 }
 /* Pedidos finalizados de hoy (y de la caja abierta): para corregir un cobro, deshacer una entrega o anular */
 let finOpen = null;
+/* Anular un pedido cobrado en efectivo en una caja ya cerrada: ese dinero ya se contó, así que la devolución sale de la caja de hoy.
+   Se ofrece apuntarla (order.devolver, en euros); la salida lleva devPedido, y devDe para no confundirla con la de antes de recuperarlo */
+function devolverC(o){   // en céntimos, lo que hay que sacar de la caja de hoy si se anula
+  if (!o || o.invitacion || !["efectivo","mixto"].includes(o.pay)) return 0;
+  const t = Math.max(o.createdAt||0, o.paidAt||0); if (shift && shift.open && t >= shift.openedAt) return 0;   // es de la caja abierta: se descuenta solo
+  return closes.some(c => t >= (c.openedAt||0) && t <= (c.closedAt||0)) ? cents(o.total) - bizC(o) : 0;
+}
+const esDev = o => m => m.devPedido === o.id && (m.devDe||0) === (o.recuperadoT||0);
+const devPend = o => o.status === "anulado" && cents(o.devolver) > 0 && !turnosMovs().some(esDev(o));
+function pintaDevs(){
+  const l = orders.filter(devPend), open = !!(shift && shift.open);
+  const h = l.map(o => `<div class="row"><span style="flex:1;min-width:200px"><b>${esc(o.customer)}, #${pad(o.num)}:</b> anulado, y se cobró en una caja ya cerrada. ${open ? `Si le devuelves ${eur(o.devolver)} del cajón, apúntalo.` : `Si le devuelves ${eur(o.devolver)} del cajón, abre la caja con el fondo que pone y apunta aquí la salida.`}</span>
+    ${open ? `<button type="button" class="btn primary" data-devsale="${o.id}">Apuntar la salida de ${eur(o.devolver)}</button>` : ""}<button type="button" class="btn small" data-devno="${o.id}">No salió de la caja</button></div>`).join("");
+  document.querySelectorAll("[data-devs]").forEach(b => { b.hidden = !h; setHTML(b, h); });
+}
+let devolviendo = false;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-devsale],[data-devno]"); if (!b || !db || devolviendo) return;
+  const o = orders.find(x => x.id === (b.dataset.devsale || b.dataset.devno)); if (!o || !devPend(o)) return;
+  devolviendo = true; b.disabled = true;
+  try {
+    if (b.dataset.devno) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{devolver:null}});
+    else { await cajaApunta({t:Date.now(), tipo:"salida", importe:cents(o.devolver)/100, concepto:`Devuelto a ${o.customer}: #${pad(o.num)} anulado`, devPedido:o.id, devDe:o.recuperadoT||0}); toast(`Apuntada la salida de ${eur(o.devolver)}${enCola()}`); }
+  } catch(err){ b.disabled = false; toast(saveErrMsg(err, "No se pudo apuntar.")); } finally { devolviendo = false; pintaDevs(); }
+});
 function renderFinished(){
   const from = shift && shift.open ? Math.min(shift.openedAt, new Date().setHours(0,0,0,0)) : new Date().setHours(0,0,0,0);
   const list = orders.filter(o => (o.status === "entregado" || o.status === "anulado") && (o.createdAt||0) >= from).sort((a,b) => (b.deliveredAt||b.cancelledAt||b.createdAt) - (a.deliveredAt||a.cancelledAt||a.createdAt)).slice(0, 60);
@@ -3111,8 +3138,8 @@ async function flushOutbox(){
 }
 // Lo que la base rechaza (p. ej. la caja ya se cerró en el otro aparato) se queda a la vista hasta que lo apuntéis a mano
 let noEnv = []; try { noEnv = JSON.parse(lsGet("noEnviado") || "[]"); if (!Array.isArray(noEnv)) noEnv = []; } catch(e){}
-const CANCELADO = "Tienda · ";
-function renderNoEnv(){ const b = $("#noEnviado"), can = noEnv.filter(x => x.startsWith(CANCELADO)), l = noEnv.filter(x => !can.includes(x)); b.hidden = !noEnv.length;
+const CANCELADO = "Tienda · ", RECUPERADO = "Recuperado · ";
+function renderNoEnv(){ const b = $("#noEnviado"), can = noEnv.filter(x => x.startsWith(CANCELADO) || x.startsWith(RECUPERADO)), l = noEnv.filter(x => !can.includes(x)); b.hidden = !noEnv.length;
   b.innerHTML = noEnv.length ? `<span>${[l.length ? `Revisa esto: al volver la conexión no se pudo guardar o llegó tarde. Apúntalo a mano:<br>${l.map(esc).join("<br>")}` : "", ...can.map(esc)].filter(Boolean).join("<br>")}</span><button type="button" class="btn small">Ya está</button>` : ""; }
 const avisaNoEnv = l => { noEnv.push(...l); lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); };
 function cobroTxt(op){   // qué era un cobro o una anulación de la cola, con nombre e importe
@@ -3168,7 +3195,7 @@ function applyOrders(){
   b.hidden = !n; b.textContent = n ? `Sin conexión: ${n} ${n === 1 ? "cambio guardado" : "cambios guardados"} en el móvil. Se envían solos al volver la cobertura.` : "";
   softRender();
 }
-$("#v-pedidos").addEventListener("click", e => {
+$("#v-pedidos").addEventListener("click", async e => {
   const d = e.target.closest("[data-deliver]"), bk = e.target.closest("[data-back]"), cn = e.target.closest("[data-cancel]"), un = e.target.closest("[data-undo]");
   if (!db) return;
   const gv = e.target.closest("[data-give]"), ug = e.target.closest("[data-ungive]");
@@ -3177,12 +3204,15 @@ $("#v-pedidos").addEventListener("click", e => {
   if (sp){ const o = orders.find(x => x.id === sp.dataset.setpay), m = sp.dataset.m; if (!o) return;
     confirmTap(sp, "sp" + o.id + m, "¿Seguro? Toca otra vez", () => upd(o.id, {pay:m, metodo:m, parteBizum:null, received:m === "pendiente" ? 0 : o.total, change:0, propina:m === "efectivo" ? (o.propina||0) : 0}, m === "pendiente" ? "Pasa a Sin cobrar" : `Corregido: ${m === "bizum" ? "Bizum" : "efectivo"}`)); return; }
   if (rs){ const o = orders.find(x => x.id === rs.dataset.restore);
+    // La devolución que se apuntó al anularlo: fuera si sigue en la caja abierta (primero la caja: si falla, no se recupera a medias)
+    if (o && shift && shift.open && (shift.movs || []).some(esDev(o))){ rs.disabled = true; try { await cajaMovs(l => l.filter(m => !esDev(o)(m))); } catch(err){ rs.disabled = false; toast(saveErrMsg(err, "No se pudo recuperar: su salida sigue en la caja.")); return; } }
+    else if (o && closes.some(c => (c.movs || []).some(esDev(o)))) avisaNoEnv([`${RECUPERADO}${o.customer} (#${pad(o.num)}): la salida de ${eur(o.devolver)} que apuntaste al anularlo está en una caja ya cerrada. Si te lo ha vuelto a pagar, apunta la entrada en Caja.`]);
     // Si se anuló en la cafetera o en Para entregar, vuelve allí (los antiguos, sin estado anterior, como entregados)
     if (o && o.pay === "efectivo" && shift && shift.open && (o.createdAt||0) < shift.openedAt && (o.paidAt||0) >= shift.openedAt)
       cajaApunta({t:Date.now(), tipo:"entrada", importe:o.total, concepto:`Cobro pendiente de ${o.customer}: #${pad(o.num)}`, cobro:true, pedidos:[o.id]}).catch(() => toast("Ojo: apunta a mano en la caja la entrada de " + eur(o.total)));
     const st = recuperarDonde() && o && (o.prevStatus === "nuevo" || o.prevStatus === "listo") ? o.prevStatus : "entregado";
     if (o) bonoVuelve(o, false).catch(() => toast("Ojo: revisa el bono de " + o.customer));
-    upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
+    upd(rs.dataset.restore, {status:st, cancelledAt:null, prevStatus:null, ...(o && cents(o.devolver) ? {devolver:null, recuperadoT:Date.now()} : {})}, st === "nuevo" ? "Pedido recuperado: vuelve a la cafetera" : st === "listo" ? "Pedido recuperado: vuelve a Para entregar" : "Pedido recuperado"); return; }
   if (gv){ gv.disabled = true; giveItem(gv.dataset.give, Number(gv.dataset.i), true); return; }
   if (ug){ giveItem(ug.dataset.ungive, Number(ug.dataset.i), false); return; }
   if (d){ d.disabled = true; const o = orders.find(x => x.id === d.dataset.deliver);
@@ -3197,8 +3227,10 @@ $("#v-pedidos").addEventListener("click", e => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
     const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
+    const dev = devolverC(o);
     try { if (o && shift && shift.open && (shift.movs || []).some(m => m.pedidos && m.pedidos.includes(o.id))) await cajaMovs(l => l.map(m => m.pedidos && m.pedidos.includes(o.id) ? {...m, importe:(cents(m.importe) - cents(o.total))/100, pedidos:m.pedidos.filter(x => x !== o.id)} : m).filter(m => !m.pedidos || m.pedidos.length));
-      const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null}}); await bonoVuelve(o, true);
+      const r = await writeOrQueue({k:"update", col:"orders", id:cn.dataset.cancel, data:{status:"anulado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, ...(dev ? {devolver:dev/100} : {})}}); await bonoVuelve(o, true);
+      if (dev){ pintaDevs(); $("#v-pedidos [data-devs]").scrollIntoView({behavior:"smooth", block:"center"}); }
       toast(r === "queued" ? msg + " · sin conexión: se guardará al volver" : msg); }
     catch(e){ toast(saveErrMsg(e, "No se pudo anular.")); } }); }
 });
@@ -3993,7 +4025,7 @@ const numOk = v => v !== undefined && v !== null && v !== "" && !isNaN(Number(v)
 const movLugar = (m, l) => (m.tipo === "cambio" || m.tipo === "cuadre") ? 0 : (m.a === l ? 1 : 0) - (m.de === l ? 1 : 0);
 const cuadreDe = (l, desde) => fuerte.concat(dineroCol).filter(m => m.tipo === "cuadre" && m.a === l && (m.t||0) > desde && numOk(m.importe)).sort((a,b) => b.t - a.t)[0] || null;
 // +1: del cajón a casa (salida sin gasto ni deuda) · −1: de casa al cajón (entrada que no es cobro de deuda, tienda ni pedido)
-const turnoCasa = m => m.fuerteId ? 0 : m.tipo === "salida" ? (m.gastoId || m.deuda ? 0 : 1) : m.tipo === "entrada" ? (m.deuda || m.tienda || m.cobro ? 0 : -1) : 0;
+const turnoCasa = m => m.fuerteId ? 0 : m.tipo === "salida" ? (m.gastoId || m.deuda || m.devPedido ? 0 : 1) : m.tipo === "entrada" ? (m.deuda || m.tienda || m.cobro ? 0 : -1) : 0;
 function turnosMovs(){
   const out = []; closes.forEach(c => (Array.isArray(c.movs) ? c.movs : []).forEach(m => out.push(m)));
   if (shift && shift.open && !closes.some(c => c.openedAt === shift.openedAt)) (Array.isArray(shift.movs) ? shift.movs : []).forEach(m => out.push(m));
@@ -4073,7 +4105,7 @@ const bizumTurno = () => shift && shift.open ? Object.fromEntries(orders.filter(
 const bizumCorte = k => { const tot = bizumPendiente(), f = dineroIni() !== null ? bizumFueraCierre(Date.now()) : {c:0, sueltos:{}}; return {[k]:tot/100, [k + "Turno"]:(tot - f.c)/100, [k + "Sueltos"]:f.sueltos, [k + "Ped"]:bizumTurno()}; };
 function cajonMovs(sinTurno){
   const s = sinTurno ? null : shiftSummary(), list = []; let desde, usados = new Set();
-  if (s){ desde = shift.openedAt || 0; usados = new Set(s.movs.map(m => m.fuerteId).filter(Boolean)); list.push({t:desde, c:s.esperado, txt:"Debe haber con la caja abierta", k:"turno"}); }
+  if (s){ desde = shift.openedAt || 0; usados = new Set(s.movs.map(m => m.fuerteId).filter(Boolean)); list.push({t:Date.now(), c:s.esperado, txt:"Lo que debe haber ahora, con la caja abierta", k:"turno"}); }
   else {
     const c = lastClose(), hab = cents(cfg("fondoHabitual", 150)); desde = c ? (c.closedAt || 0) : 0;
     const q = c && c.queda && typeof c.queda === "object" ? piezasValor(haveFrom(c.queda)) : 0;
@@ -5814,7 +5846,7 @@ function renderLowBadge(){
   const b = $("#lowBadge"); b.hidden = !n; b.textContent = n;
 }
 function updateBanner(){
-  const open = !!(shift && shift.open);
+  const open = !!(shift && shift.open); pintaDevs();
   let txt = "", btn = "";
   if (gotShift && !open){ txt = "La caja no está abierta: estas ventas no se sumarán a ningún turno."; btn = `Abrir con ${eur(fondoAuto().v)}`; }
   else if (cajaVieja()){ txt = `La caja lleva abierta desde el ${diaLargo(shift.openedAt)}. Cuéntala y ciérrala; luego abre la de hoy.`; btn = "Ir a cerrarla"; }
@@ -6221,7 +6253,7 @@ $("#installBtn2").addEventListener("click", async () => {
 async function prune(){
   const limit = Date.now() - 2*86400000, g = bizumGuardados(), biz = new Set(bizumSueltos().filter(m => !g.has(m.id)).map(m => m.id));
   // no se borra lo que aún no está en ningún cierre: lo de la caja abierta, lo cobrado hace poco y los Bizum sin apuntar en el banco
-  const vivo = o => (shift && shift.open && Math.max(o.createdAt||0, o.paidAt||0) >= shift.openedAt) || (o.paidAt||0) >= limit || biz.has("orders/" + o.id);
+  const vivo = o => (shift && shift.open && Math.max(o.createdAt||0, o.paidAt||0) >= shift.openedAt) || (o.paidAt||0) >= limit || biz.has("orders/" + o.id) || devPend(o);
   const old = orders.filter(o => !vivo(o) && ((o.status === "entregado" || o.status === "anulado") && (o.createdAt||0) < limit && !(o.pay === "pendiente" && o.status === "entregado")) || (o.status === "porcobrar" && (o.createdAt||0) < Date.now() - 86400000));
   for (const o of old){ try { await db.collection("orders").doc(o.id).delete(); } catch(e){ break; } }
 }
