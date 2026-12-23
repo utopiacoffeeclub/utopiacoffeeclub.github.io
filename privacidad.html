@@ -11,25 +11,37 @@
 @font-face{font-family:"Bebas Neue";src:url("fonts/bebas.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url("fonts/barlow-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url("fonts/barlow-600.woff2") format("woff2");font-weight:600 700;font-style:normal;font-display:swap}
-:root{--bg:#f1e9db;--surface:#faf5ec;--ink:#5e0f1c;--text:#3b0a12;--muted:#8a4a52;--line:#dcc6bd}
+:root{--bg:#f1e9db;--surface:#faf5ec;--ink:#5e0f1c;--text:#3b0a12;--muted:#8a4a52;--line:#dcc6bd;--oro:#b88a3e;--sh1:0 1px 2px rgba(94,15,28,.05),0 6px 16px -10px rgba(94,15,28,.22)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-size:19px;line-height:1.45;
   padding:20px max(18px,env(safe-area-inset-right,0px)) 60px max(18px,env(safe-area-inset-left,0px))}
 main{max-width:640px;margin:0 auto}
-.brand{font-family:"Bebas Neue",Impact,sans-serif;color:var(--ink);font-size:1.3rem;letter-spacing:.2em;text-decoration:none}
+.brand{font-family:"Bebas Neue",Impact,sans-serif;color:var(--ink);font-size:1.3rem;letter-spacing:.2em;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+h1::after{content:"";display:block;width:72px;height:2px;background:var(--oro);margin:12px 0 14px}
 h1{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--ink);font-size:2.8rem;line-height:1;letter-spacing:.04em;margin:14px 0 6px}
-h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--ink);font-size:1.6rem;letter-spacing:.06em;margin:28px 0 6px;border-top:1px solid var(--line);padding-top:16px}
+h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--ink);font-size:1.6rem;letter-spacing:.06em;line-height:1;margin:36px 0 10px;display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;min-width:24px;height:1px;background:var(--ink);opacity:.55}
 p{margin:0 0 10px}
 ul{margin:0 0 10px;padding-left:22px}
 li{margin-bottom:4px}
 a{color:var(--ink)}
 .lead{color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.card{background:var(--surface);box-shadow:var(--sh1);border-radius:12px;padding:16px;margin:10px 0}
 .card p:last-child{margin-bottom:0}
 table{border-collapse:collapse;width:100%;font-size:.95em}
 th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:600}
 .wrap{overflow-x:auto}
+/* En el móvil cada caso es un bloque: tres columnas estrechas se leen mal */
+@media (max-width:560px){
+  table,tbody,tr,td{display:block}
+  tr:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  td{padding:0 0 4px;border:0}
+  td:first-child{color:var(--ink);font-weight:700;font-size:1.1em}
+  td:nth-child(3){color:var(--muted)}
+  td:nth-child(3)::before{content:"Para: "}
+}
 .small{color:var(--muted);font-size:.9rem}
 </style>
 </head>
