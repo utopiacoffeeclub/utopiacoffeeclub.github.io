@@ -2680,7 +2680,7 @@ function cobroTxt(op){   // qué era un cobro o una anulación de la cola, con n
   return `${q} ${x.customer || x.cliente || x.nombre || "un pedido"}: ${eur(x.total ?? x.importe ?? 0)}${({efectivo:" (efectivo)", bizum:" (Bizum)", mixto:" (repartido)"})[m] || ""}`;
 }
 function noLlega(op){
-  const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
+  const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}${m.gastoId ? " (el gasto ya está en Gastos: aquí solo la salida)" : ""}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
     : op.k === "set" && ["gastos","deudas","fuerte","dinero"].includes(op.col) ? [`${op.data.concepto || op.data.nombre || "Apunte"}: ${eur(op.data.importe)}`] : op.k === "set" && op.col === "orders" ? [`Pedido de ${op.data.customer}: ${eur(op.data.total)}`]
     : op.k === "update" && (op.data.pay || op.data.pagado !== undefined || ["anulado","cancelado"].includes(op.data.status)) ? [cobroTxt(op)] : op.col === "bonos" ? [`Bono de ${(crudo.bonos.find(b => b.id === op.id) || {}).nombre || "un cliente"}: revisa cuántas le quedan`] : [];
   if (l.length) avisaNoEnv(l);
@@ -3817,7 +3817,7 @@ $("#movBtn").addEventListener("click", async () => {
     }
     try { await cajaApunta(mov); } catch(e){ if (mov.gastoId) await borra("gastos", mov.gastoId); throw e; }
     $("#movAmt").value = ""; $("#movTxt").value = ""; toast((mov.gastoId ? "Apuntado en caja y en gastos" : "Apuntado") + enCola());
-  } catch(e){ toast("No se pudo apuntar."); } finally { btn.disabled = false; }
+  } catch(e){ toast(saveErrMsg(e, "No se pudo apuntar.")); } finally { btn.disabled = false; }
 });
 $("#movList").addEventListener("click", e => {
   const b = e.target.closest("[data-delmov]"); if (!b || !db) return;
@@ -5540,6 +5540,7 @@ const NO_PERM = "Tu usuario no tiene permiso para guardar. Comprueba que tu corr
 function saveErrMsg(err, fallback){
   const c = err && err.code;
   if (c === "invalid_argument" || c === "not_granted" || c === "revoked"){ readOnly = true; setNotice(NO_PERM, true); return "Sin permiso para guardar: pide acceso para editar."; }
+  if (c === "caja-cerrada") return "La caja está cerrada en el otro aparato: ábrela y repite.";
   if (c === "quota_exceeded") return "La base de datos está llena. Hay que borrar pedidos antiguos.";
   return fallback;
 }
