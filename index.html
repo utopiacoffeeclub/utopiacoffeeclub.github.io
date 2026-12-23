@@ -139,7 +139,8 @@ ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent
 .tp .h .tot{font-family:var(--display);font-size:1.6rem;color:var(--ink);letter-spacing:.04em}
 .tpay{font-weight:700;letter-spacing:.04em;font-size:.9rem;color:var(--danger)}
 .tpay.ok{color:var(--ready)}
-.tp .nota{border-left:3px solid var(--accent);padding:4px 10px;font-style:italic}
+.tp .nota{justify-self:start;background:var(--accent-soft);color:var(--ink);border:1.5px solid var(--accent);border-radius:8px;padding:5px 12px;font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+@media (min-width:700px){#v-tienda button.btn,#v-tienda .tmini,#v-tienda .quick button{min-height:46px}#v-tienda .tmini{font-size:1rem;padding:8px 10px}#v-tienda ul.lleva .chk{min-height:52px;font-size:1.15rem}}
 .tp a.btn{text-decoration:none;display:inline-block}
 .tcat{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tcat img{width:44px;height:56px;object-fit:cover;border-radius:6px;background:var(--surface)}
