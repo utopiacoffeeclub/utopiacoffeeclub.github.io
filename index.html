@@ -91,6 +91,7 @@ button{cursor:pointer}
 .lowrow td{background:var(--danger-soft)}
 .esc input{width:100%;min-width:76px;max-width:120px;text-align:right}
 .esc td{vertical-align:middle}
+@media (max-width:640px){ table.t.esc{min-width:0} table.t.esc :is(th,td),table.t.esc :is(th,td).n{padding:8px 5px;white-space:normal} table.t.esc th{line-height:1.05} table.t.esc td.n:nth-child(3){white-space:nowrap} table.t.esc input{min-width:62px;width:68px;padding-inline:8px} }
 .ajnav{border-top:0;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .ajnav button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .wbimp{margin-top:10px;border:2px solid var(--ink);display:grid;gap:10px}
@@ -2427,7 +2428,7 @@ $("#fiLista").addEventListener("click", e => {
   });
 });
 /* Almacén → Carta: extras de las bebidas */
-function renderExtras(){ setHTML($("#exList"), extrasCfg().map(x => `<div class="exrow"><b>${esc(x.n)}</b><input type="text" inputmode="decimal" data-exprecio="${esc(x.id)}" value="${cents(x.p) ? fmtIn(x.p) : ""}" placeholder="Gratis" aria-label="Precio de ${esc(x.n)} en euros"> €<button type="button" class="btn small" data-exdel="${esc(x.id)}">Quitar</button></div>`).join("") || `<p class="hint">Sin extras.</p>`); }
+function renderExtras(){ setHTML($("#exList"), extrasCfg().map(x => `<div class="exrow"><b>${esc(x.n)}</b><input type="text" inputmode="decimal" data-exprecio="${esc(x.id)}" value="${cents(x.p) ? fmtIn(Number(x.p).toFixed(2)) : ""}" placeholder="Gratis" aria-label="Precio de ${esc(x.n)} en euros"> €<button type="button" class="btn small" data-exdel="${esc(x.id)}">Quitar</button></div>`).join("") || `<p class="hint">Sin extras.</p>`); }
 $("#exAdd").addEventListener("click", async () => {
   const n = $("#exN").value.trim(), v = $("#exP").value.trim() ? parseMoney($("#exP").value) : 0; if (!n){ $("#exN").focus(); return; }
   if (isNaN(v) || v < 0){ toast("Ese precio no vale"); return; }
@@ -2437,7 +2438,7 @@ $("#exAdd").addEventListener("click", async () => {
 $("#exList").addEventListener("change", async e => {
   const el = e.target, id = el.dataset.exprecio; if (!id) return;
   const x = extrasCfg().find(y => y.id === id), v = el.value.trim() ? parseMoney(el.value) : 0; if (!x) return;
-  if (isNaN(v) || v < 0){ el.value = cents(x.p) ? fmtIn(x.p) : ""; toast("Ese precio no vale"); return; }
+  if (isNaN(v) || v < 0){ el.value = cents(x.p) ? fmtIn(Number(x.p).toFixed(2)) : ""; toast("Ese precio no vale"); return; }
   const p = cents(v)/100;
   if (await setCfg({extras:extrasCfg().map(y => y.id === id ? {...y, p} : y)}, `${x.n}: ${p ? "+" + eur(p) : "gratis"}`)) cart.forEach(c => (c.ex||[]).forEach(y => { if (y.id === id) y.p = p; }));   // como las bebidas: el ticket abierto coge el precio nuevo
   renderExtras();
@@ -4773,7 +4774,7 @@ function shopRows(){
     if (pd !== null && left !== null){ need = st.perDay*days + min - Math.max(0, left); why = `gastáis ${fmtUnits(st.perDay, i.unidad)}/día · quedan ${fmtUnits(Math.max(0,left), i.unidad)}`; }
     else if (pd !== null){ need = pd*days; why = `gastáis ${fmtUnits(pd, i.unidad)}/día · sin contar el stock (cuéntalo en Inventario para afinar)`; }
     else if (left !== null && left <= min){ need = Math.max(pk, min - left); why = `quedan ${fmtUnits(Math.max(0,left), i.unidad)}, por debajo del mínimo`; }
-    else return {i, need:0, packs:0, why: left === null ? "sin datos todavía" : `quedan ${fmtUnits(Math.max(0,left), i.unidad)}`, skip:true};
+    else return {i, need:0, packs:0, why: left === null ? "sin datos todavía" : `quedan ${fmtUnits(Math.max(0,left), i.unidad)}`, skip:true, nodata: left === null};
     if (need <= 0) return {i, need:0, packs:0, why, skip:true};
     const packs = pk > 0 ? Math.ceil(need/pk - 1e-9) : null;
     const coste = packs && Number(i.precioPaquete) > 0 ? packs*Number(i.precioPaquete) : null;
@@ -4791,8 +4792,8 @@ function renderShop(){
       <td><input type="checkbox" data-shop="${r.i.id}" ${shopTicks.has(r.i.id) ? "checked" : ""} aria-label="Comprado: ${esc(r.i.nombre)}"></td>
       <td><b>${esc(r.i.nombre)}</b>${r.urgent ? ` <span class="mins up">urgente</span>` : ""}</td><td class="n">${shopQty(r)}</td><td class="n">${r.coste ? eur(r.coste) : "—"}</td><td class="mins">${r.why}${r.packs === null ? " · pon cuánto trae un paquete en Escandallos" : ""}</td></tr>`).join("")}
       ${total ? `<tr><td></td><td><b>Total</b></td><td></td><td class="n"><b>${eur(total)}</b></td><td></td></tr>` : ""}</tbody></table></div>`
-    : `<div class="empty">No hace falta comprar nada para esos días.</div>`)
-    + (rest.length ? `<p class="hint" style="margin-top:10px">Os llega: ${rest.map(r => `${esc(r.i.nombre)} (${r.why})`).join(" · ")}.</p>` : "");
+    : rest.some(r => !r.nodata) ? `<div class="empty">No hace falta comprar nada más para esos días.</div>` : `<div class="empty">Faltan datos para hacer la lista. Cuenta lo que tenéis en Inventario; el gasto diario sale solo al cerrar la caja.</div>`)
+    + [["Os llega", rest.filter(r => !r.nodata).map(r => `${esc(r.i.nombre)} (${r.why})`).join(" · ")], ["Faltan datos de", rest.some(r => !r.nodata) || buy.length ? rest.filter(r => r.nodata).map(r => esc(r.i.nombre)).join(", ") : ""]].map(([t, l]) => l ? `<p class="hint" style="margin-top:10px">${t}: ${l}.</p>` : "").join("");
   $("#shopBuy").disabled = !buy.some(r => shopTicks.has(r.i.id) && r.packs);
 }
 $("#shopDays").addEventListener("change", () => { const v = Math.round(Number($("#shopDays").value)); if (v >= 1 && v <= 30) setCfg({diasCompra:v}); renderShop(); });
@@ -4959,7 +4960,7 @@ $("#insEdit").addEventListener("click", async e => {
     } catch(err){ toast(saveErrMsg(err, "No se pudo apuntar la compra.")); } finally { finCompra(); b.disabled = false; }
     return;
   }
-  if (d) confirmTap(d, "i"+d.dataset.delins, "¿Seguro?", async () => { try { await db.collection("insumos").doc(d.dataset.delins).delete(); toast("Suministro borrado"); } catch(err){ toast("No se pudo borrar."); } });
+  if (d) confirmTap(d, "i"+d.dataset.delins, (n => n ? `¿Seguro? ${n === 1 ? "Lo usa 1 receta" : `Lo usan ${n} recetas`}` : "¿Seguro?")(insState(insumos.find(x => x.id === d.dataset.delins) || {}).usedBy), async () => { try { await db.collection("insumos").doc(d.dataset.delins).delete(); toast("Suministro borrado"); } catch(err){ toast("No se pudo borrar."); } });
 });
 document.querySelectorAll("[data-insform]").forEach(f => f.addEventListener("submit", async e => {
   e.preventDefault(); if (!db) return;

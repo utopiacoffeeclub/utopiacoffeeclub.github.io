@@ -72,7 +72,7 @@ module.exports = {
     const orden = () => page.$$eval("#exList .exrow b", l => l.map(x => x.textContent)); const antes = await orden();
     await page.fill('[data-exprecio="avena"]', "0,50"); await page.press('[data-exprecio="avena"]', "Tab"); await page.waitForTimeout(300);
     a.equal((await dato(page, "config|app")).extras.find(x => x.id === "avena").p, 0.5); a.deepEqual(await orden(), antes);
-    await page.fill('[data-exprecio="avena"]', "abc"); await page.press('[data-exprecio="avena"]', "Tab"); await page.waitForTimeout(200); a.equal(await page.inputValue('[data-exprecio="avena"]'), "0,5");
+    await page.fill('[data-exprecio="avena"]', "abc"); await page.press('[data-exprecio="avena"]', "Tab"); await page.waitForTimeout(200); a.equal(await page.inputValue('[data-exprecio="avena"]'), "0,50");
     await page.evaluate(() => { location.hash = "pedidos"; }); await page.waitForTimeout(200);
     const n = s => Number(s.match(/([\d,]+)\s*€/)[1].replace(",", ".")); a.equal(Math.round((n(await page.textContent("#cartSum")) - n(t0))*100), 50);
     a.deepEqual(errors, []); await close();
@@ -83,5 +83,22 @@ module.exports = {
     await page.fill('[data-esc="leche"][data-f="paquete"]', "2000"); await page.press('[data-esc="leche"][data-f="paquete"]', "Tab"); await page.waitForTimeout(200);
     a.equal((await dato(page, "insumos|leche")).costeAnterior, 0.0012); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200); a.match(await page.textContent('tr:has([data-esc="leche"])'), /▲ 25%/);
     a.deepEqual(errors, []); await close();
+  },
+  "en el móvil, Escandallos enseña sin deslizar lo pagado, lo que trae y el coste": async (lib, a) => {
+    for (const width of [360, 412]){
+      const {page, errors, close} = await lib.open({rows:datos(lib), hash:"escandallos", width});
+      const t = await page.$eval("#escTable", e => ({ancho:e.scrollWidth, caja:e.parentElement.clientWidth, campo:Math.min(...[...e.querySelectorAll("input")].map(x => x.getBoundingClientRect().width))}));
+      a.ok(t.ancho <= t.caja, `la tabla mide ${t.ancho} y caben ${t.caja}`); a.ok(t.campo >= 60, "campo " + t.campo); a.deepEqual(errors, []); await close();
+    }
+  },
+  "la lista de la compra no dice que no hace falta nada cuando faltan datos": async (lib, a) => {
+    let {page, errors, close} = await lib.open({hash:"compra"}); a.match(await page.textContent("#shopList"), /Faltan datos/); a.doesNotMatch(await page.textContent("#shopList"), /No hace falta|Os llega/); a.deepEqual(errors, []); await close();
+    const rows = datos(lib); rows.find(r => r.col === "insumos" && r.id === "leche").data.minimo = 100;
+    ({page, errors, close} = await lib.open({rows, hash:"compra"})); a.match(await page.textContent("#shopList"), /Os llega: Leche/); a.match(await page.textContent("#shopList"), /Faltan datos de: Bebida de coco/); a.deepEqual(errors, []); await close();
+  },
+  "al borrar un suministro que se usa en recetas, lo avisa antes": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"inventario"});
+    await page.click('[data-insedit="leche"]'); await page.click('[data-delins="leche"]'); a.match(await page.textContent('[data-delins="leche"]'), /Lo usan \d+ recetas/);
+    a.ok(await dato(page, "insumos|leche")); await page.click('[data-delins="leche"]'); await page.waitForTimeout(200); a.equal(await dato(page, "insumos|leche"), undefined); a.deepEqual(errors, []); await close();
   },
 };
