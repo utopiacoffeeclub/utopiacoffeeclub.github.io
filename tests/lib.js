@@ -30,7 +30,7 @@ function orders(rows, n, opts = {}){
 }
 // file: otra página (p. ej. "pedir.html"); init: [función, argumento] que corre en la página antes que nada
 // (sirve para dar respuestas falsas a las rpc de la página de clientes con window.__rpc)
-async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false, file = "index.html", init = null, dark = false, real = null} = {}){
+async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1, clock = false, file = "index.html", init = null, dark = false, real = null, antes = null} = {}){
   browser = browser || await chromium.launch();
   const ctx = await browser.newContext({viewport:{width, height:880}, timezoneId:TZ, locale:"es-ES", colorScheme: dark ? "dark" : "light"});
   await ctx.route(/^https:\/\/app\.test\/(.*)$/, r => {
@@ -51,6 +51,7 @@ async function open({role = "caja", width = 412, rows = null, hash = "", cpu = 1
   const seed = rows || seedBase();
   await page.addInitScript(({seed, role}) => { localStorage.setItem("rol", role); window.__seedRows = seed; }, {seed, role});
   if (init) await page.addInitScript(init[0], init[1]);
+  if (antes) await antes(page);   // justo antes de cargar (p. ej. para conectar dos aparatos a la misma base)
   await page.goto("https://app.test/" + file + (hash ? "#" + hash : ""));
   await page.waitForTimeout(1000);
   return {page, errors, close: () => ctx.close()};
