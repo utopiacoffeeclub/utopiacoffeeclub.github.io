@@ -65,6 +65,16 @@ module.exports = {
     assert.equal(await page.evaluate(() => Object.values(window.__rows.get("bonos|bAna").data.usos).reduce((a, x) => a + x, 0)), 2);
     assert.deepEqual(errors, []); await close();
   },
+  "Bizum del móvil: avisa si le tocaba una gratis, sin tocar el importe": async (lib, assert) => {
+    for (const [veces, toca] of [[9, true], [3, false]]){
+      const {page, errors, close} = await lib.open({rows:datos(lib, cliente("Eva", veces), web(lib, {metodo:"bizum"}))});
+      assert.equal(/A Eva le toca gratis \(visita 10\)/.test(txt(await page.textContent("#webList"))), toca);
+      await page.click("[data-webbizum]"); await page.click("[data-webbizum]"); await page.waitForTimeout(400);
+      assert.equal(/le tocaba una gratis/.test(await page.textContent(".toast")), toca);
+      const [o] = await pedidos(page); assert.equal(o.total, 1.5); assert.equal(o.pay, "bizum");
+      assert.deepEqual(errors, []); await close();
+    }
+  },
   "al vaciar el ticket no se queda lo que daba el anterior": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib)});
     await page.click('[data-add="hot-latte"]'); await page.fill("#recv", "20"); await page.click("#cartLines [data-dec]");

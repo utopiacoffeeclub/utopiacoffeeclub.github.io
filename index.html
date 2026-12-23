@@ -1705,6 +1705,7 @@ $("#modeBar [data-shop]").addEventListener("click", () => goView("tienda"));
 
 /* ---------- pedidos hechos por clientes con el QR ---------- */
 let webOrderId = null;
+const tocaGratis = n => { const c = fidOn() ? findRegular(String(n||"").trim()) : null, v = c ? (c.veces||0) + 1 : 0; return v && v % fidCada() === 0 ? v : 0; };   // número de visita si le toca la gratis
 const WEB_CADUCA = 30*60000;
 function renderWeb(){
   const list = orders.filter(o => o.status === "porcobrar").sort((a,b) => a.createdAt - b.createdAt);
@@ -1718,6 +1719,7 @@ function renderWeb(){
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}</span>
       <b>${eur(o.total)}</b>${o.metodo === "bizum" ? `<span class="tag biz">Bizum</span>` : ""}${paraHora(o)}<span class="mins" data-t="${o.createdAt}">${minsTxt(o.createdAt)}</span>
       <ul class="lines inorder">${(o.items||[]).map(it => `<li><span class="q">${it.qty}×</span><span class="iname"><span>${esc(it.name)}${it.note ? ` <span class="note">· ${esc(it.note)}</span>` : ""}</span></span></li>`).join("")}</ul>
+      ${tocaGratis(o.customer) && !charging ? `<div class="loyal" style="flex-basis:100%"><span><b>A ${esc(o.customer)} le toca gratis</b> (visita ${tocaGratis(o.customer)})${o.metodo === "bizum" ? ". El Bizum es por el pedido entero." : ""}</span></div>` : ""}
       <div class="row" style="flex-basis:100%">
         ${charging ? `<span class="tag ok">Cobrando abajo…</span>` : o.metodo === "bizum"
           ? `<button type="button" class="btn primary" data-webbizum="${o.id}" style="flex:1">Bizum recibido</button><button type="button" class="btn small" data-webpay="${o.id}">Paga en efectivo</button>`
@@ -1734,9 +1736,10 @@ async function payWebBizum(o){
   const hasBar = items.some(i => i.station !== "cocina");
   const needsPrep = items.some(i => i.station === "cocina" && prepKind(itemMenu(i), i.name) === "matcha");
   const st = hasBar ? "nuevo" : needsPrep || aunNo(o) ? "listo" : "entregado";   // lo que es para más tarde espera en Para entregar
+  const gratis = tocaGratis(o.customer);
   await upd(o.id, {status:st, pay:"bizum", metodo:"bizum", received:o.total, change:0, propina:0, entregados:[],
     readyAt: hasBar ? null : now, deliveredAt: st === "entregado" ? now : null, createdAt:now, day:dayKey(now), pedidoEn:o.createdAt},
-    `#${pad(o.num)} ${o.customer} · Bizum ${eur(o.total)} · ${hasBar ? "pasa a la cafetera" : st === "listo" ? "prepáralo y entrégalo" : "entregado"}`);
+    `#${pad(o.num)} ${o.customer} · Bizum ${eur(o.total)} · ${hasBar ? "pasa a la cafetera" : st === "listo" ? "prepáralo y entrégalo" : "entregado"}${gratis ? " · le tocaba una gratis" : ""}`);
   saveRegular(o.customer, items, now);
 }
 function startWebCharge(id){
