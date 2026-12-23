@@ -31,7 +31,7 @@ async function flojos(lib, {hash, dark}){
   return {malos, errors};
 }
 const casos = {};
-for (const hash of ["pedidos","tienda","barra","caja","ajustes"]) for (const dark of [false, true])
+for (const hash of ["pedidos","tienda","barra","caja","ajustes","cierre","saldos","gastos","datos","carta","inventario","compra"]) for (const dark of [false, true])
   casos[`${hash} en modo ${dark ? "oscuro" : "claro"} se lee bien a 360 px`] = async (lib, assert) => {
     const {malos, errors} = await flojos(lib, {hash, dark});
     assert.deepEqual(malos, [], "textos con poco contraste");
