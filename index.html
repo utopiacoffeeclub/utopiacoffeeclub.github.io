@@ -410,8 +410,9 @@ body.in-setup .top .tabs,body.in-setup .cartbar{display:none!important}
 .legal{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
 .notechips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .exchips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.exchips button:not(.addnote){border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:.92rem;font-weight:600;color:var(--ink)}
+.exchips button:not(.addnote){border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 9px;font-size:.92rem;font-weight:600;color:var(--ink)}
 .exchips button[data-ex][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+.exchips .addnote{padding:4px 9px}
 .dtobox,.mixbox{display:grid;gap:10px}
 .dtobox[hidden],.mixbox[hidden]{display:none}
 #barTot{display:none;font-size:1.25rem;font-weight:700;padding:2px 0 12px}
@@ -2279,23 +2280,23 @@ const soloCola = sin => [...abiertos("nuevo"), ...abiertos("listo")].filter(o =>
 function renderSolo(){
   const o = soloId && orders.find(x => x.id === soloId), box = $("#soloPanel"), cola = soloOn() ? soloCola(soloId) : [], cb = $("#soloCola");
   cb.hidden = !cola.length;
-  setHTML(cb, cola.length ? `<span><b>${cola.length} esperando</b> · ${esc(cola.slice(0, 3).map(x => x.customer).join(", "))}${cola.length > 3 ? "…" : ""}</span><button type="button" class="btn primary" data-soloopen="${cola[0].id}">Preparar a ${esc(cola[0].customer)}</button>` : "");
+  setHTML(cb, cola.length ? `<span><b>${cola.length} esperando</b> · ${esc(cola.slice(0, 3).map(x => x.customer).join(", "))}${cola.length > 3 ? "…" : ""}</span><button type="button" class="btn primary" data-soloopen="${cola[0].id}">Preparar a ${esc(cola[0].customer)}${aunNo(cola[0]) ? ` (${hhmm(cola[0].recoger)})` : ""}</button>` : "");
   if (!o || !soloOn() || !["nuevo", "listo"].includes(o.status)){ soloId = null; box.hidden = true; box.innerHTML = ""; $("#v-pedidos").classList.remove("soloing"); return; }
-  const pend = o.pay === "pendiente";
+  const pend = o.pay === "pendiente", sig = cola.find(x => !aunNo(x));
   box.hidden = false; $("#v-pedidos").classList.add("soloing");
   box.innerHTML = `<div class="sec-h"><h2>Prepara y entrega</h2></div><article class="btk">
     <div class="who"><div><span class="num">#${pad(o.num)}</span><div class="name">${esc(o.customer)}</div></div><span class="paytag ${pend ? "no" : ""}">${pend ? "SIN COBRAR " + eur(o.total) : "Cobrado " + eur(o.total)}</span></div>
     ${(o.items||[]).map((it, i) => { const k = o.id + ":" + i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k) ? "done" : ""}" data-solotick="${k}" aria-pressed="${ticks.has(k)}">
       <span class="q">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
-    <div class="acts"><button type="button" class="btn primary" data-solodone="${o.id}">${cola.length ? `Entregado · siguiente: ${esc(cola[0].customer)}` : "Entregado · pedido nuevo"}</button>
+    <div class="acts"><button type="button" class="btn primary" data-solodone="${o.id}">${sig ? `Entregado · siguiente: ${esc(sig.customer)}` : "Entregado · pedido nuevo"}</button>
     <button type="button" class="btn ghost" data-soloclose>${cola.length ? "Volver a cobrar, lo preparo luego" : "Lo preparo luego"}</button></div></article>
-    ${cola.length ? `<div class="luego"><span class="hint">Esperan también:</span>${cola.map(x => `<button type="button" class="btn small" data-soloopen="${x.id}">${esc(x.customer)} · ${minsTxt(x.createdAt)}</button>`).join("")}</div>` : ""}`;
+    ${cola.length ? `<div class="luego"><span class="hint">Esperan también:</span>${cola.map(x => `<button type="button" class="btn small" data-soloopen="${x.id}">${esc(x.customer)} · ${aunNo(x) ? "para las " + hhmm(x.recoger) : minsTxt(x.createdAt)}</button>`).join("")}</div>` : ""}`;
 }
 $("#soloPanel").addEventListener("click", e => {
   const t = e.target.closest("[data-solotick]"), d = e.target.closest("[data-solodone]"), c = e.target.closest("[data-soloclose]");
   if (t){ const k = t.dataset.solotick; ticks.has(k) ? ticks.delete(k) : ticks.add(k); renderSolo(); }
   else if (d && db){ const o = orders.find(x => x.id === d.dataset.solodone); if (!o) return; d.disabled = true; const now = Date.now();
-    const sig = soloCola(o.id)[0]; soloId = sig ? sig.id : null; renderSolo(); window.scrollTo({top:0});   // el que más espera se abre solo
+    const sig = soloCola(o.id).find(x => !aunNo(x)); soloId = sig ? sig.id : null; renderSolo(); window.scrollTo({top:0});   // el que más espera se abre solo (los de más tarde, no)
     upd(o.id, {status:"entregado", readyAt:o.readyAt || now, deliveredAt:now}, `#${pad(o.num)} ${o.customer} · entregado${o.pay === "pendiente" ? " · queda sin cobrar " + eur(o.total) : ""}`); }
   else if (c){ soloId = null; renderSolo(); window.scrollTo({top:0}); }
 });
