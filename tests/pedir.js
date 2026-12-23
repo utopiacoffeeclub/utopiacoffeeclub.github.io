@@ -1,6 +1,8 @@
 // Ayuda para probar pedir.html (la página de los clientes) con respuestas falsas de Supabase.
 // Nunca se conecta a la base real: las rpc las contesta window.__rpc dentro del navegador.
 function fake(o){
+  // o.fecha: hace creer a la página que es ese momento (ISO con zona)
+  if (o.fecha){ const D = Date, d0 = D.parse(o.fecha) - D.now(); window.Date = class extends D { constructor(...a){ if (a.length) super(...a); else super(D.now() + d0); } static now(){ return D.now() + d0; } }; }
   const productos = [
     {id:"cafe-solo", name:"Café solo", price:1.3, group:"Cafés", order:1},
     {id:"latte", name:"Latte helado", price:2.85, group:"Cafés", order:2, frio:true},

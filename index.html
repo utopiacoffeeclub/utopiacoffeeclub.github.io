@@ -1435,6 +1435,15 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .loginbox .lockup{text-align:center;color:var(--ink);display:grid;justify-items:center;gap:2px;margin-bottom:6px}
 .loginbox .word{font-family:var(--display);font-size:5.2rem;line-height:.86;letter-spacing:.03em}
 .loginbox .club{font-family:var(--display);font-size:1.3rem;letter-spacing:.2em}
+/* Navidad (1 dic – 6 ene, solo): Bimbo con gorro al entrar y dormido en la cafetera cuando no hay comandas. Solo se descarga donde se ve. */
+.navidad .loginbox .lockup::before,.navidad .empty.calma::before{content:"";display:block;margin:0 auto 10px;background:center/contain no-repeat}
+.navidad .loginbox .lockup::before{width:104px;height:117px;background-image:url(stickers/navidad-gafas.webp)}
+.navidad .empty.calma{text-align:center;padding:20px 14px}
+.navidad .empty.calma::before{width:138px;height:160px;background-image:url(stickers/navidad-dormido.webp)}
+@media (prefers-reduced-motion:reduce){
+  .navidad .loginbox .lockup::before{background-image:url(stickers/navidad-gafas.png)}
+  .navidad .empty.calma::before{background-image:url(stickers/navidad-dormido.png)}
+}
 input[type=email],input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;min-width:0;font:inherit;color:inherit}
 </style>
 <div id="login" class="login" hidden>
@@ -1451,6 +1460,9 @@ input[type=email],input[type=password]{width:100%;box-sizing:border-box;border:1
 <script>
 (() => {
 const $ = s => document.querySelector(s);
+// Navidad: del 1 de diciembre al 6 de enero (hora de Madrid), cualquier año. Se vuelve a mirar al abrir la pantalla.
+const ponNavidad = () => { const [d, m] = new Intl.DateTimeFormat("es-ES", {timeZone:"Europe/Madrid", day:"numeric", month:"numeric"}).format(Date.now()).split("/").map(Number); document.documentElement.classList.toggle("navidad", m === 12 || (m === 1 && d <= 6)); };
+ponNavidad(); document.addEventListener("visibilitychange", () => { if (!document.hidden) ponNavidad(); });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Formateadores creados una sola vez: toLocaleString con opciones crea uno nuevo en cada llamada y, con muchos pedidos, es lo que más cuesta al repintar
 const F_EUR = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}), F_HM = new Intl.DateTimeFormat("es-ES", {hour:"2-digit", minute:"2-digit"}),
@@ -3258,7 +3270,7 @@ function renderBarra(){
   renderProduction(list.filter(o => !aunNo(o))); renderMise();
   const sa = shiftAgg().espera;
   $("#barWait").textContent = sa.n ? `espera media hoy ${fmtWait(sa.s/sa.n)}` : "";
-  if (!list.length) $("#barGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
+  if (!list.length) $("#barGrid").innerHTML = `<div class="empty${gotOrders ? " calma" : ""}" style="grid-column:1/-1">${gotOrders ? "Sin comandas. Las nuevas aparecen aquí solas, con un aviso." : "Cargando comandas…"}</div>`;
   else pintaComandas(list.map(o => {
     const items = (o.items||[]).map((it,i) => ({...it, i}));
     const bar = items.filter(i => i.station !== "cocina"), food = items.filter(i => i.station === "cocina");
