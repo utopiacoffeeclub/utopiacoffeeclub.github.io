@@ -5,9 +5,13 @@
   const CFG = window.UTOPIA_CONFIG || {};
   const $ = s => document.querySelector(s);
   const clone = v => JSON.parse(JSON.stringify(v));
-  // Comparación que no depende del orden de las claves (la base de datos las devuelve ordenadas a su manera)
-  const stable = v => v === undefined ? "~" : JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
-  const same = (a, b) => stable(a) === stable(b);
+  // Comparación que no depende del orden de las claves (la base de datos las devuelve ordenadas a su manera). Se para en la primera diferencia: con 400 cierres se nota
+  function same(a, b){
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+    return ka.length === kb.length && ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && same(a[k], b[k]));
+  }
   // Igual que jsonb_deep_merge del servidor: los objetos se mezclan, lo demás se sustituye
   function deepMerge(a, b){
     if (!a || typeof a !== "object" || Array.isArray(a) || !b || typeof b !== "object" || Array.isArray(b)) return b;
