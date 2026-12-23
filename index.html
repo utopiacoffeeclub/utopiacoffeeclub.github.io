@@ -1376,7 +1376,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 108</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 109</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -2474,16 +2474,18 @@ function renderUnpaid(){
   $("#unpaidTot").textContent = groups.length ? eurC(groups.reduce((s,g) => s + g.tc, 0)) : "";
   if (upOpen && !groups.some(g => g.k === upOpen)) upReset();
   [...upJoin].forEach(k => { if (!groups.some(g => g.k === k)) upJoin.delete(k); });
+  const abierto = upOpen && upGrupo(upOpen);   // la tienda sin entregar que se cobra ahora también suma arriba
+  if (abierto) $("#unpaidTot").textContent = eurC(groups.reduce((s,g) => s + g.tc, 0) + upSelected(abierto).filter(x => x.opt).reduce((s,x) => s + x.c, 0));
   if (a && a.tagName === "INPUT" && a.type !== "checkbox" && el.contains(a)) return; // está tecleando lo que le dan
   if (!bizumNum() && upPay === "bizum") upPay = "efectivo";
   el.innerHTML = groups.map(g0 => {
     const open = upOpen === g0.k, g = open ? upGrupo(g0.k) : g0, sel = open ? upSelected(g) : [], tc = sel.reduce((s,x) => s + x.c, 0);
-    const n = g0.list.filter(x => !x.opt).length, last = g0.list.filter(x => !x.opt)[n - 1], tienda = g0.list.some(x => !x.opt && x.tipo === "tienda");
+    const n0 = g0.list.filter(x => !x.opt).length, n = open ? sel.length : n0, last = g0.list.filter(x => !x.opt)[n0 - 1], tienda = g0.list.some(x => !x.opt && x.tipo === "tienda");
     const otros = groups.filter(x => x.k !== g0.k && !upJoin.has(x.k)), junto = upJoin.size || upTi.size;
     const deTi = open ? tJuntar(tPedidos.filter(o => (o.status === "nuevo" || o.status === "preparado") && !o.pagado && !g.list.some(x => x.id === o.id))).map(tUno) : [];
     return `<div class="pend wrap unpaid who" data-who="${esc(g0.k)}">
       <span class="pname">${esc(g0.name)} <span class="n">· ${n} ${n === 1 ? "pedido" : "pedidos"}${tienda ? " · con tienda" : ""}</span></span>
-      <span class="mins">${dayKey(last.t) === dayKey() ? hhmm(last.t) : dmy(last.t)}</span><span class="amt">${eurC(g0.tc)}</span>
+      <span class="mins">${dayKey(last.t) === dayKey() ? hhmm(last.t) : dmy(last.t)}</span><span class="amt">${eurC(open ? tc : g0.tc)}</span>
       ${open ? `<div class="upay">
         <div class="ol">${g.list.map(x => `<label class="ord"><input type="checkbox" data-upsel="${x.id}" ${x.opt ? "data-opt=\"1\"" : ""} ${sel.includes(x) ? "checked" : ""}>
           <span>${esc(x.lbl)}${whoKey(x.who) !== g0.k ? ` · <b class="otro">${esc(x.who)}</b>` : ""}<br><span class="mins">${esc(x.det)}</span></span><b>${eurC(x.c)}</b></label>`).join("")}</div>

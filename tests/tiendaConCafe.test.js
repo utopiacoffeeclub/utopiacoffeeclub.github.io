@@ -18,7 +18,9 @@ module.exports = {
     await page.screenshot({path:"capturas/unir-tienda.png"});
     await page.selectOption('[data-tunirsel="r"]', "cafe:pechis"); await page.waitForTimeout(900);
     a.equal(await page.isVisible('[data-who="pechis"] .upay'), true);
-    a.match(await page.textContent("[data-upcharge]"), /51,80.*3 pedidos/); await page.screenshot({path:"capturas/unir-cafe.png"});
+    a.match(await page.textContent("[data-upcharge]"), /51,80.*3 pedidos/);
+    a.match(await page.textContent('[data-who="pechis"] > .amt'), /51,80/); a.match(await page.textContent('[data-who="pechis"] > .pname'), /3 pedidos/); a.match(await page.textContent("#unpaidTot"), /51,80/);
+    await page.click('[data-upsel="r"]'); await page.waitForTimeout(150); a.match(await page.textContent('[data-who="pechis"] > .amt'), /6,90/); a.match(await page.textContent("#unpaidTot"), /6,90/); await page.click('[data-upsel="r"]'); await page.waitForTimeout(150); await page.screenshot({path:"capturas/unir-cafe.png"});
     a.equal((await dato(page, "tienda_pedidos|r")).grupo, undefined);
     await page.click("[data-upcharge]"); await page.waitForTimeout(600);
     const r = await dato(page, "tienda_pedidos|r"); a.deepEqual([r.pagado, r.pago, r.status], [true, "efectivo", "preparado"]);
