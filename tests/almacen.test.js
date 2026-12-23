@@ -120,4 +120,10 @@ module.exports = {
     await page.click('label:has([data-shop="leche"]) b'); await page.waitForTimeout(100); a.equal(await page.isChecked('[data-shop="leche"]'), true); a.equal(await page.isEnabled("#shopBuy"), true);
     a.deepEqual(errors, []); await close();
   },
+  "«¿Seguro?»: si entra un pedido y el botón vuelve a su texto, no borra con un solo toque": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"carta"}); const b = '[data-del="batch"]';
+    await page.click('[data-recipe="batch"]'); await page.click(b); a.equal(await page.textContent(b), "¿Seguro?"); await entraPedido(page); await page.waitForTimeout(300); a.equal(await page.textContent(b), "Borrar producto");
+    await page.click(b); await page.waitForTimeout(150); a.ok(await dato(page, "menu|batch"), "sigue ahí"); a.equal(await page.textContent(b), "¿Seguro?");
+    await page.click(b); await page.waitForTimeout(150); a.equal(await dato(page, "menu|batch"), undefined); a.deepEqual(errors, []); await close();
+  },
 };

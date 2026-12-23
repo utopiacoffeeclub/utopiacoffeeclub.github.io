@@ -1641,9 +1641,10 @@ document.addEventListener("visibilitychange", keepAwake);
 function setNotice(text, warn){ const n = $("#notice"); n.textContent = text || ""; n.hidden = !text; n.classList.toggle("warn", !!warn); }
 const armed = new Map();
 function confirmTap(btn, key, label, fn){
-  if (armed.get(key)){ armed.delete(key); fn(); return; }
-  const old = btn.textContent; btn.textContent = label; armed.set(key, true);
-  setTimeout(() => { if (armed.get(key)){ armed.delete(key); btn.textContent = old; } }, 3000);
+  // Solo vale si el botón aún pregunta: un repintado entre medias le devuelve su texto y hay que volver a preguntar
+  if (armed.get(key) && btn.textContent === label){ armed.delete(key); fn(); return; }
+  const old = btn.textContent, yo = {}; btn.textContent = label; armed.set(key, yo);
+  setTimeout(() => { if (armed.get(key) === yo){ armed.delete(key); btn.textContent = old; } }, 3000);
 }
 
 /* ---------- carta ---------- */
