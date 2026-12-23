@@ -9,7 +9,7 @@ module.exports = {
   "sin red: «Listo» no resucita un pedido que el mostrador anuló o ya entregó": async (lib, a) => {
     const rows = lib.seedBase(); rows.push(ped(lib, "Ana"), ped(lib, "Leo"), ped(lib, "Eva"));
     const {page, errors, close} = await lib.open({rows, role:"barra", width:820}); await red(page, false);
-    for (const id of ["Ana", "Leo", "Eva"]){ await page.click(`[data-done="${id}"]`); await page.waitForTimeout(100); }
+    for (const id of ["Ana", "Leo", "Eva"]){ await page.click(`[data-done="${id}"]`); await page.waitForTimeout(450); }   // al irse una, las demás se mueven y no aceptan toques un momento
     await otro(page, "orders|Ana", {status:"anulado"}); await otro(page, "orders|Leo", {status:"entregado"}); await red(page, true);
     a.equal((await dato(page, "orders|Ana")).status, "anulado"); a.equal((await dato(page, "orders|Leo")).status, "entregado"); a.equal((await dato(page, "orders|Eva")).status, "listo"); a.deepEqual(errors, []); await close();
   },

@@ -3316,8 +3316,11 @@ const ponTick = k => { ticks.has(k) ? ticks.delete(k) : ticks.add(k); guardaTick
 let dzT, dzO = null;
 function avisaListo(o){
   dzO = {id:o.id, ticks:[...ticks].filter(k => k.startsWith(o.id + ":"))};
-  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
+  // Si iba tachando y queda algo, puede que se le haya pasado: se dice, con su nota
+  const falta = dzO.ticks.length ? (o.items||[]).filter((it, i) => it.station !== "cocina" && !ticks.has(o.id + ":" + i)) : [];
+  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}${falta.length ? `<br>Sin tachar: ${falta.map(it => esc(it.name) + (it.note ? ` (${esc(it.note)})` : "")).join(", ")}` : ""}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
   clearTimeout(dzT); dzT = setTimeout(() => { b.hidden = true; }, 10000);
+  nodos.forEach(n => { if (eran.has(n._oid) ? eran.get(n._oid) !== sitio(n) : antes.size) n._movio = Date.now(); });   // ha cambiado de sitio: ver el toque en #barGrid
   return upd(o.id, {status:"listo", readyAt:Date.now()}, "", "nuevo");
 }
 $("#deshaz").addEventListener("click", e => {
@@ -3329,7 +3332,9 @@ $("#deshaz").addEventListener("click", e => {
 });
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
-  const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]");
+  const t = e.target.closest("[data-tick]"), d = e.target.closest("[data-done]"), c = e.target.closest(".btk");
+  // Si la comanda acaba de ponerse bajo el dedo (se fue otra), ese toque iba a la que estaba antes
+  if ((t || d) && c && Date.now() - (c._movio || 0) < 350){ toast("Las comandas se acaban de mover: toca otra vez"); return; }
   if (t){
     const k = t.dataset.tick; ponTick(k); t.closest(".btk")._h = null; t.classList.toggle("done"); t.setAttribute("aria-pressed", String(ticks.has(k)));
     renderProduction(abiertos("nuevo").filter(o => !aunNo(o)));
