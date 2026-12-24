@@ -90,6 +90,8 @@ button{cursor:pointer}
 .subnav::-webkit-scrollbar{display:none}
 .subnav button{border:0;background:none;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.95rem;color:var(--muted);white-space:nowrap;flex:none}
 .subnav button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+/* móviles estrechos (S26 a 384 px, 360 px): que «Lista de la compra» no salga cortada */
+@media (max-width:400px){.subnav{gap:2px}.subnav button{padding:6px 8px}}
 .lowrow td{background:var(--danger-soft)}
 .esc input{width:100%;min-width:76px;max-width:120px;text-align:right}
 .esc td{vertical-align:middle}
@@ -1379,7 +1381,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 111</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 112</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">

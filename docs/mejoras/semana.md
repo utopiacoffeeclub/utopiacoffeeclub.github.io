@@ -60,3 +60,9 @@ Formato:
 - Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; esto era lo único que se veía mal (lo apunté el 22/12 al poner la etiqueta).
 - Pruebas: `node tests/run.js` → 584 bien, 0 mal (1 nueva en `tests/esperando360.test.js`).
 - Sin probar en el móvil: en el S26 real con nombres largos y el tamaño de letra del sistema subido.
+
+## 2026-12-24 · Almacén y Dinero: en el móvil caben todos los apartados
+- En pantallas estrechas (384 px como el S26, y 360 px), la barra de apartados de Almacén ya enseña «Lista de la compra» entera; antes salía «Lista de la co» y no se notaba que había que deslizar. Los botones se juntan un poco solo en móviles estrechos; a 412 px y en el iPad se ve igual que antes. Solo cambia el estilo de esa barra: no toca cobros, importes ni pasos.
+- Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; esto era lo único que se veía cortado.
+- Pruebas: `node tests/run.js` → 592 bien, 0 mal (2 nuevas en `tests/subnav360.test.js`).
+- Sin probar en el móvil: en el S26 real con el tamaño de letra del sistema subido (con letra grande podría volver a no caber y habría que deslizar).
