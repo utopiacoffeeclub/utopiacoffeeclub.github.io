@@ -2708,7 +2708,7 @@ function renderFinished(){
       <span class="mins">${hhmm(o.deliveredAt||o.cancelledAt||o.createdAt)} · ${off ? "anulado" : inv ? "invitación" : o.pay === "mixto" ? `${eurC(bizC(o))} Bizum + ${eurC(cents(o.total) - bizC(o))} efectivo` : PAY[o.pay] || o.pay || ""}</span><span class="amt">${eur(o.total)}</span>
       ${open ? `<div class="mins" style="flex-basis:100%">${(o.items||[]).map(i => `${i.qty > 1 ? i.qty + "× " : ""}${esc(i.name)}${i.note ? " (" + esc(i.note) + ")" : ""}`).join(", ")}${cents(o.descuento) ? ` · descuento de ${eur(o.descuento)}${o.descMotivo ? ": " + esc(o.descMotivo) : ""}` : ""}</div>
       <div class="acts">${off ? bonoCorto(o) ? `<span class="mins" style="white-space:normal;grid-column:1/-1">No se puede recuperar. ${esc(bonoCortoTxt(bonoCorto(o)))}</span>` : `<button type="button" class="btn" data-restore="${o.id}">Recuperar el pedido</button>` : `
-        <button type="button" class="btn" data-undo="${o.id}">Deshacer la entrega</button>
+        ${o.bonoVenta ? "" : `<button type="button" class="btn" data-undo="${o.id}">Deshacer la entrega</button>`}
         ${!inv && inShift && (o.pay === "efectivo" || o.pay === "mixto") && bizumNum() ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="bizum">Fue por Bizum</button>` : ""}
         ${!inv && inShift && (o.pay === "bizum" || o.pay === "mixto") ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="efectivo">Fue en efectivo</button>` : ""}
         ${!inv && inShift && cents(o.total) > 0 && ["efectivo","bizum","mixto"].includes(o.pay) ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="pendiente">No ha pagado</button>` : ""}
@@ -3482,6 +3482,7 @@ function renderMise(){
   const hours = {};
   base.forEach(c => {
     Object.entries(c.productos).forEach(([pid, p]) => {
+      if (p.group === "Bonos") return;   // un bono vendido no se prepara
       const m = menu.find(x => x.id === pid) || menu.find(x => x.name === p.name), r = m?.receta || {};
       const k = prepKind(m, p.name);
       if (k === "otro"){ if (p.station === "cocina") sum.cocina[p.name] = (sum.cocina[p.name]||0) + p.qty; return; }
@@ -4550,7 +4551,7 @@ function monthRange(off){
 // Coste de lo vendido (y regalado): recetas × escandallos, con vaso, pegatina, hielo, agua…
 function costeVendido(productos){
   let c = 0, sin = 0;
-  Object.entries(productos || {}).forEach(([k, p]) => { const m = menu.find(x => x.id === k) || menu.find(x => x.name === p.name); const pc = m ? productCost(m).c : 0; if (pc > 0) c += pc*p.qty; else sin += p.qty;
+  Object.entries(productos || {}).forEach(([k, p]) => { if (p.group === "Bonos") return; const m = menu.find(x => x.id === k) || menu.find(x => x.name === p.name); const pc = m ? productCost(m).c : 0; if (pc > 0) c += pc*p.qty; else sin += p.qty;
     Object.entries(p.ex||{}).forEach(([e, n]) => { c += costeExtra(extrasCfg().find(x => x.id === e), m)*n; }); });
   return {c: Math.round(c*100), sin};
 }
@@ -5436,14 +5437,16 @@ function renderAjustes(){
       st.usedBy ? "" : "Ningún producto ni extra lo usa."
     ].filter(Boolean).join(" ");
     const ed = openIns.has(i.id), short = [st.left !== null ? `quedan ${fmtUnits(Math.max(0, st.left), i.unidad)}` : "sin contar", du.perPack ? `paquete ${num1(du.perPack)} días` : ""].filter(Boolean).join(" · ");
-    const low = st.left !== null && st.left <= (Number(i.minimo)||0);
+    const low = st.left !== null && st.left <= (Number(i.minimo)||0), uc = ultimaCompra(i);
     return `<div class="icard ${low ? "low" : ""}">
       <div class="phead"><span class="pn"><b>${esc(i.nombre)}</b> <span class="mins">${short}</span></span>
         <input type="number" min="1" step="1" id="i-${i.id}-b" value="1" style="width:64px" aria-label="Paquetes comprados de ${esc(i.nombre)}">
         <button type="button" class="btn small primary" data-buy="${i.id}">Compré</button>
         <button type="button" class="btn small" data-insedit="${i.id}" aria-expanded="${ed}">${ed ? "Cerrar ▴" : "Editar ▾"}</button></div>
+      ${uc && (ed || Date.now() - uc.t < 864e5) ? `<div class="row" style="margin-top:8px"><span class="mins" style="flex:1;min-width:0;white-space:normal">Compra del ${dmy(uc.t)}: ${uc.paquetes} ${uc.paquetes === 1 ? "paquete" : "paquetes"}${uc.coste ? ` · ${eur(uc.coste)}` : ""}</span><button type="button" class="btn small ghost" data-uncompra="${i.id}">Deshacer compra</button></div>` : ""}
       ${ed ? `<div class="qgrid">
         <div class="field"><label for="i-${i.id}-n">Suministro</label><input type="text" id="i-${i.id}-n" data-iid="${i.id}" data-f="nombre" value="${esc(i.nombre)}"></div>
+        <div class="field"><label for="i-${i.id}-u">Se mide en</label><select id="i-${i.id}-u" data-iid="${i.id}" data-f="unidad">${[["g","gramos"],["ml","ml"],["ud","unidades"]].map(([v, t]) => `<option value="${v}" ${i.unidad === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
         <div class="field"><label for="i-${i.id}-k">Un paquete trae (${u})</label><input type="text" inputmode="decimal" id="i-${i.id}-k" data-iid="${i.id}" data-f="paquete" value="${fmtIn(i.paquete)}" placeholder="Ej. 1000"></div>
         <div class="field"><label for="i-${i.id}-p">Precio del paquete (€)</label><input type="text" inputmode="decimal" id="i-${i.id}-p" data-iid="${i.id}" data-f="precioPaquete" value="${fmtIn(i.precioPaquete)}" placeholder="Ej. 12,50"></div>
         <div class="field"><label for="i-${i.id}-m">Avisar con menos de (${u})</label><input type="text" inputmode="decimal" id="i-${i.id}-m" data-iid="${i.id}" data-f="minimo" value="${fmtIn(i.minimo)}"></div>
@@ -5465,10 +5468,17 @@ function renderAjustes(){
 async function apuntaCompra(ins, n, now){
   const st = insState(ins), add = n*Number(ins.paquete), base = st.left !== null ? Math.max(0, st.left) : 0;
   const coste = Number(ins.precioPaquete) > 0 ? cents(n*Number(ins.precioPaquete))/100 : null;
-  const compras = [...(Array.isArray(ins.compras) ? ins.compras : []), {t:now, paquetes:n, cantidad:add, coste}].slice(-40);
+  const gasto = coste ? db.collection("gastos").doc().id : null, antes = {stockContado:ins.stockContado ?? null, fechaConteo:ins.fechaConteo ?? null, conteoTurno:ins.conteoTurno ?? null, conteoGastado:ins.conteoGastado ?? 0};   // para poder deshacerla
+  const compras = [...(Array.isArray(ins.compras) ? ins.compras : []), {t:now, paquetes:n, cantidad:add, coste, gasto, antes}].slice(-40);
   await writeOrQueue({k:"update", col:"insumos", id:ins.id, data:{stockContado: base + add, fechaConteo: now, compras, ...conteoTurno(ins.id)}});
-  if (coste) await nuevo("gastos", {fecha:dayKey(now), concepto:`${ins.nombre} (${n} paq.)`, categoria:catForIns(ins), importe:coste, origen:"compra", t:now});
+  if (coste) await writeOrQueue({k:"set", col:"gastos", id:gasto, data:{fecha:dayKey(now), concepto:`${ins.nombre} (${n} paq.)`, categoria:catForIns(ins), importe:coste, origen:"compra", t:now}});
   return {add, coste};
+}
+// Una compra mal apuntada: se quita su gasto y el stock vuelve a como estaba. Si se ha contado después, manda ese conteo
+const ultimaCompra = ins => { const c = (Array.isArray(ins.compras) ? ins.compras : []).slice(-1)[0]; return c && c.antes ? c : null; };
+async function deshazCompra(ins, c){
+  if (c.gasto) await quitaGasto(c.gasto);
+  await writeOrQueue({k:"update", col:"insumos", id:ins.id, data:{compras:ins.compras.filter(x => x !== c), ...(ins.fechaConteo === c.t ? c.antes : {})}});
 }
 let comprando = false;   // un doble toque no apunta dos compras
 const finCompra = () => setTimeout(() => { comprando = false; }, 700);
@@ -5529,7 +5539,7 @@ $("#shopBuy").addEventListener("click", async () => {
       await apuntaCompra(r.i, r.packs, now);
       shopTicks.delete(r.i.id); guardaShop();
     }
-    toast(`Apuntado: ${buy.map(r => r.i.nombre).join(", ")}${enCola()}`);
+    toast(`Apuntado: ${buy.map(r => r.i.nombre).join(", ")}${enCola()}. Si hay un error, deshazlo en Inventario`, 5000);
   } catch(err){ toast(saveErrMsg(err, "No se pudo apuntar la compra.")); } finally { finCompra(); renderShop(); }
 });
 const UNAME = {g:"g", ml:"ml", ud:"ud"};
@@ -5651,7 +5661,7 @@ $("#insEdit").addEventListener("change", async e => {
   if (f === "paquete" || f === "precioPaquete"){ saveEsc(id, f, v); return; }
   if (f === "minimo"){ v = v === "" ? 0 : parseMoney(v); if (isNaN(v) || v < 0){ toast("Número no válido"); return; } }
   if (f === "nombre" && !v){ toast("Pon un nombre"); return; }
-  try { await db.collection("insumos").doc(id).update({[f]: v}); toast("Guardado"); } catch(err){ toast("No se pudo guardar."); }
+  try { await db.collection("insumos").doc(id).update({[f]: v}); toast(f === "unidad" ? "Guardado. Repasa paquete, stock y recetas: las cifras no se convierten" : "Guardado", f === "unidad" ? 5000 : 2200); } catch(err){ toast("No se pudo guardar."); }
 });
 $("#insEdit").addEventListener("click", async e => {
   const c = e.target.closest("[data-count]"), d = e.target.closest("[data-delins]");
@@ -5661,6 +5671,16 @@ $("#insEdit").addEventListener("click", async e => {
     if (isNaN(v) || v < 0){ toast("Escribe cuánto tienes"); return; }
     inp.value = "";
     try { await writeOrQueue({k:"update", col:"insumos", id:c.dataset.count, data:{stockContado:v, fechaConteo:Date.now(), ...conteoTurno(c.dataset.count)}}); toast("Conteo guardado" + enCola()); } catch(err){ toast("No se pudo guardar."); }
+  }
+  const uc = e.target.closest("[data-uncompra]");
+  if (uc){
+    const ins = insumos.find(x => x.id === uc.dataset.uncompra), k = ins && ultimaCompra(ins); if (!k) return;
+    confirmTap(uc, "uc" + ins.id + k.t, "¿Deshacer? Toca otra vez", async () => {
+      if (comprando){ toast("Espera un momento y repite: se está guardando la compra"); return; } comprando = true;
+      try { await deshazCompra(ins, k); toast(`Compra quitada: ${ins.nombre}${k.coste ? ", y su gasto de " + eur(k.coste) : ""}${enCola()}`); }
+      catch(err){ toast(saveErrMsg(err, "No se pudo deshacer. Repite.")); } finally { finCompra(); }
+    });
+    return;
   }
   const ie = e.target.closest("[data-insedit]");
   if (ie){ const id = ie.dataset.insedit; openIns.has(id) ? openIns.delete(id) : openIns.add(id); renderAjustes(); return; }
@@ -6417,14 +6437,16 @@ async function boot(){
     ordersRaw = snap.docs.map(d => ({id:d.id, ...d.data()}));
     applyOrders();
     if (primed){
-      const nuevas = []; let readyOne = false, webOne = [];
+      const nuevas = [], quitadas = []; let readyOne = false, webOne = [];
       orders.forEach(o => {
         const p = prevStatus.get(o.id);
         if (p !== "nuevo" && o.status === "nuevo" && !deshecho.delete(o.id)) nuevas.push(o.customer);   // también lo que el mostrador devuelve
+        if (p === "nuevo" && o.status === "anulado") quitadas.push(`#${pad(o.num)} ${o.customer}`);
         if (p === undefined && o.status === "porcobrar") webOne.push(o.customer + (o.metodo === "bizum" ? " (Bizum " + eur(o.total) + ")" : ""));
         if (p !== undefined && p !== "listo" && o.status === "listo") readyOne = true;
       });
       if ((view === "barra" || role === "barra") && nuevas.length){ alertUser("new"); if (view !== "barra") toast(`A la cafetera: ${nuevas.join(", ")}`); }
+      if ((view === "barra" || role === "barra") && quitadas.length){ alertUser("new"); toast(`Anulado: ${quitadas.join(", ")}. Ya no hay que prepararlo`, 8000); }   // la comanda desaparece: que no la siga haciendo
       if (webOne.length && role !== "barra"){ alertUser("new"); toast(`Pedido del móvil: ${webOne.join(", ")}`); }
       if (view === "pedidos" && readyOne){ alertUser("ready"); if (pedMode === "cobrar" && !cart.size && !$("#cust").value.trim()) setMode("entregar"); }
     }
