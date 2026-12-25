@@ -15,10 +15,10 @@ module.exports = {
     a.deepEqual(errors, []); await close();
   },
   "si faltan 86 € dice qué cobro coincide, las salidas y el fondo; si cuadra o falta poco, nada": async (lib, a) => {
-    const {page, errors, close} = await lib.open({rows:datos(lib, [turno(n - 4*H, {movs}), ped("o1", 1, "Ana", 4, n - H), ped("o2", 2, "Marcos", 86, n - H, "bizum")]), hash:"cierre"});
+    const {page, errors, close} = await lib.open({rows:datos(lib, [turno(n - 4*H, {movs}), ped("o1", 1, "Ana", 4, n - H), ped("o2", 2, "Marcos", 86, n - H, "bizum"), {col:"gastos", id:"g2", data:{concepto:"Hielo", importe:12, desde:"casa", origen:"manual", fecha:lib.dayKey(), t:n - H}}]), hash:"cierre"});
     a.equal(await page.isVisible("#cierrePistas"), false, "sin contar no dice nada");
     await cuenta(page, "118"); a.match(txt(await page.textContent("#cierrePistas summary")), /Faltan 86,00 €/); await page.click("#cierrePistas summary");
-    let t = txt(await page.textContent("#cierrePistas")); a.match(t, /Falta justo lo de Tienda Puchero nº 016: Silvia \(86,00 €\)/); a.match(t, /Leche \(36,00 €\)/); a.match(t, /empezó con 150,00 €/); a.doesNotMatch(t, /Marcos/);
+    let t = txt(await page.textContent("#cierrePistas")); a.match(t, /Falta justo lo de Tienda Puchero nº 016: Silvia \(86,00 €\)/); a.match(t, /Leche \(36,00 €\)/); a.match(t, /empezó con 150,00 €/); a.doesNotMatch(t, /Marcos/); a.match(t, /pagados de casa: Hielo \(12,00 €\)/);
     await page.locator("#cierreP2").screenshot({path:"capturas/cierre-pistas.png"});
     await page.fill("#closeTotal", "150"); await page.waitForTimeout(100); t = txt(await page.textContent("#cierrePistas")); a.match(t, /más grandes en efectivo: .*Silvia.*Ana #001/); a.equal(await page.$eval("#cierrePistas", e => e.open), true);
     await page.fill("#closeTotal", "240"); await page.waitForTimeout(100); a.match(txt(await page.textContent("#cierrePistas")), /Sobra justo lo de Leche/);

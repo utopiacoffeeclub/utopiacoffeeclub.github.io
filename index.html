@@ -3744,6 +3744,8 @@ function pistasCaja({dif, fondo, movs, desde, hasta, abierta}){
     out.push("Cuenta otra vez los billetes, también los que estén apartados del cajón.");
     if (cobros.length && !j.length) out.push(`Los cobros más grandes en efectivo: ${lista(cobros.slice(0, 5))}. ¿Alguno fue por Bizum?`);
     out.push(sal.length ? `Salidas apuntadas: ${lista(sal.map(mv))}. ¿Salió algo más del cajón sin apuntar, para una compra o para casa?` : "No hay ninguna salida apuntada. ¿Cogisteis dinero del cajón para una compra o para casa?");
+    const casa = gastos.filter(g => (g.t||0) >= desde && (g.t||0) <= hasta && (g.desde ? g.desde === "casa" : g.origen !== "caja")).map(g => ({n:g.concepto || g.categoria || "gasto", c:cents(g.importe)}));
+    if (casa.length) out.push(`Gastos apuntados como pagados de casa: ${lista(casa)}. ¿Alguno se pagó del cajón?`);
     if (mano.length) out.push(`Entradas puestas a mano: ${lista(mano)}. ¿Alguna es de un cobro que ya se había apuntado solo?`);
   } else {
     const j = sal.map(mv).filter(x => x.c === v).slice(0, 3); if (j.length) out.push(`<b>Sobra justo lo de ${lista(j)}.</b> ¿Se pagó con dinero que no era del cajón?`);
