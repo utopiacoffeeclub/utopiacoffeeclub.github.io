@@ -20,4 +20,10 @@ module.exports = {
     assert.equal(await page.evaluate(() => document.activeElement.dataset.prod), "1");
     assert.deepEqual(errors, []); await close();
   },
+  "el botón «atrás» del móvil cierra la ficha y no se va de la página": async (lib, a) => {
+    const {page, errors, close} = await require("./pedir").abrir(lib, {xmas:1, hash:"tienda"});
+    for (let n = 0; n < 2; n++){ await page.click('[data-prod="-101"]'); a.equal(await page.isVisible(".psheet"), true); await page.evaluate(() => history.back()); await page.waitForTimeout(400); a.match(page.url(), /pedir\.html#tienda/); a.equal(await page.isVisible(".psheet"), false); }
+    await page.click('[data-prod="-101"]'); await page.click("#pAdd"); await page.click('[data-prod="-101"]'); a.equal(await page.isVisible(".psheet"), true); await page.click("#pClose");
+    a.equal(await page.isVisible("#shopOrder"), true); a.equal(await page.getAttribute("#tabShop", "aria-selected"), "true"); a.deepEqual(errors, []); await close();
+  },
 };

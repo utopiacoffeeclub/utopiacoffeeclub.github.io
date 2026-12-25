@@ -42,4 +42,15 @@ module.exports = {
     await page.click('[data-tunir="p"]'); a.doesNotMatch(await page.textContent('[data-tunirsel="p"]'), /Pechis/);
     a.deepEqual(errors, []); await close();
   },
+  "si la cuenta cambia mientras se teclea lo que da, no se cobra otra cantidad sin avisar": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:datos(lib)});
+    await abre(page); await page.selectOption("[data-upjoin]", "t:r"); await page.waitForTimeout(150); await page.fill("#upRecv", "60"); a.match(await page.textContent("#upChange"), /8,20/);
+    // en el iPad cancelan el de la tienda
+    await page.evaluate(() => window.supabase.createClient().rpc("merge_doc", {p_col:"tienda_pedidos", p_id:"r", p_patch:{status:"cancelado"}})); await page.waitForTimeout(500);
+    await page.click("[data-upcharge]"); await page.waitForTimeout(400);
+    a.equal((await dato(page, "orders|c1")).pay, "pendiente", "ponía 51,80 y habría cobrado 6,90"); a.match(await page.textContent(".toast"), /cambiado/);
+    a.match(await page.textContent("[data-upcharge]"), /6,90/); a.match(await page.textContent("#upChange"), /53,10/);
+    await page.click("[data-upcharge]"); await page.waitForTimeout(500); a.equal((await dato(page, "orders|c1")).pay, "efectivo"); a.equal((await dato(page, "tienda_pedidos|r")).pagado, false);
+    a.deepEqual(errors, []); await close();
+  },
 };

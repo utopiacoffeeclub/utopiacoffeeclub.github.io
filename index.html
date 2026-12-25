@@ -161,6 +161,7 @@ ul.lleva .chk[aria-pressed="true"]::before{content:"✓";background:var(--accent
 .tcompra ul.lleva .chk em{color:var(--danger);font-style:normal}
 .tcompra ul.lleva .q{font-weight:700}
 .tcompra.todo ul.lleva{border-left-color:#2e7d4f}
+ul.lleva .chk.lnota[aria-pressed="false"]{background:var(--accent-soft);border-radius:8px;padding:6px 8px;font-weight:700;overflow-wrap:anywhere}
 .tp ul.lleva .fin{color:#2e7d4f;font-weight:700;padding:4px 2px}
 .tp .h .tot{font-family:var(--display);font-size:1.6rem;color:var(--ink);letter-spacing:.04em}
 .tpay{font-weight:700;letter-spacing:.04em;font-size:1rem;color:var(--danger)}
@@ -2516,7 +2517,7 @@ function renderUnpaid(){
           <div class="change" id="upChange"><span>Vueltas</span><b>0,00 €</b></div>
           <label class="check" id="upSaldoRow" hidden><input type="checkbox" id="upSaldo" ${upSaldo ? "checked" : ""}> Guardar las vueltas en su bono</label>`
         : `<div class="bizumbox">Bizum de <b>${eurC(tc)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrar cuando te llegue la notificación del banco.</div>`}
-        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
+        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" data-tc="${tc}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
       </div>` : ""}
     </div>`;
   }).join("");
@@ -2620,6 +2621,8 @@ async function chargeGroup(g, btn){
   if (cobrando) return;
   const sel = upSelected(g); if (!sel.length) return;
   const m = upPay, tc = sel.reduce((s,x) => s + x.c, 0), de = t => sel.filter(x => x.tipo === t);
+  // mientras tecleaba no se repinta: si ha cambiado algo desde el otro aparato, el botón y las vueltas decían otra cantidad
+  if (btn.dataset.tc !== String(tc)){ if (document.activeElement) document.activeElement.blur(); renderUnpaid(); toast(`La cuenta ha cambiado: ahora son ${eurC(tc)}. Revísala`, 4000); return; }
   if (m === "efectivo"){
     if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
     const v = parseMoney(upRecv); if (upRecv.trim() && !isNaN(v) && cents(v) < tc){ toast(`Faltan ${eurC(tc - cents(v))}`); return; }
@@ -2641,7 +2644,7 @@ async function chargeGroup(g, btn){
     for (const x of de("tienda")) await writeOrQueue({k:"update", col:"tienda_pedidos", id:x.id, data:{pagado:true, pago:m, paidAt:now}});
     for (const x of de("deuda")) await writeOrQueue({k:"update", col:"deudas", id:x.id, data:{pagado:true, pagadoT:now, metodoPago:m}});
     let guardado = false; if (alSaldo) try { await cargaSaldo(slug(g.name), g.name, ch, "efectivo"); guardado = true; } catch(err){ avisaNoEnv([`Bono de ${g.name}: faltan por apuntar ${eurC(ch)} de las vueltas`]); }
-    toast(`Cobrado a ${g.name} · ${eurC(tc)}${m === "bizum" ? " por Bizum" : alSaldo ? guardado ? ` · ${eurC(ch)} a su bono` : "" : ch > 0 ? ` · vueltas ${eurC(ch)}` : ""}`, ch > 0 ? 8000 : 2200);
+    toast(`Cobrado a ${g.name} · ${eurC(tc)}${m === "bizum" ? " por Bizum" : alSaldo ? guardado ? ` · ${eurC(ch)} a su bono` : "" : ch > 0 ? ` · vueltas ${eurC(ch)}` : ""}${de("tienda").some(x => x.opt) ? " · falta entregar lo de la tienda" : ""}`, ch > 0 ? 8000 : de("tienda").length ? 4000 : 2200);
     upReset(); renderUnpaid();
   } catch(err){ btn.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); } finally { cobrando = false; }
 }
@@ -4861,8 +4864,11 @@ const tGana = o => { const c = tCoste(o); return c === null ? 0 : cents(o.total)
 const tHecha = (o, k) => o.monta && typeof o.monta[k] === "boolean" ? o.monta[k] : Array.isArray(o.montado) && o.montado.includes(k);
 const tLineas = i => XMAS_LLEVA[String(i.pid)] ? XMAS_LLEVA[String(i.pid)].length + 1 : 0;
 // Cosas sin tachar de las cajas a medio montar. Si no han tachado nada es que no usan la lista: 0
+// La nota del cliente («cambia la tableta») va la primera de la lista de su primera caja, para verla antes de montarla
+const tNotaEn = o => o.nota ? (o.items || []).findIndex(i => tLineas(i)) : -1;
+const tFaltaTxt = (l, n, fin) => `${l.some(o => tNotaEn(o) >= 0 && !tHecha(o, "nota")) ? n === 1 ? "Falta mirar la nota" : `Mira la nota: faltan ${n} por tachar` : `Faltan ${n} por tachar`}. ${fin}`;
 function tFaltan(l){
-  const ks = l.flatMap(o => (o.items || []).flatMap((i, ix) => Array.from({length:tLineas(i)}, (_, j) => tHecha(o, `${ix}:${j}`)))), si = ks.filter(Boolean).length;
+  const ks = l.flatMap(o => [...(tNotaEn(o) >= 0 ? [tHecha(o, "nota")] : []), ...(o.items || []).flatMap((i, ix) => Array.from({length:tLineas(i)}, (_, j) => tHecha(o, `${ix}:${j}`)))]), si = ks.filter(Boolean).length;
   return si ? ks.length - si : 0;
 }
 function tLleva(i, o, ix){
@@ -4871,9 +4877,9 @@ function tLleva(i, o, ix){
   if (!base && !caja) return "";
   const n = i.qty > 1 ? `${i.qty}× ` : "";
   const lineas = base ? [...base.map(x => x.t + (x.c && i.m ? ` · ${i.m}` : "")), "Pegatina Bimbo navideño + pegatina holográfica"] : [caja.desc || ""];
-  const ls = lineas.filter(Boolean), todo = ls.every((_, j) => tHecha(o, `${ix}:${j}`));
+  const ls = lineas.filter(Boolean), nota = tNotaEn(o) === ix, vista = tHecha(o, "nota"), todo = ls.every((_, j) => tHecha(o, `${ix}:${j}`)) && (!nota || vista);
   const aparte = todo ? (o.items || []).filter(x => x.cat !== "xmas").map(x => `${x.qty}× ${tItemTxt(x)}`).join(", ") : "";
-  return `<ul class="lleva ${todo ? "todo" : ""}">${ls.map((t, j) => { const k = `${ix}:${j}`, ok = tHecha(o, k);
+  return `<ul class="lleva ${todo ? "todo" : ""}">${nota ? `<li><button type="button" class="chk lnota" data-tmonta="${o.id}" data-k="nota" aria-pressed="${vista}"><span>Nota: ${esc(o.nota)}</span></button></li>` : ""}${ls.map((t, j) => { const k = `${ix}:${j}`, ok = tHecha(o, k);
     return `<li><button type="button" class="chk" data-tmonta="${o.id}" data-k="${k}" aria-pressed="${ok}">${esc(n + t)}</button></li>`; }).join("")}${todo ? `<li class="fin">✓ Caja montada${aparte ? ` · aparte lleva ${esc(aparte)}` : ""}</li>` : ""}</ul>`;
 }
 // Lista de la compra a Puchero: todo lo de los pedidos nuevos, sumado por producto (las pegatinas son nuestras)
@@ -4907,8 +4913,10 @@ function renderCompra(){
   if (!ls.length){ setHTML($("#tCompra"), ""); return; }
   const ok = ls.filter(x => (hecho[x.k] || 0) >= x.q).length;
   const falta = Math.round(ls.reduce((a,x) => a + Math.max(0, x.q - (hecho[x.k] || 0))*(x.p || 0), 0)*tPct());
+  const notas = tPedidos.filter(o => o.status === "nuevo" && o.nota && !tHecha(o, "nota"));
   setHTML($("#tCompra"), `<div class="card tcompra ${ok === ls.length ? "todo" : ""}"><div class="h"><b>Compra a Puchero</b><span>${ok} de ${ls.length} ${ok === ls.length ? "· ✓ todo pedido" : "productos pedidos"}</span></div>
     <p class="hint" style="margin:2px 0 6px">Todo lo que hace falta para los pedidos nuevos, sumado por producto. Tacha lo que ya hayas pedido a Puchero.</p>
+    ${notas.length ? `<p style="margin:0 0 6px;overflow-wrap:anywhere"><b>Ojo, hay notas:</b> ${notas.map(o => `${esc(o.cliente || "Sin nombre")}, «${esc(o.nota)}»`).join(" · ")}</p>` : ""}
     ${falta ? `<p style="margin:0 0 6px">Lo que falta por pedir os cuesta unos <b>${eurC(falta)}</b>.</p>` : ""}
     ${ok < ls.length ? `<button type="button" class="btn small" id="tCompraCopy" style="margin:0 0 8px">Copiar lo que falta</button>` : ""}
     <ul class="lleva">${ls.map(x => { const h = hecho[x.k] || 0, done = h >= x.q;
@@ -4922,6 +4930,8 @@ function tUnirHTML(id){
   return tUnir === id ? `<div class="row tunir"><select data-tunirsel="${id}" aria-label="Unir con el pedido de"><option value="">¿Con cuál?</option>${cafe.length ? `<optgroup label="Cobrar con lo que ya debe">${cafe.map(g => { const n = g.list.filter(x => !x.opt).length; return `<option value="cafe:${esc(g.k)}">${esc(g.name)} · ${n} sin cobrar · ${eurC(g.tc)}</option>`; }).join("")}</optgroup>` : ""}${otros.length ? `<optgroup label="Invita a otro pedido de la tienda">${otros.map(g => { const u = tUno(g); return `<option value="${u.id}">${esc(u.cliente)} · ${tNum(u)} · ${eurC(g.reduce((a,o) => a + cents(o.total), 0))}</option>`; }).join("")}</optgroup>` : ""}</select><button type="button" class="tmini" data-tunir="${id}">Dejarlo</button></div>`
     : `<button type="button" class="tmini" data-tunir="${id}">Unir con otro pedido</button>`;
 }
+// Entregado sin querer: vuelve a «Listos para recoger». El cobro y la caja no se tocan
+const tNoDadoHTML = ids => `<button type="button" class="tmini" data-tnodado="${ids}">No se ha entregado</button>`;
 // Varios pedidos en una tarjeta: se preparan, se cobran y se entregan a la vez
 function tGrupo(l){
   if (l.length === 1) return tCard(l[0]);
@@ -4932,7 +4942,7 @@ function tGrupo(l){
     ${otros ? `<div class="tben">Lo paga todo ${esc(u.cliente)}</div>` : ""}
     ${l.map(o => `<div class="tsub"><div class="h"><span><strong>${tNum(o)}</strong>${otros ? ` · ${esc(o.cliente)}` : ""} · ${dmy(o.createdAt)}${nuevo && o.status === "preparado" ? " · ya preparado" : ""}${o.pagado ? ` · pagado por ${tPago(o)}` : ""}</span><span>${eur(o.total)}</span></div>
       <ul>${(o.items || []).map((i, ix) => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i, o, ix)}`).join("")}</ul>
-      ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
+      ${o.nota && tNotaEn(o) < 0 ? `<div class="nota">${esc(o.nota)}</div>` : ""}
       ${debe ? "" : `<div class="row">${o.pagado ? `<button type="button" class="tmini" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="tmini" data-tcancel="${o.id}">Cancelar este pedido</button></div>`}</div>`).join("")}
     <div class="h"><span class="tot">${eurC(todo)}</span><span>${u.email ? `<a href="mailto:${esc(u.email)}">${esc(u.email)}</a>` : u.tel ? `<a href="tel:${esc(u.tel)}">${esc(u.tel)}</a>` : ""}</span></div>
     ${costes.every(c => c !== null) ? `<div class="tben">Os cuesta ${eurC(costes.reduce((a,c) => a + c, 0))} · ganáis <b>${eurC(l.reduce((a,o) => a + tGana(o), 0))}</b></div>` : ""}
@@ -4942,7 +4952,7 @@ function tGrupo(l){
     ${!debe && u.pagado ? `<div class="row"><button type="button" class="btn deliver" data-tentregar="${u.id}">Entregado todo al cliente</button></div>` : ""}
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${u.id}" style="flex:1">Ya está todo preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
     ${listo ? tAvisoHTML(u.id, l, av) : ""}
-    <div class="row">${listo ? `<button type="button" class="tmini" data-tback="${u.id}">Aún no está preparado</button>` : ""}<button type="button" class="tmini" data-tseparar="${u.id}">Separar los pedidos</button>${debe ? "" : tUnirHTML(u.id)}</div>
+    <div class="row">${listo ? `<button type="button" class="tmini" data-tback="${u.id}">Aún no está preparado</button>` : ""}<button type="button" class="tmini" data-tseparar="${u.id}">Separar los pedidos</button>${debe ? tNoDadoHTML(u.id) : tUnirHTML(u.id)}</div>
   </div>`;
 }
 function tCard(o){
@@ -4952,7 +4962,7 @@ function tCard(o){
   return `<div class="card tp ${nuevo ? "new" : listo ? "rdy" : ""}">
     <div class="h"><b>${esc(o.cliente || "Sin nombre")}</b><span>${tNum(o)} · ${dmy(o.createdAt)} ${hhmm(o.createdAt)}</span></div>
     <ul>${(o.items || []).map((i, ix) => `<li><b>${i.qty}×</b><span>${esc(i.nombre)}<small> ${esc([i.f, i.m].filter(Boolean).join(" · "))}</small></span><span>${eur(i.qty * i.price)}</span></li>${tLleva(i, o, ix)}`).join("")}</ul>
-    ${o.nota ? `<div class="nota">${esc(o.nota)}</div>` : ""}
+    ${o.nota && tNotaEn(o) < 0 ? `<div class="nota">${esc(o.nota)}</div>` : ""}
     <div class="h"><span class="tot">${eur(o.total)}</span><span>${debe ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${contacto || "sin contacto"}` : o.status === "entregado" ? `Entregado ${dmy(o.deliveredAt || o.createdAt)} · ${tPago(o)}` : o.status === "cancelado" ? "Cancelado" : contacto}</span></div>
     ${o.status !== "cancelado" && tCoste(o) !== null && (o.items || []).length ? `<div class="tben">Os cuesta ${eurC(tCoste(o))} · ganáis <b>${eurC(tGana(o))}</b></div>` : ""}
     ${abierto ? `<div class="tpay ${o.pagado ? "ok" : ""}">${o.pagado ? `PAGADO · ${tPago(o)} · falta entregarlo` : "Sin pagar"}</div>` : ""}
@@ -4963,6 +4973,7 @@ function tCard(o){
     ${nuevo ? `<div class="row"><button type="button" class="btn primary" data-tready="${o.id}" style="flex:1">Ya está preparado</button>${av ? `<a class="btn" target="_blank" rel="noopener" href="${av.href}">Escribirle por ${av.txt}</a>` : ""}</div>` : ""}
     ${listo ? tAvisoHTML(o.id, [o], av) : ""}
     ${abierto ? `<div class="row">${listo ? `<button type="button" class="btn ghost" data-tback="${o.id}">Aún no está preparado</button>` : ""}${o.pagado ? `<button type="button" class="btn ghost" data-tunpay="${o.id}">Quitar el cobro</button>` : ""}<button type="button" class="btn ghost danger" data-tcancel="${o.id}">Cancelar</button>${tUnirHTML(o.id)}</div>` : ""}
+    ${o.status === "entregado" ? `<div class="row">${tNoDadoHTML(o.id)}</div>` : ""}
     ${o.status === "cancelado" ? `<div class="row"><button type="button" class="btn" data-trecupera="${o.id}">Recuperar el pedido</button></div>` : ""}
   </div>`;
 }
@@ -5092,7 +5103,7 @@ $("#v-tienda").addEventListener("click", async e => {
     if (b.dataset.tunir){ tUnir = tUnir === b.dataset.tunir ? null : b.dataset.tunir; renderTienda(); }
     else if (b.dataset.tseparar){ await upd(b.dataset.tseparar, {grupo:null, suelto:true}); toast("Pedidos separados"); }
     else if (b.dataset.tready){ const ids = b.dataset.tready, faltan = tFaltan(tNuevos(ids)), ya = async () => { for (const o of tNuevos(ids)) await upd(o.id, {status:"preparado", readyAt:Date.now(), compraUsada:await tCompraMueve([o], -1)}, "nuevo"); toast("Marcado como preparado: avisa al cliente"); };
-      if (faltan) confirmTap(b, "tl" + ids, `Faltan ${faltan} por tachar. ¿Preparado?`, () => ya().catch(err => toast(saveErrMsg(err, "No se pudo guardar.")))); else await ya(); }
+      if (faltan) confirmTap(b, "tl" + ids, tFaltaTxt(tNuevos(ids), faltan, "¿Preparado?"), () => ya().catch(err => toast(saveErrMsg(err, "No se pudo guardar.")))); else await ya(); }
     else if (b.dataset.tavisa){ await tAvisado(b.dataset.tavisa, Date.now()); }
     else if (b.dataset.tnoavisa){ await tAvisado(b.dataset.tnoavisa, null); }
     else if (b.id === "tBuscaX"){ $("#tBusca").value = ""; tFiltro = null; if ($("#tRecv")) $("#tRecv").blur(); renderTienda(); }
@@ -5107,6 +5118,8 @@ $("#v-tienda").addEventListener("click", async e => {
       o.monta = {...o.monta, [k]:v}; renderTienda(); await upd(o.id, {monta:{[k]:v}}); }
     else if (b.dataset.tsincobrar){ const o = find(b.dataset.tsincobrar); if (!o || o.pagado) return;
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
+    else if (b.dataset.tnodado){ const ids = b.dataset.tnodado;
+      confirmTap(b, "tn" + ids, "¿Seguro? Vuelve a listos", async () => { try { const o = find(ids); if (!o) return; await upd(ids, {status:"preparado", deliveredAt:null, sinCobrar:false}, "entregado"); toast(`${o.cliente}: vuelve a «Listos para recoger»${o.pagado ? " · sigue cobrado" : " · sin cobrar"}${enCola()}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel), dev = en ? {} : devolverDe(o, true); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en, ...dev}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); if (Object.keys(dev).length) veDevs("tienda"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.trecupera){ const o = tPedidos.find(x => x.id === b.dataset.trecupera); if (!o || o.status !== "cancelado") return;
       confirmTap(b, "tr" + o.id, "¿Recuperar? Toca otra vez", async () => { try {
@@ -5135,7 +5148,7 @@ $("#v-tienda").addEventListener("click", async e => {
       try { await tCobrar(o, "efectivo"); tCalc = null; tRecv = ""; renderTienda(); } catch(err){ b.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); }
     }
     else if (b.dataset.tentregar){ const o = find(b.dataset.tentregar); if (!o || !o.pagado) return; const faltan = tFaltan(tNuevos(o.id)), da = async () => { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now()}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente}`); };
-      if (faltan) confirmTap(b, "te" + o.id, `Faltan ${faltan} por tachar. ¿Entregado?`, () => da().catch(err => toast(saveErrMsg(err, "No se pudo guardar.")))); else await da(); }
+      if (faltan) confirmTap(b, "te" + o.id, tFaltaTxt(tNuevos(o.id), faltan, "¿Entregado?"), () => da().catch(err => toast(saveErrMsg(err, "No se pudo guardar.")))); else await da(); }
     else if (b.dataset.tunpay){
       const o = find(b.dataset.tunpay); if (!o || !o.pagado) return;
       confirmTap(b, "tu" + o.id, "¿Quitar el cobro?", async () => {
