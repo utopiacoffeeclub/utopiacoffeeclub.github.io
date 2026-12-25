@@ -2785,7 +2785,7 @@ $("#toTicket").addEventListener("click", () => { $("#ticketSec").scrollIntoView(
 
 function showErr(msg){ const e = $("#sendErr"); e.textContent = msg; e.hidden = !msg; }
 /* Dinero → Caja: ficha de cliente y bonos. Las visitas salen de los cierres (se guarda quién y cuánto) y de los pedidos de la caja abierta */
-let fiAbre = null, fiPer = 30, bonoVende = false;
+let fiAbre = null, fiPer = 30, bonoVende = false, saCorrige = null;   // saCorrige: el saldo «ya dado» que se está corrigiendo
 function visitasDe(k, dias){
   const d0 = dias ? new Date(Date.now() - dias*864e5).setHours(0,0,0,0) : 0, l = [];
   records(d0).forEach(r => (r.mins||[]).forEach(([m, c, q]) => { if (q === k && r.t >= d0) l.push({t:new Date(r.t).setHours(0, m, 0, 0), c}); }));
@@ -2802,11 +2802,12 @@ function fichaHTML(k, nombre){
     ${toma.length ? `<p>Suele tomar: ${toma.map(([t, q]) => `${esc(t)} (${q})`).join(", ")}</p>` : c && c.ultimo && c.ultimo.length ? `<p>Lo último: ${c.ultimo.map(i => esc(i.name)).join(", ")}</p>` : ""}
     ${ti.length ? `<p>Tienda: ${ti.length} ${ti.length === 1 ? "pedido" : "pedidos"} · ${eurC(ti.reduce((a,o) => a + cents(o.total), 0))}</p>` : ""}
     ${v.length ? `<p class="hint">${v.slice(0, 12).map(x => `${dmy(x.t)} ${eurC(x.c)}`).join(" · ")}</p>` : ""}
-    ${bs.filter(b => b.saldo).map(b => `<p><b>Saldo: ${eurC(bonoQueda(b))}</b></p>${Object.entries(b.cargas||{}).filter(([id, c]) => id.startsWith("dado-") && c > 0 && bonoQueda(b) >= c).map(([id, c]) => `<div class="row"><span class="hint">${eurC(c)} que ya había dado</span><button type="button" class="btn small ghost danger" data-saquita="${esc(id)}" data-bono="${esc(b.id)}">Quitar</button></div>`).join("")}`).join("")}
+    ${bs.filter(b => b.saldo).map(b => `<p><b>Saldo: ${eurC(bonoQueda(b))}</b></p>${Object.entries(b.cargas||{}).filter(([id, c]) => id.startsWith("dado-") && c > 0).map(([id, c]) => `<div class="row"><span class="hint">${eurC(c)} que ya había dado</span>${saCorrige === id ? `<input type="text" id="saCor" inputmode="decimal" autocomplete="off" value="${fmtIn((c/100).toFixed(2))}" aria-label="Cuánto había dado de verdad (€)" style="width:100px"><button type="button" class="btn small primary" data-saguarda="${esc(id)}" data-bono="${esc(b.id)}">Guardar</button>` : `<button type="button" class="btn small ghost" data-sacorrige="${esc(id)}">Corregir</button>`}${bonoQueda(b) >= c ? `<button type="button" class="btn small ghost danger" data-saquita="${esc(id)}" data-bono="${esc(b.id)}">Quitar</button>` : ""}</div>`).join("")}`).join("")}
     ${bs.filter(b => !b.saldo).map(b => `<p><b>Bono:</b> ${bonoQueda(b) === 1 ? "queda 1" : `quedan ${bonoQueda(b)}`} de ${b.total} · ${eur(b.precio)} el ${dmy(b.t)}</p>`).join("")}
     <details class="fold" id="f-saldoNuevo"><summary><b>Bono en euros</b></summary><div class="addform">
       <div class="field" style="grid-column:1/-1"><label for="saE">Cuánto (€)</label><input type="text" id="saE" inputmode="decimal" autocomplete="off" placeholder="20,00"></div>
       <p class="hint" style="grid-column:1/-1">Le sirve para cualquier cosa de la carta y se va descontando.</p>
+    ${today().some(o => o.bonoVenta && o.status !== "anulado" && !saldoGastado(o) && bs.some(b => b.id === o.bonoVenta)) ? `<p class="hint">¿Te equivocaste al cobrarle el bono hoy? Anúlalo en Mostrador → Entregar → Pedidos finalizados.</p>` : ""}
       ${open ? `<button type="button" class="btn primary" data-savende="efectivo">Cobrado en efectivo</button>${bizumNum() ? `<button type="button" class="btn" data-savende="bizum">Cobrado por Bizum</button>` : ""}` : `<p class="hint" style="grid-column:1/-1">Para cobrarlo ahora, abre la caja.</p>`}
       <button type="button" class="btn" data-savende="dado" style="grid-column:1/-1">Ya me lo había dado antes</button>
       <p class="hint" style="grid-column:1/-1">Con «Ya me lo había dado antes» solo se apunta el saldo: no entra en la caja ni en las ventas.</p></div></details>
@@ -2836,9 +2837,21 @@ async function cargaSaldo(k, nombre, c, m){
 $("#fiLista").addEventListener("click", e => {
   const v = e.target.closest("[data-savende]"), q = e.target.closest("[data-saquita]");
   if (q){ confirmTap(q, "sq" + q.dataset.saquita, "¿Quitar? Toca otra vez", async () => { try { await writeOrQueue({k:"update", col:"bonos", id:q.dataset.bono, data:{cargas:{[q.dataset.saquita]:0}}}); toast("Saldo quitado"); renderFichas(); } catch(err){ toast(saveErrMsg(err, "No se pudo quitar.")); } }); return; }
+// Saldo «ya dado» mal apuntado: se cambia la cifra. Nunca por debajo de lo que ya ha gastado
+async function corrigeSaldo(g){
+  const id = g.dataset.saguarda, b = bonos.find(x => x.id === g.dataset.bono), c = cents(parseMoney($("#saCor").value)), min = b ? Math.max(0, b.cargas[id] - bonoQueda(b)) : 0;
+  if (!b || !(c > 0) || c > 50000){ toast("Pon cuántos euros"); return; }
+  if (c < min){ toast(`Ya ha gastado parte: pon ${eurC(min)} o más`, 4000); return; }
+  g.disabled = true;
+  try { await writeOrQueue({k:"update", col:"bonos", id:b.id, data:{cargas:{[id]:c}}}); saCorrige = null; document.activeElement && document.activeElement.blur(); toast("Saldo corregido" + enCola()); renderFichas(); }
+  catch(err){ g.disabled = false; toast(saveErrMsg(err, "No se pudo corregir.")); }
+}
   if (!v) return;
   const E = parseMoney($("#saE").value), k = fiAbre, m = v.dataset.savende, c = cents(E), nombre = $(`[data-ficha="${CSS.escape(k)}"]`).dataset.nom;
   if (!(E > 0) || c > 50000){ toast("Pon cuántos euros"); $("#saE").focus(); return; }
+  const co = e.target.closest("[data-sacorrige]"), g = e.target.closest("[data-saguarda]");
+  if (co){ saCorrige = co.dataset.sacorrige; renderFichas(); $("#saCor").focus(); $("#saCor").select(); return; }
+  if (g){ corrigeSaldo(g); return; }
   confirmTap(v, ["saldo", k, c, m].join("|"), m === "dado" ? `¿Apuntar ${eurC(c)}?` : `¿Cobrado ${eurC(c)}?`, async () => {
     if (m !== "dado" && !(shift && shift.open)){ toast("Abre la caja primero"); return; }
     if (bonoVende){ toast("Espera: se está guardando el bono anterior"); return; }
@@ -2857,7 +2870,7 @@ $("#venderBono").addEventListener("click", () => {
 $("#fiBusca").addEventListener("input", () => { fiAbre = null; renderFichas(); });
 $("#fiLista").addEventListener("click", e => {
   const f = e.target.closest("[data-ficha]"), p = e.target.closest("[data-fiper]"), v = e.target.closest("[data-bovende]");
-  if (f){ fiAbre = fiAbre === f.dataset.ficha ? null : f.dataset.ficha; renderFichas(); return; }
+  if (f){ saCorrige = null; fiAbre = fiAbre === f.dataset.ficha ? null : f.dataset.ficha; renderFichas(); return; }
   if (p){ fiPer = Number(p.dataset.fiper); renderFichas(); return; }
   if (!v) return;
   const N = Math.round(parseMoney($("#boN").value)), P = parseMoney($("#boP").value), T = parseMoney($("#boT").value), nombre = $(`[data-ficha="${CSS.escape(fiAbre)}"]`).dataset.nom, k = fiAbre, m = v.dataset.bovende;
