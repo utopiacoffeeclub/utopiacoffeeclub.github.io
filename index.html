@@ -1145,7 +1145,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 
   <!-- DINERO · SALDOS (con el nuevo dinero encendido; sustituye a «Caja fuerte») -->
   <div id="v-saldos" hidden>
-    <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis libro" id="salKpis"></div><div id="salIni"></div></section>
+    <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis libro" id="salKpis"></div><p class="hint" id="salBonos" style="margin-top:10px" hidden></p><div id="salIni"></div></section>
     <section><div class="ticket">
       <button type="button" class="btn" id="casaContar" aria-expanded="false">Contar la caja fuerte</button>
       <div id="casaConteo" hidden>
@@ -1933,7 +1933,7 @@ function aggregate(list){
     (o.items||[]).forEach(i => {
       const linea = cents(i.price)*i.qty, d = bruto > 0 ? Math.round(dto*linea/bruto) : 0; bruto -= linea; dto -= d;
       const key = i.id || i.name; const m = menu.find(x => x.id === i.id);
-      const p = a.productos[key] || (a.productos[key] = {name:i.name, group: i.group || m?.group || "", station:i.station || "barra", qty:0, c:0});
+      const p = a.productos[key] || (a.productos[key] = {name:key === "bono" ? "Bonos" : i.name, group: i.group || m?.group || "", station:i.station || "barra", qty:0, c:0});
       p.qty += i.qty; p.c += linea - d;
       (i.extras||[]).forEach(x => { p.ex = p.ex || {}; p.ex[x.id] = (p.ex[x.id]||0) + i.qty; });   // cuántas llevaban cada extra: lo que gasta sale de Almacén → Carta
     });
@@ -1989,7 +1989,7 @@ function merge(recs){
     Object.entries(r.pares||{}).forEach(([k,v]) => m.pares[k] = (m.pares[k]||0) + v);
     const e = r.espera || {}; m.espera.n += e.n||0; m.espera.s += e.s||0; m.espera.over += e.over||0; m.espera.max = Math.max(m.espera.max, e.max||0);
     if ((r.n || 0) > 0 || (r.ventas || 0) > 0){ const d = m.days[r.day] || (m.days[r.day] = {ventas:0, n:0, t:r.t}); d.ventas += r.ventas; d.n += r.n; }
-    Object.entries(r.productos).forEach(([k,p]) => { const x = m.productos[k] || (m.productos[k] = {name:p.name, group:p.group, station:p.station, qty:0, c:0}); x.qty += p.qty; x.c += p.c; Object.entries(p.ex||{}).forEach(([e,n]) => { x.ex = x.ex || {}; x.ex[e] = (x.ex[e]||0) + n; }); });
+    Object.entries(r.productos).forEach(([k,p]) => { const x = m.productos[k] || (m.productos[k] = {name:k === "bono" ? "Bonos" : p.name, group:p.group, station:p.station, qty:0, c:0}); x.qty += p.qty; x.c += p.c; Object.entries(p.ex||{}).forEach(([e,n]) => { x.ex = x.ex || {}; x.ex[e] = (x.ex[e]||0) + n; }); });
     Object.entries(r.horas).forEach(([h,v]) => { const x = m.horas[h] || (m.horas[h] = {n:0, c:0, wn:0, ws:0}); x.n += v.n; x.c += v.c; x.wn += v.wn||0; x.ws += v.ws||0; });
   });
   return m;
@@ -3287,7 +3287,7 @@ renderNoEnv();
 function capa(col){   // los datos de la base con lo que está en cola encima
   const ops = outbox.filter(op => op.col === col); if (!ops.length) return crudo[col];
   const m = new Map(crudo[col].map(x => [x.id, x]));
-  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
+  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.cargas ? {cargas:{...v.cargas, ...op.data.cargas}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
   return [...m.values()];
 }
 function capaCaja(){
@@ -3920,6 +3920,11 @@ function renderSalCambio(){
   setHTML(el, avisosFondoHTML(falta, pz || {}, !!pz, c || {closedAt:null}) || `<p class="hint">El cajón tiene el fondo completo.</p>`);
   $("#salMov").hidden = $("#salBtn").hidden = falta > 0;   // si falta para el fondo, se apunta con «Traigo X € de casa» (una sola forma)
 }
+// Lo que queda por gastar de los bonos vendidos: ya está cobrado (y dentro de los saldos), pero aún se debe en cafés
+function bonosTxt(){
+  const l = bonos.filter(b => !b.anulado && bonoQueda(b) > 0), s = l.filter(b => b.saldo).reduce((a,b) => a + bonoQueda(b), 0), u = l.filter(b => !b.saldo).reduce((a,b) => a + bonoQueda(b), 0), n = new Set(l.map(b => b.k)).size;
+  return n ? `Bonos sin gastar: <b>${[s ? eurC(s) : "", u ? `${u} ${u === 1 ? "bebida" : "bebidas"}` : ""].filter(Boolean).join(" y ")}</b>, de ${n} ${n === 1 ? "cliente" : "clientes"}. Ese dinero ya lo habéis cobrado, pero aún lo debéis en cafés.` : "";
+}
 let bancoRealOn = false;   // casilla «Poner saldo real» del banco abierta
 $("#salKpis").addEventListener("click", e => { if (!e.target.closest("[data-bancoreal]")) return; bancoRealOn = !bancoRealOn; renderSaldos(); if (bancoRealOn) $("#bancoReal").focus(); });
 function renderSaldos(){
@@ -3935,6 +3940,7 @@ function renderSaldos(){
       + (fdif ? `<span class="warn">El fondo de Ajustes (${eurC(fondoCierre())}) no coincide con el reparto de monedas (${eurC(piezasValor(ideal))}).</span>` : ""), "wide")
     + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco", s.banco === null ? "" : `<button type="button" class="btn small" data-bancoreal aria-expanded="${bancoRealOn}">Poner saldo real</button>`)
     + k("total", s.total, "en total, sumando todo", "", "key wide");
+  const bt = bonosTxt(); $("#salBonos").hidden = !bt; setHTML($("#salBonos"), bt);
   setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
     + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
       <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>`
@@ -4600,7 +4606,7 @@ function monthRange(off){
 // Coste de lo vendido (y regalado): recetas × escandallos, con vaso, pegatina, hielo, agua…
 function costeVendido(productos){
   let c = 0, sin = 0;
-  Object.entries(productos || {}).forEach(([k, p]) => { const m = menu.find(x => x.id === k) || menu.find(x => x.name === p.name); const pc = m ? productCost(m).c : 0; if (pc > 0) c += pc*p.qty; else sin += p.qty;
+  Object.entries(productos || {}).forEach(([k, p]) => { const m = menu.find(x => x.id === k) || menu.find(x => x.name === p.name); const pc = m ? productCost(m).c : 0; if (pc > 0) c += pc*p.qty; else if (k !== "bono") sin += p.qty;
     Object.entries(p.ex||{}).forEach(([e, n]) => { c += costeExtra(extrasCfg().find(x => x.id === e), m)*n; }); });
   return {c: Math.round(c*100), sin};
 }
@@ -4671,7 +4677,7 @@ function renderGastos(){
     out.push(sug(pct > 35 ? "warn" : "", `Producto y envases: ${pct}% de lo vendido`, pct > 35 ? "Es alto para una cafetería de takeaway (lo habitual ronda el 25–35%). Revisa precios de matcha y bebida vegetal, o sube algún precio." : "Está en un rango sano para takeaway (alrededor del 25–35%)."));
   }
   if (ms.ventas > 0){
-    const top = Object.values(ms.productos).sort((a,b) => b.c-a.c)[0];
+    const top = Object.entries(ms.productos).filter(([k]) => k !== "bono").map(x => x[1]).sort((a,b) => b.c-a.c)[0];
     if (top) out.push(sug("", `${esc(top.name)} es lo que más factura`, `${top.qty} vendidos, ${eurC(top.c)} este mes. Que nunca falte: revisa su stock en Datos.`));
   }
   $("#profitSugs").innerHTML = out.join("") || `<div class="empty">Cuando haya ventas y gastos este mes verás sugerencias aquí.</div>`;
@@ -6512,7 +6518,7 @@ async function boot(){
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { crudo.deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); deudas = capa("deudas"); renderDebts(); renderHoy(); if (view === "pedidos"){ renderCart(); renderUnpaid(); } if (view === "cierre") renderCierre(); }, err => {});
-  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); }, err => {});
+  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); if (view === "saldos") renderSaldos(); }, err => {});
   db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "caja") renderFichas(); }, err => {});
 }
 // Lo que necesita el script de actualizaciones: avisar y saber si estáis a mitad de algo
