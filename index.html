@@ -3167,7 +3167,7 @@ async function sendOrder(unpaid){
     renderSolo(); if (soloId === oid) window.scrollTo({top:0});
     toast(res === "queued" ? `#${pad(num)} ${name} · sin conexión: guardado, se envía solo al volver${vuelta}` : `#${pad(num)} ${name} · ${luego && !hasBar ? "espera en Para entregar" : hasBar ? (soloOn() && !luego ? "a preparar" : "enviado a cafetera") : st === "listo" ? "prepáralo y entrégalo" : "entregado"}${unpaid ? " · SIN COBRAR" : ""}${tip ? " · propina " + eurC(tip) : ""}${conSaldo}${vuelta}${shift && shift.open ? "" : " · ¡abre la caja!"}`, vuelta ? 8000 : 2200);   // con vueltas dura más: hay que contarlas
   } catch(err){
-    if (deja && cart.size){ noEnv.push(`Pedido de ${name}: ${eur(total)}`); lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); }   // ya hay otro cliente en el ticket
+    if (deja && cart.size){ noEnv.push(`Pedido de ${name}: ${eur(total)}`); lsSegura("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); }   // ya hay otro cliente en el ticket
     else { if (deja) deja(); showErr(saveErrMsg(err, "No se pudo enviar. Revisa la conexión y vuelve a intentarlo.")); }
   } finally { btn.disabled = false; enviando = false; }
 }
@@ -3180,7 +3180,15 @@ async function upd(id, data, okMsg, si){
 /* ---------- sin conexión: cola en el móvil ---------- */
 let outbox = []; try { outbox = JSON.parse(lsGet("outbox") || "[]"); if (!Array.isArray(outbox)) outbox = []; } catch(e){ outbox = []; }
 let flushing = false, ordersRaw = [];
-const saveOutbox = () => lsSet("outbox", JSON.stringify(outbox));
+// Lo que aún no está en la base no se puede perder: si la memoria del aparato está llena, se quitan copias que se vuelven a bajar (las de abrir sin red, las últimas)
+function lsSegura(k, v){
+  try {
+    const sirve = ["menu","config","turno","orders","bonos"], copias = Object.keys(localStorage).filter(x => x.startsWith("utopia_cache_")).sort((a,b) => sirve.includes(a.slice(13)) - sirve.includes(b.slice(13)) || localStorage.getItem(b).length - localStorage.getItem(a).length);
+    for (;;){ try { localStorage.setItem(k, v); return true; } catch(e){ if (!copias.length) return false; localStorage.removeItem(copias.shift()); } }
+  } catch(e){ return false; }
+}
+let colaGuardada = true;
+const saveOutbox = () => { colaGuardada = lsSegura("outbox", JSON.stringify(outbox)); };
 const crudo = {deudas:[], tienda_pedidos:[], gastos:[], fuerte:[], dinero:[], bonos:[], insumos:[], menu:[]}; let shiftCrudo = null;   // lo que hay en la base; encima va lo que está en cola
 const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const withTimeout = (p, ms = 8000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
@@ -3238,11 +3246,12 @@ async function flushOutbox(){
       else if (op.k === "update" && op.col === "tienda_pedidos" && (op.data.pagado || op.data.status === "entregado")){
         const snap = await withTimeout(db.collection(op.col).doc(op.id).get()), x = snap.exists ? snap.data() : null;
         if (x && x.status === "cancelado"){ tardeCancelado(op, x); continue; }
+const sale = op => { outbox = outbox.filter(x => x !== op); saveOutbox(); };   // el enviado, no «el primero»: mientras tanto se ha podido quitar de la cola
         await withTimeout(doOp(op)); }
       else await withTimeout(doOp(op));
       if (op.deCaja){ const f = (await withTimeout(db.doc("turno/actual").get())).data(); if (!f || !f.open || f.openedAt !== op.deCaja) avisaNoEnv([cobroTxt(op) + " · llegó con la caja ya cerrada: revisa ese cierre"]); }
-      outbox.shift(); saveOutbox();
-    } catch(e){ if (isNetErr(e)){ setTimeout(flushOutbox, 5000); break; } outbox.shift(); saveOutbox(); noLlega(op); }
+      sale(op);
+    } catch(e){ if (isNetErr(e)){ setTimeout(flushOutbox, 5000); break; } sale(op); noLlega(op); }
   }
   flushing = false; applyOrders();
   if (!outbox.length && !noEnv.length) toast("Conexión recuperada: todo enviado");
@@ -3252,7 +3261,7 @@ let noEnv = []; try { noEnv = JSON.parse(lsGet("noEnviado") || "[]"); if (!Array
 const CANCELADO = "Tienda · ", RECUPERADO = "Recuperado · ";
 function renderNoEnv(){ const b = $("#noEnviado"), can = noEnv.filter(x => x.startsWith(CANCELADO) || x.startsWith(RECUPERADO)), l = noEnv.filter(x => !can.includes(x)); b.hidden = !noEnv.length;
   b.innerHTML = noEnv.length ? `<span>${[l.length ? `Revisa esto: al volver la conexión no se pudo guardar o llegó tarde. Apúntalo a mano:<br>${l.map(esc).join("<br>")}` : "", ...can.map(esc)].filter(Boolean).join("<br>")}</span><button type="button" class="btn small">Ya está</button>` : ""; }
-const avisaNoEnv = l => { noEnv.push(...l); lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); };
+const avisaNoEnv = l => { noEnv.push(...l); lsSegura("noEnviado", JSON.stringify(noEnv)); renderNoEnv(); };
 function cobroTxt(op){   // qué era un cobro o una anulación de la cola, con nombre e importe
   const x = {...((op.col === "orders" ? orders : crudo[op.col] || []).find(y => y.id === op.id) || {}), ...op.data}, m = x.pay || x.pago || x.metodoPago;
   const q = ["anulado","cancelado"].includes(op.data.status) ? "Anular" : op.data.pagado === false ? "Quitar el cobro de" : m === "pendiente" ? "Sin cobrar" : "Cobro de";
@@ -3271,7 +3280,7 @@ function tardeCancelado(op, x){
 function cancelaTarde(x){
   const dado = x.status === "entregado", e = eur(x.total);
   noEnv.push(`${CANCELADO}${x.cliente || "Sin nombre"} (${tNum(x)}): lo cancelaste sin conexión, pero en el otro aparato ya estaba ${x.pagado ? `cobrado (${e} ${x.pago === "bizum" ? "por Bizum" : "en efectivo"})${dado ? " y entregado" : ""}` : `entregado sin cobrar (${e})`}. No se ha cancelado.${dado ? "" : " Si aun así no lo quiere, cancélalo otra vez y devuelve el dinero."}`);
-  lsSet("noEnviado", JSON.stringify(noEnv)); renderNoEnv();
+  lsSegura("noEnviado", JSON.stringify(noEnv)); renderNoEnv();
 }
 function noLlega(op){
   const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}${m.gastoId ? " (el gasto ya está en Gastos: aquí solo la salida)" : ""}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
@@ -3284,7 +3293,7 @@ renderNoEnv();
 function capa(col){   // los datos de la base con lo que está en cola encima
   const ops = outbox.filter(op => op.col === col); if (!ops.length) return crudo[col];
   const m = new Map(crudo[col].map(x => [x.id, x]));
-  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
+  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.cargas ? {cargas:{...v.cargas, ...op.data.cargas}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
   return [...m.values()];
 }
 function capaCaja(){
@@ -3303,7 +3312,7 @@ function applyOrders(){
   });
   orders = [...map.values()]; capas(); apuntaLuego();
   const n = outbox.length, b = $("#outboxBanner");
-  b.hidden = !n; b.textContent = n ? `Sin conexión: ${n} ${n === 1 ? "cambio guardado" : "cambios guardados"} en el móvil. Se envían solos al volver la cobertura.` : "";
+  b.hidden = !n; b.textContent = n && !colaGuardada ? `Sin conexión: ${n} ${n === 1 ? "cambio" : "cambios"} sin enviar, y este aparato no tiene memoria libre. No cierres la app hasta que se ${n === 1 ? "envíe" : "envíen"}.` : n ? `Sin conexión: ${n} ${n === 1 ? "cambio guardado" : "cambios guardados"} en el móvil. Se envían solos al volver la cobertura.` : "";
   softRender();
 }
 $("#v-pedidos").addEventListener("click", async e => {
@@ -5944,7 +5953,7 @@ $("#seasonSeg").addEventListener("click", async e => {
       const on = sea === "todo" ? true : sea === "invierno" ? !cold : cold;
       if (on !== isOn(m)) await db.collection("menu").doc(m.id).update({disponible:on});
     }
-    const nc = {...(config||{}), temporada:sea}; await db.doc("config/app").set(nc); config = nc;
+    await guardaCfg({temporada:sea});
     toast(sea === "todo" ? "Toda la carta activa" : sea === "invierno" ? "Modo invierno: bebidas frías desactivadas" : "Modo verano: bebidas calientes desactivadas");
   } catch(err){ toast(saveErrMsg(err, "No se pudo cambiar la temporada.")); } finally { b.disabled = false; }
 });
@@ -6217,14 +6226,12 @@ async function saveStep(cur){
   if (cur === 5){
     const f = parseMoney($("#cf1").value), r = parseMoney($("#cf2").value), d = Number($("#cf3").value);
     if (isNaN(f) || f < 0 || isNaN(r) || r < 0){ setupErr("Revisa los importes de la caja."); return false; }
-    const nc = {...(config||{}), fondoHabitual:cents(f)/100, retiradaUmbral:cents(r)/100, diasSemana:d, vasosCaja: !!$("#cf5")?.checked};
-    await db.doc("config/app").set(nc); config = nc;
+    await guardaCfg({fondoHabitual:cents(f)/100, retiradaUmbral:cents(r)/100, diasSemana:d, vasosCaja: !!$("#cf5")?.checked});
     if ($("#cf4")?.checked && !(shift && shift.open)) await openShift(cents(f)/100);
     return true;
   }
   if (cur === 6 && !barraOnly && setupSteps().length > 2){
-    const nc = {...(config||{}), setupDone:true, setupAt:Date.now()};
-    await db.doc("config/app").set(nc); config = nc;
+    await guardaCfg({setupDone:true, setupAt:Date.now()});
     lsSet("setupSkip", "");
   }
   return true;
@@ -6264,8 +6271,16 @@ $("#redoSetup").addEventListener("click", () => startSetup("full"));
 async function setCfg(patch, msg){
   if (!db) return;
   if (!gotConfig){ toast("Sin conexión todavía: los ajustes no se pueden cambiar"); return; }   // se guarda la configuración entera: con una vieja se pisaría la buena
-  const nc = {...(config||{}), ...patch};
-  try { await db.doc("config/app").set(nc); config = nc; updateBanner(); if (msg) toast(msg); return true; } catch(e){ toast(saveErrMsg(e, "No se pudo guardar.")); }
+  try { await guardaCfg(patch); updateBanner(); if (msg) toast(msg); return true; } catch(e){ toast(isNetErr(e) ? "Sin conexión: no se ha guardado. Repítelo cuando haya cobertura" : saveErrMsg(e, "No se pudo guardar.")); }
+}
+// Solo cambia lo que se toca: con la configuración entera, un aparato con datos de hace un rato deshacía lo del otro (también el banco y la caja fuerte)
+let cfgTurno = Promise.resolve();
+function guardaCfg(patch){
+  const ref = db.doc("config/app"), p = cfgTurno.then(async () => {
+    if (config && Object.values(patch).every(v => v === null || typeof v !== "object")) await ref.update(patch);
+    else { const s = await ref.get(), nc = {...((s.exists ? s.data() : config) || {}), ...patch}; await ref.set(nc); config = nc; }
+  });
+  cfgTurno = p.catch(() => {}); return p;
 }
 $("#bizumIn").addEventListener("change", e => {
   let d = e.target.value.replace(/\D/g, "");
