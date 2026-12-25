@@ -1074,6 +1074,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <section>
         <div class="sec-h"><h2>Turno abierto</h2><span class="count" id="shiftSince"></span></div>
         <div class="kpis libro suma" id="cashStats"></div>
+        <details class="donebox" id="fondoFix" style="margin-top:10px"><summary>El fondo inicial no era ese</summary>
+          <form class="addform" id="fondoForm" style="margin-top:8px"><div class="field"><label for="fondoReal">Había al abrir (€)</label><input type="text" id="fondoReal" inputmode="decimal" autocomplete="off"></div><button type="submit" class="btn">Corregir el fondo</button></form>
+          <p class="hint">Cambia lo que debe haber en el cajón. Las ventas y lo apuntado siguen igual.</p></details>
       </section>
       <section><details class="fold" id="f-deudas"><summary class="sec-h"><h2>Nos deben</h2><span class="count" id="debtTotal"></span></summary><div class="foldbody"><div class="ticket">
           <p class="hint">Quien se lleva algo sin pagar: apúntalo aquí al hacer la caja. Cuando pague, toca cómo lo ha pagado: si es en efectivo entra en la caja de hoy.</p>
@@ -1132,7 +1135,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="banner" data-vieja hidden></div>
       <section><div class="sec-h"><h2>Antes de contar</h2></div><div class="ticket" id="repaso"></div></section>
       <section><div class="sec-h"><h2>1 · Cuenta el cajón</h2><span class="count" id="cierreDesde"></span></div><div class="ticket" id="cierreP1"></div></section>
-      <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div></div></section>
+      <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div><details class="donebox" id="cierrePistas" hidden><summary></summary><div></div></details></div></section>
       <section><div class="sec-h"><h2>3 · Fondo para el próximo día</h2></div><div class="ticket" id="cierreP3"><div id="cierreReparto"></div></div></section>
       <section><div class="sec-h"><h2>4 · Bizum y cerrar</h2></div><div class="ticket" id="cierreP4">
         <div id="cierreBizum"></div>
@@ -1143,7 +1146,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 
   <!-- DINERO · SALDOS (con el nuevo dinero encendido; sustituye a «Caja fuerte») -->
   <div id="v-saldos" hidden>
-    <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis libro" id="salKpis"></div><div id="salIni"></div></section>
+    <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis libro" id="salKpis"></div><p class="hint" id="salBonos" style="margin-top:10px" hidden></p><div id="salIni"></div></section>
     <section><div class="ticket">
       <button type="button" class="btn" id="casaContar" aria-expanded="false">Contar la caja fuerte</button>
       <div id="casaConteo" hidden>
@@ -1931,7 +1934,7 @@ function aggregate(list){
     (o.items||[]).forEach(i => {
       const linea = cents(i.price)*i.qty, d = bruto > 0 ? Math.round(dto*linea/bruto) : 0; bruto -= linea; dto -= d;
       const key = i.id || i.name; const m = menu.find(x => x.id === i.id);
-      const p = a.productos[key] || (a.productos[key] = {name:i.name, group: i.group || m?.group || "", station:i.station || "barra", qty:0, c:0});
+      const p = a.productos[key] || (a.productos[key] = {name:key === "bono" ? "Bonos" : i.name, group: i.group || m?.group || "", station:i.station || "barra", qty:0, c:0});
       p.qty += i.qty; p.c += linea - d;
       (i.extras||[]).forEach(x => { p.ex = p.ex || {}; p.ex[x.id] = (p.ex[x.id]||0) + i.qty; });   // cuántas llevaban cada extra: lo que gasta sale de Almacén → Carta
     });
@@ -1987,7 +1990,7 @@ function merge(recs){
     Object.entries(r.pares||{}).forEach(([k,v]) => m.pares[k] = (m.pares[k]||0) + v);
     const e = r.espera || {}; m.espera.n += e.n||0; m.espera.s += e.s||0; m.espera.over += e.over||0; m.espera.max = Math.max(m.espera.max, e.max||0);
     if ((r.n || 0) > 0 || (r.ventas || 0) > 0){ const d = m.days[r.day] || (m.days[r.day] = {ventas:0, n:0, t:r.t}); d.ventas += r.ventas; d.n += r.n; }
-    Object.entries(r.productos).forEach(([k,p]) => { const x = m.productos[k] || (m.productos[k] = {name:p.name, group:p.group, station:p.station, qty:0, c:0}); x.qty += p.qty; x.c += p.c; Object.entries(p.ex||{}).forEach(([e,n]) => { x.ex = x.ex || {}; x.ex[e] = (x.ex[e]||0) + n; }); });
+    Object.entries(r.productos).forEach(([k,p]) => { const x = m.productos[k] || (m.productos[k] = {name:k === "bono" ? "Bonos" : p.name, group:p.group, station:p.station, qty:0, c:0}); x.qty += p.qty; x.c += p.c; Object.entries(p.ex||{}).forEach(([e,n]) => { x.ex = x.ex || {}; x.ex[e] = (x.ex[e]||0) + n; }); });
     Object.entries(r.horas).forEach(([h,v]) => { const x = m.horas[h] || (m.horas[h] = {n:0, c:0, wn:0, ws:0}); x.n += v.n; x.c += v.c; x.wn += v.wn||0; x.ws += v.ws||0; });
   });
   return m;
@@ -2616,7 +2619,7 @@ async function cajaOp(movs, props = []){
 // Pedido de tienda recuperado cuyo cobro ya entró en una caja cerrada: no se apunta otra vez
 const yaEnCierre = id => { const o = tPedidos.find(x => x.id === id); return !!(o && o.enCaja) && closes.some(c => (c.movs || []).some(m => m.tiendaId === id)); };
 const cajaCobra = async (...n) => { const l = n.filter(m => !(m.tiendaId && yaEnCierre(m.tiendaId))); return l.length ? cajaOp(l) : "ya"; }, cajaApunta = (...n) => cajaOp(n);
-async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
+async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)) || !!(m.pedidos && m.pedidos.length && m.pedidos.every(d => ids.includes(d))); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
 async function chargeGroup(g, btn){
   if (cobrando) return;
   const sel = upSelected(g); if (!sel.length) return;
@@ -2633,9 +2636,9 @@ async function chargeGroup(g, btn){
   const now = Date.now(), outShift = m === "efectivo" ? de("pedido").map(x => x.o).filter(o => !((o.createdAt||0) >= shift.openedAt)) : [];
   try {
     if (m === "efectivo"){
-      // Lo de cajas ya cerradas entra hoy como una sola entrada, para que el cajón cuadre; la tienda y las deudas, igual que al cobrarlas en su sitio
+      // Lo de cajas ya cerradas entra hoy, un apunte por pedido: si el otro aparato cobra a la vez uno de ellos, no se cuenta dos veces; la tienda y las deudas, igual que al cobrarlas en su sitio
       const movs = [];
-      if (outShift.length) movs.push({t:now, tipo:"entrada", importe:outShift.reduce((s,o) => s + cents(o.total), 0)/100, concepto:`Cobro pendiente de ${g.name}: ${outShift.map(o => "#" + pad(o.num)).join(", ")}`, cobro:true, pedidos:outShift.map(o => o.id)});
+      outShift.forEach(o => movs.push({t:now + movs.length, tipo:"entrada", importe:cents(o.total)/100, concepto:`Cobro pendiente de ${o.customer || g.name}: #${pad(o.num)}`, cobro:true, pedidos:[o.id]}));
       de("tienda").forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Tienda Puchero ${tNum(x.o)}: ${x.who}`, tienda:true, tiendaId:x.id}));
       const deu = de("deuda"); deu.forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Paga lo que debía: ${g.name}`, deuda:true, deudas:[x.id]}));
       if (movs.length) await cajaCobra(...movs);
@@ -3733,8 +3736,35 @@ function avisosFondoHTML(faltaC, quedaC, piezas, cerrado, traidoC = 0, vaCasa = 
   }
   return out.length ? `<div class="sacar"><p class="h">Para el próximo día</p>${out.join("")}</div>` : "";
 }
+/* Si falta o sobra bastante (5 € o más): qué repasar, con los nombres y los importes de ese turno. Solo orienta, no cambia nada */
+function pistasCaja({dif, fondo, movs, desde, hasta, abierta}){
+  if (Math.abs(dif) < 500) return "";
+  const v = Math.abs(dif), lista = l => l.map(x => `${esc(x.n)} (${eurC(x.c)})`).join(", "), cobro = m => m.cobro || m.tienda || m.deuda, mv = m => ({n:m.concepto || (m.tipo === "salida" ? "salida sin concepto" : "entrada sin concepto"), c:cents(m.importe)});
+  const ent = movs.filter(m => m.tipo === "entrada"), sal = movs.filter(m => m.tipo === "salida"), mano = ent.filter(m => !cobro(m)).map(mv);
+  const cobros = [...orders.filter(o => ACTIVE(o) && (o.createdAt||0) >= desde && (o.createdAt||0) <= hasta && ["efectivo","mixto"].includes(o.pay)).map(o => ({n:`${o.customer} #${pad(o.num)}`, c:cents(o.total) - bizC(o)})), ...ent.filter(cobro).map(mv)].filter(x => x.c > 0).sort((a,b) => b.c - a.c);
+  const out = [];
+  if (dif < 0){
+    const j = cobros.filter(x => x.c === v).slice(0, 3); if (j.length) out.push(`<b>Falta justo lo de ${lista(j)}.</b> ¿Pagó por Bizum, o no llegó a pagar?`);
+    out.push("Cuenta otra vez los billetes, también los que estén apartados del cajón.");
+    if (cobros.length && !j.length) out.push(`Los cobros más grandes en efectivo: ${lista(cobros.slice(0, 5))}. ¿Alguno fue por Bizum?`);
+    out.push(sal.length ? `Salidas apuntadas: ${lista(sal.map(mv))}. ¿Salió algo más del cajón sin apuntar, para una compra o para casa?` : "No hay ninguna salida apuntada. ¿Cogisteis dinero del cajón para una compra o para casa?");
+    const casa = gastos.filter(g => (g.t||0) >= desde && (g.t||0) <= hasta && (g.desde ? g.desde === "casa" : g.origen !== "caja")).map(g => ({n:g.concepto || g.categoria || "gasto", c:cents(g.importe)}));
+    if (casa.length) out.push(`Gastos apuntados como pagados de casa: ${lista(casa)}. ¿Alguno se pagó del cajón?`);
+    if (mano.length) out.push(`Entradas puestas a mano: ${lista(mano)}. ¿Alguna es de un cobro que ya se había apuntado solo?`);
+  } else {
+    const j = sal.map(mv).filter(x => x.c === v).slice(0, 3); if (j.length) out.push(`<b>Sobra justo lo de ${lista(j)}.</b> ¿Se pagó con dinero que no era del cajón?`);
+    out.push("¿Vendisteis algo sin meterlo en la app, o pagó alguien que sigue en «Sin cobrar»?");
+    out.push("¿Alguien dejó dinero de más para un bono, o hubo propinas sin apuntar?");
+    if (sal.length && !j.length) out.push(`Salidas apuntadas: ${lista(sal.map(mv))}. ¿Salieron todas del cajón?`);
+  }
+  out.push(`La caja empezó con ${eurC(fondo)}. ¿Era lo que había?${abierta ? " Si no, se corrige en Caja, en «El fondo inicial no era ese»." : ""}`);
+  return `<ul style="margin:8px 0 0;padding-left:20px;display:grid;gap:8px">${out.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+const pistasTit = dif => `${dif < 0 ? "Faltan" : "Sobran"} ${eurC(Math.abs(dif))}: qué repasar`;
 function renderCierrePasos(s, c){
   pendOk();
+  const pi = c ? pistasCaja({dif:c - s.esperado, fondo:s.fondo, movs:s.movs, desde:shift.openedAt, hasta:Infinity, abierta:true}) : "";
+  $("#cierrePistas").hidden = !pi; setHTML($("#cierrePistas summary"), pi ? pistasTit(c - s.esperado) : ""); setHTML($("#cierrePistas div"), pi);
   $("#cierreDetalle").innerHTML = `<div><span>Fondo al abrir</span><b>${eurC(s.fondo)}</b></div>
     <div><span>Efectivo vendido</span><b>${eurC(s.efectivo)}</b></div>
     <div><span>Propinas</span><b>${eurC(s.propTot)}</b></div>
@@ -3896,6 +3926,11 @@ function renderSalCambio(){
   setHTML(el, avisosFondoHTML(falta, pz || {}, !!pz, c || {closedAt:null}) || `<p class="hint">El cajón tiene el fondo completo.</p>`);
   $("#salMov").hidden = $("#salBtn").hidden = falta > 0;   // si falta para el fondo, se apunta con «Traigo X € de casa» (una sola forma)
 }
+// Lo que queda por gastar de los bonos vendidos: ya está cobrado (y dentro de los saldos), pero aún se debe en cafés
+function bonosTxt(){
+  const l = bonos.filter(b => !b.anulado && bonoQueda(b) > 0), s = l.filter(b => b.saldo).reduce((a,b) => a + bonoQueda(b), 0), u = l.filter(b => !b.saldo).reduce((a,b) => a + bonoQueda(b), 0), n = new Set(l.map(b => b.k)).size;
+  return n ? `Bonos sin gastar: <b>${[s ? eurC(s) : "", u ? `${u} ${u === 1 ? "bebida" : "bebidas"}` : ""].filter(Boolean).join(" y ")}</b>, de ${n} ${n === 1 ? "cliente" : "clientes"}. Ese dinero ya lo habéis cobrado, pero aún lo debéis en cafés.` : "";
+}
 let bancoRealOn = false;   // casilla «Poner saldo real» del banco abierta
 $("#salKpis").addEventListener("click", e => { if (!e.target.closest("[data-bancoreal]")) return; bancoRealOn = !bancoRealOn; renderSaldos(); if (bancoRealOn) $("#bancoReal").focus(); });
 function renderSaldos(){
@@ -3911,6 +3946,7 @@ function renderSaldos(){
       + (fdif ? `<span class="warn">El fondo de Ajustes (${eurC(fondoCierre())}) no coincide con el reparto de monedas (${eurC(piezasValor(ideal))}).</span>` : ""), "wide")
     + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco", s.banco === null ? "" : `<button type="button" class="btn small" data-bancoreal aria-expanded="${bancoRealOn}">Poner saldo real</button>`)
     + k("total", s.total, "en total, sumando todo", "", "key wide");
+  const bt = bonosTxt(); $("#salBonos").hidden = !bt; setHTML($("#salBonos"), bt);
   setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
     + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
       <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>`
@@ -4328,6 +4364,7 @@ function renderCor(){
   corQueda = !c.express && c.desglose && c.queda && typeof c.queda === "object" ? haveFrom(c.queda) : null;
   box.innerHTML = `<div class="ticket" id="corEditor"><h3 style="margin:0 0 6px">Corregir el cierre del ${dmy(c.closedAt)}</h3>
     ${ultimo ? "" : `<p class="warn" style="color:var(--danger);margin:0 0 8px">No es el último cierre. El cajón del día siguiente empezó con lo que había entonces: esto solo corrige lo que se apuntó y lo que fue a casa o al banco.</p>`}
+    ${(p => p ? `<details class="donebox" id="corPistas"><summary>${pistasTit(cents(c.diferencia))}</summary>${p}</details>` : "")(numOk(c.contado) ? pistasCaja({dif:cents(c.diferencia), fondo:cents(c.fondo), movs:Array.isArray(c.movs) ? c.movs : [], desde:c.openedAt||0, hasta:c.closedAt||0}) : "")}
     <div class="field"><label for="corContado">Total contado en el cajón (€)</label><input type="text" id="corContado" inputmode="decimal" autocomplete="off" value="${in2(c.contado)}"></div>
     ${c.desglose && !c.express ? `<details class="fold" id="corPiezas"><summary>Contar otra vez por monedas y billetes</summary><p class="hint" style="margin:6px 0">El total sigue a las piezas. Si no tocas el reparto de abajo, lo que se quedó en el cajón no cambia y la diferencia va o sale de casa. Toca una pieza para pasarla al otro lado.</p>
       <div class="denoms">${DENOMS.map((d,i) => { const n = haveFrom(c.desglose)[DENOMS_C[i]] || 0; return `<div class="denom"><label for="cor-pz-${i}">${d >= 1 ? d + " €" : DENOMS_C[i] + " c"}</label><input type="number" id="cor-pz-${i}" data-cpz="${i}" min="0" step="1" inputmode="numeric" placeholder="0" value="${n || ""}"></div>`; }).join("")}</div>
@@ -4472,6 +4509,20 @@ $("#openBtn").addEventListener("click", () => {
   if (v < 0){ toast("El fondo no puede ser negativo"); $("#fondo").focus(); return; }
   openShift(isNaN(v) ? fondoAuto().v : cents(v)/100, $("#openBtn"));
 });
+// Fondo mal puesto al abrir: se corrige con la caja abierta, sin tocar lo demás
+$("#fondoForm").addEventListener("submit", async e => {
+  e.preventDefault(); if (!db || !shift || !shift.open) return;
+  const inp = $("#fondoReal"), v = parseMoney(inp.value), b = e.target.querySelector("button"), turno = shift.openedAt;
+  if (isNaN(v) || v < 0){ toast("Escribe cuánto había al abrir"); inp.focus(); return; }
+  b.disabled = true;
+  try {
+    await enFila(async () => {
+      const f = (await withTimeout(db.doc("turno/actual").get())).data(); if (!f || !f.open || f.openedAt !== turno) throw {code:"caja-cerrada"};
+      await withTimeout(db.doc("turno/actual").update({fondo:cents(v)/100}));
+    });
+    inp.value = ""; inp.blur(); $("#fondoFix").open = false; toast(`Fondo inicial: ${eurC(cents(v))}`);
+  } catch(err){ toast(saveErrMsg(err, "No se pudo corregir el fondo.")); } finally { b.disabled = false; }
+});
 $("#bannerBtn").addEventListener("click", () => {
   if (shift && shift.open){ location.hash = dineroOn() ? "cierre" : "caja"; return; }
   openShift(fondoAuto().v, $("#bannerBtn"));
@@ -4494,10 +4545,17 @@ $("#movBtn").addEventListener("click", async () => {
 $("#movList").addEventListener("click", e => {
   const b = e.target.closest("[data-delmov]"); if (!b || !db) return;
   const t = Number(b.dataset.delmov), mv = (shift.movs||[]).find(m => m.t === t);
-  confirmTap(b, "mv"+t, "¿Quitar?", async () => {
+  // Si era un cobro (pedido de otro día, tienda o deuda), vuelve a estar sin cobrar: si no, constaría pagado y el dinero no estaría en ningún sitio
+  const ped = orders.filter(o => mv && (mv.pedidos || []).includes(o.id) && o.pay === "efectivo" && ACTIVE(o)), ti = tPedidos.filter(o => mv && o.id === mv.tiendaId && o.pagado && o.pago === "efectivo" && o.status !== "cancelado"),
+    deu = deudas.filter(d => mv && (mv.deudas || []).includes(d.id) && d.pagado && d.metodoPago === "efectivo"), cobro = ped.length + ti.length + deu.length > 0;
+  confirmTap(b, "mv"+t, cobro ? "¿Quitar el cobro?" : "¿Quitar?", async () => {
     try {
       await cajaMovs(l => l.filter(m => m.t !== t));
       if (mv && mv.gastoId) await borra("gastos", mv.gastoId);
+      for (const o of ped) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{pay:"pendiente", metodo:"pendiente", received:0, change:0, paidAt:null}});
+      for (const o of ti) await writeOrQueue({k:"update", col:"tienda_pedidos", id:o.id, data:{pagado:false, pago:null, paidAt:null, enCaja:false}});
+      for (const d of deu) await writeOrQueue({k:"update", col:"deudas", id:d.id, data:{pagado:false, pagadoT:null, metodoPago:null}});
+      if (cobro) toast("Cobro quitado: vuelve a estar sin cobrar", 5000);
     } catch(err){ toast("No se pudo quitar."); }
   });
 });
@@ -4625,7 +4683,7 @@ function renderGastos(){
     out.push(sug(pct > 35 ? "warn" : "", `Producto y envases: ${pct}% de lo vendido`, pct > 35 ? "Es alto para una cafetería de takeaway (lo habitual ronda el 25–35%). Revisa precios de matcha y bebida vegetal, o sube algún precio." : "Está en un rango sano para takeaway (alrededor del 25–35%)."));
   }
   if (ms.ventas > 0){
-    const top = Object.values(ms.productos).sort((a,b) => b.c-a.c)[0];
+    const top = Object.entries(ms.productos).filter(([k]) => k !== "bono").map(x => x[1]).sort((a,b) => b.c-a.c)[0];
     if (top) out.push(sug("", `${esc(top.name)} es lo que más factura`, `${top.qty} vendidos, ${eurC(top.c)} este mes. Que nunca falte: revisa su stock en Datos.`));
   }
   $("#profitSugs").innerHTML = out.join("") || `<div class="empty">Cuando haya ventas y gastos este mes verás sugerencias aquí.</div>`;
@@ -6497,7 +6555,7 @@ async function boot(){
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { crudo.deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); deudas = capa("deudas"); renderDebts(); renderHoy(); if (view === "pedidos"){ renderCart(); renderUnpaid(); } if (view === "cierre") renderCierre(); }, err => {});
-  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); }, err => {});
+  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); if (view === "saldos") renderSaldos(); }, err => {});
   db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "caja") renderFichas(); }, err => {});
 }
 // Lo que necesita el script de actualizaciones: avisar y saber si estáis a mitad de algo
