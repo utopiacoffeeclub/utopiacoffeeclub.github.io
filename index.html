@@ -6332,6 +6332,14 @@ function pintaMins(donde){
   donde.querySelectorAll(".mins[data-t]").forEach(el => {
     const t = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t)); if (el.textContent !== t) el.textContent = t;
     // En la cafetera y en «Esperando a la cafetera», el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
+$("#irBonos").addEventListener("click", () => { goView("caja"); setTimeout(() => { $("#f-clientes").open = true; $("#f-clientes").scrollIntoView({block:"start"}); }, 150); });
+// Cerrar sesión la cierra en todos los aparatos: un toque suelto no vale. El segundo sigue hasta store.js, que es quien la cierra
+let saliendo = false;
+$("#logoutBtn").addEventListener("click", e => {
+  if (saliendo) return; e.stopPropagation(); const b = e.currentTarget;
+  if (outbox.length && !armed.has("salir")) toast(`Queda ${outbox.length === 1 ? "1 cambio" : outbox.length + " cambios"} sin enviar: se enviará al volver a entrar en este aparato`, 5000);
+  confirmTap(b, "salir", "¿Seguro?", () => { saliendo = true; b.click(); saliendo = false; });
+});
     const tk = el.closest(".btk, #pendList .pend"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
     const rd = el.closest("#readyList .ready"); if (rd) rd.classList.toggle("late", mins(Number(el.dataset.t)) >= READY_LATE);
   });

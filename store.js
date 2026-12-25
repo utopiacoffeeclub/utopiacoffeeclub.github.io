@@ -206,10 +206,12 @@
     const box = $("#login"); box.hidden = false;
     $("#loginErr").textContent = msg || ""; $("#loginErr").hidden = !msg;
   }
+  const CADUCADA = "La sesión se ha cerrado. Entra otra vez: lo que esté sin enviar no se pierde.";
   async function afterLogin(session){
     // Comprueba que el correo está en el equipo
     const {data, error} = await Promise.race([sb.rpc("es_equipo"), espera({error:{message:"tarda"}})]);
     if (error && mapErr(error).code === "unavailable"){ entra(); return; }
+    if (error){ showLogin(CADUCADA); return; }   // la base no acepta el pase: no es que el correo no valga, y no se cierra la sesión en los demás aparatos
     if (!data){ await sb.auth.signOut(); showLogin(`El correo ${session.user.email} no está en el equipo de Utopía. Pide que lo añadan.`); return; }
     entra();
   }
@@ -225,7 +227,7 @@
     sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true}, global:{fetch:conSesion}});
     window.utopiaSupabase = sb;
     // setTimeout: dentro de este aviso no se puede volver a llamar a Supabase
-    if (sb.auth.onAuthStateChange) sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") showLogin(); else if (ev === "TOKEN_REFRESHED") setTimeout(() => { if (realtime) reloadAll(); }, 0); });
+    if (sb.auth.onAuthStateChange) sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") showLogin(CADUCADA); else if (ev === "TOKEN_REFRESHED") setTimeout(() => { if (realtime) reloadAll(); }, 0); });
     let guardada = false; try { guardada = !!localStorage.getItem(sb.auth.storageKey); } catch(e){}
     const pide = sb.auth.getSession(), r = guardada ? await Promise.race([pide, espera(null)]) : await pide;
     const session = r && r.data && r.data.session;
@@ -234,10 +236,10 @@
     const sinRed = x => !x || (x.error && x.error.name === "AuthRetryableFetchError");
     if (session || (guardada && sinRed(r))){
       entra();
-      if (!r) pide.then(x => { if (!(x.data && x.data.session) && !sinRed(x)) showLogin(); }).catch(() => {});
+      if (!r) pide.then(x => { if (!(x.data && x.data.session) && !sinRed(x)) showLogin(CADUCADA); }).catch(() => {});
       return;
     }
-    showLogin();
+    showLogin(guardada ? CADUCADA : "");
   }
   document.addEventListener("submit", async e => {
     if (e.target.id !== "loginForm") return;
@@ -264,7 +266,8 @@
   document.addEventListener("click", async e => {
     if (!e.target.closest("#logoutBtn")) return;
     if (!sb) return;
-    await sb.auth.signOut();
+    const r = await sb.auth.signOut();
+    if (r && r.error){ if (window.utopiaApp) window.utopiaApp.toast("Sin conexión: la sesión sigue abierta. Prueba cuando tengas cobertura", 5000); return; }   // sin cerrar no se borra lo guardado
     Object.keys(localStorage).filter(k => k.startsWith("utopia_cache_")).forEach(k => localStorage.removeItem(k));
     location.reload();
   });
