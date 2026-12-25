@@ -2615,7 +2615,7 @@ async function cajaOp(movs, props = []){
 // Pedido de tienda recuperado cuyo cobro ya entró en una caja cerrada: no se apunta otra vez
 const yaEnCierre = id => { const o = tPedidos.find(x => x.id === id); return !!(o && o.enCaja) && closes.some(c => (c.movs || []).some(m => m.tiendaId === id)); };
 const cajaCobra = async (...n) => { const l = n.filter(m => !(m.tiendaId && yaEnCierre(m.tiendaId))); return l.length ? cajaOp(l) : "ya"; }, cajaApunta = (...n) => cajaOp(n);
-async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
+async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)) || !!(m.pedidos && m.pedidos.length && m.pedidos.every(d => ids.includes(d))); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
 async function chargeGroup(g, btn){
   if (cobrando) return;
   const sel = upSelected(g); if (!sel.length) return;
@@ -2630,9 +2630,9 @@ async function chargeGroup(g, btn){
   const now = Date.now(), outShift = m === "efectivo" ? de("pedido").map(x => x.o).filter(o => !((o.createdAt||0) >= shift.openedAt)) : [];
   try {
     if (m === "efectivo"){
-      // Lo de cajas ya cerradas entra hoy como una sola entrada, para que el cajón cuadre; la tienda y las deudas, igual que al cobrarlas en su sitio
+      // Lo de cajas ya cerradas entra hoy, un apunte por pedido: si el otro aparato cobra a la vez uno de ellos, no se cuenta dos veces; la tienda y las deudas, igual que al cobrarlas en su sitio
       const movs = [];
-      if (outShift.length) movs.push({t:now, tipo:"entrada", importe:outShift.reduce((s,o) => s + cents(o.total), 0)/100, concepto:`Cobro pendiente de ${g.name}: ${outShift.map(o => "#" + pad(o.num)).join(", ")}`, cobro:true, pedidos:outShift.map(o => o.id)});
+      outShift.forEach(o => movs.push({t:now + movs.length, tipo:"entrada", importe:cents(o.total)/100, concepto:`Cobro pendiente de ${o.customer || g.name}: #${pad(o.num)}`, cobro:true, pedidos:[o.id]}));
       de("tienda").forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Tienda Puchero ${tNum(x.o)}: ${x.who}`, tienda:true, tiendaId:x.id}));
       const deu = de("deuda"); deu.forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Paga lo que debía: ${g.name}`, deuda:true, deudas:[x.id]}));
       if (movs.length) await cajaCobra(...movs);
@@ -4490,10 +4490,17 @@ $("#movBtn").addEventListener("click", async () => {
 $("#movList").addEventListener("click", e => {
   const b = e.target.closest("[data-delmov]"); if (!b || !db) return;
   const t = Number(b.dataset.delmov), mv = (shift.movs||[]).find(m => m.t === t);
-  confirmTap(b, "mv"+t, "¿Quitar?", async () => {
+  // Si era un cobro (pedido de otro día, tienda o deuda), vuelve a estar sin cobrar: si no, constaría pagado y el dinero no estaría en ningún sitio
+  const ped = orders.filter(o => mv && (mv.pedidos || []).includes(o.id) && o.pay === "efectivo" && ACTIVE(o)), ti = tPedidos.filter(o => mv && o.id === mv.tiendaId && o.pagado && o.pago === "efectivo" && o.status !== "cancelado"),
+    deu = deudas.filter(d => mv && (mv.deudas || []).includes(d.id) && d.pagado && d.metodoPago === "efectivo"), cobro = ped.length + ti.length + deu.length > 0;
+  confirmTap(b, "mv"+t, cobro ? "¿Quitar el cobro?" : "¿Quitar?", async () => {
     try {
       await cajaMovs(l => l.filter(m => m.t !== t));
       if (mv && mv.gastoId) await borra("gastos", mv.gastoId);
+      for (const o of ped) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{pay:"pendiente", metodo:"pendiente", received:0, change:0, paidAt:null}});
+      for (const o of ti) await writeOrQueue({k:"update", col:"tienda_pedidos", id:o.id, data:{pagado:false, pago:null, paidAt:null, enCaja:false}});
+      for (const d of deu) await writeOrQueue({k:"update", col:"deudas", id:d.id, data:{pagado:false, pagadoT:null, metodoPago:null}});
+      if (cobro) toast("Cobro quitado: vuelve a estar sin cobrar", 5000);
     } catch(err){ toast("No se pudo quitar."); }
   });
 });

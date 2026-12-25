@@ -29,7 +29,7 @@ module.exports = {
     assert.equal(await page.evaluate(() => document.activeElement.id), "upRecv");
     assert.deepEqual(errors, []); await close();
   },
-  "cobrar en efectivo marca los 3 pedidos y apunta una sola entrada por lo de antes de abrir": async (lib, assert) => {
+  "cobrar en efectivo marca los 3 pedidos y apunta una entrada por cada pedido de antes de abrir": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib)});
     await page.click("#f-unpaid summary"); await page.click('[data-who="lucia"] .pname');
     await page.click("[data-upcharge]"); await page.waitForTimeout(500);
@@ -38,10 +38,9 @@ module.exports = {
       movs: window.__rows.get("turno|actual").data.movs,
       antes: ["o0","o8","o16"].map(id => window.__rows.get("orders|" + id).data).filter(o => o.createdAt < window.__rows.get("turno|actual").data.openedAt).reduce((s,o) => s + o.total, 0) }));
     assert.deepEqual(r.pend, ["efectivo","efectivo","efectivo"]);
-    assert.equal(r.movs.length, 1);
-    assert.equal(r.movs[0].tipo, "entrada");
+    assert.deepEqual(r.movs.map(m => [m.tipo, m.pedidos.length]), [["entrada", 1], ["entrada", 1]]);
     assert.ok(r.antes > 0, "la prueba necesita algún pedido de antes de abrir");
-    assert.equal(Math.round(r.movs[0].importe*100), Math.round(r.antes*100));
+    assert.equal(Math.round(r.movs.reduce((s,m) => s + m.importe*100, 0)), Math.round(r.antes*100));
     assert.equal(await page.$('[data-who="lucia"]'), null);
     assert.deepEqual(errors, []); await close();
   },
