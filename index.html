@@ -2492,6 +2492,12 @@ function upGrupo(k){
 }
 function upSelected(gr){ return gr.list.filter(x => x.opt ? upOn.has(x.id) : !upOff.has(x.id)); }
 function upReset(k = null){ upOpen = k; upRecv = ""; upSaldo = false; upPay = "efectivo"; upOff.clear(); upOn.clear(); upJoin.clear(); upTi.clear(); }
+// Su saldo también paga lo que se envió sin cobrar, si es de la caja abierta, no llevaba ya otro bono y llega para todo lo marcado
+function upSaldoDe(g, sel){
+  const b = bonosDe(g.name).filter(x => x.saldo).sort((x,y) => bonoQueda(y) - bonoQueda(x))[0]; if (!b) return null;
+  const q = bonoQueda(b), tc = sel.reduce((s,x) => s + x.c, 0), hoy = shift && shift.open && sel.length && sel.every(x => x.tipo === "pedido" && !x.o.bonoId && !x.o.bonoVenta && (x.o.createdAt||0) >= shift.openedAt);
+  return {b, q, tc, ok:!!hoy && q >= tc, no:!sel.length ? "" : !hoy ? "Aquí solo paga pedidos de la caja de hoy" : "No llega: marca menos pedidos"};
+}
 function renderUnpaid(){
   const el = $("#unpaidList"), a = document.activeElement;
   const groups = unpaidGroups();
@@ -2509,6 +2515,7 @@ function renderUnpaid(){
     const n0 = g0.list.filter(x => !x.opt).length, n = open ? sel.length : n0, last = g0.list.filter(x => !x.opt)[n0 - 1], tienda = g0.list.some(x => !x.opt && x.tipo === "tienda");
     const otros = groups.filter(x => x.k !== g0.k && !upJoin.has(x.k)), junto = upJoin.size || upTi.size;
     const deTi = open ? tJuntar(tPedidos.filter(o => (o.status === "nuevo" || o.status === "preparado") && !o.pagado && !g.list.some(x => x.id === o.id))).map(tUno) : [];
+    const sa = open ? upSaldoDe(g, sel) : null; if (open && upPay === "saldo" && !(sa && sa.ok)) upPay = "efectivo";
     return `<div class="pend wrap unpaid who" data-who="${esc(g0.k)}">
       <span class="pname">${esc(g0.name)} <span class="n">· ${n} ${n === 1 ? "pedido" : "pedidos"}${tienda ? " · con tienda" : ""}</span></span>
       <span class="mins">${dayKey(last.t) === dayKey() ? hhmm(last.t) : dmy(last.t)}</span><span class="amt">${eurC(open ? tc : g0.tc)}</span>
@@ -2516,14 +2523,15 @@ function renderUnpaid(){
         <div class="ol">${g.list.map(x => `<label class="ord"><input type="checkbox" data-upsel="${x.id}" ${x.opt ? "data-opt=\"1\"" : ""} ${sel.includes(x) ? "checked" : ""}>
           <span>${esc(x.lbl)}${whoKey(x.who) !== g0.k ? ` · <b class="otro">${esc(x.who)}</b>` : ""}<br><span class="mins">${esc(x.det)}</span></span><b>${eurC(x.c)}</b></label>`).join("")}</div>
         ${otros.length || deTi.length || junto ? `<div class="row"><select data-upjoin aria-label="Juntar con otro nombre" style="flex:1;min-width:180px"><option value="">¿Es la misma persona que…?</option>${otros.map(x => `<option value="${esc(x.k)}">${esc(x.name)} · ${eurC(x.tc)}</option>`).join("")}${deTi.length ? `<optgroup label="Tienda, sin entregar">${deTi.map(u => `<option value="t:${u.id}">${esc(u.cliente)} · ${tNum(u)} · ${eur(u.total)}</option>`).join("")}</optgroup>` : ""}</select>${junto ? `<button type="button" class="btn small" data-upunjoin="1">Separar</button>` : ""}</div>` : ""}
-        <div class="seg" data-uppay>${`<button type="button" data-upm="efectivo" aria-pressed="${upPay === "efectivo"}">Efectivo</button>`}${bizumNum() ? `<button type="button" data-upm="bizum" aria-pressed="${upPay === "bizum"}">Bizum</button>` : ""}</div>
-        ${upPay === "efectivo" ? `<div class="field"><label for="upRecv">Te da (efectivo)</label>
+        <div class="seg" data-uppay>${`<button type="button" data-upm="efectivo" aria-pressed="${upPay === "efectivo"}">Efectivo</button>`}${bizumNum() ? `<button type="button" data-upm="bizum" aria-pressed="${upPay === "bizum"}">Bizum</button>` : ""}${sa && sa.ok ? `<button type="button" data-upm="saldo" aria-pressed="${upPay === "saldo"}">Su saldo</button>` : ""}</div>
+        ${sa && !sa.ok && sa.no ? `<p class="hint">Tiene ${eurC(sa.q)} de saldo. ${sa.no}.</p>` : ""}
+        ${upPay === "saldo" ? `<div class="bizumbox">Lo paga el saldo de <b>${esc(sa.b.nombre)}</b>. Le quedarán <b>${eurC(sa.q - tc)}</b>.</div>` : upPay === "efectivo" ? `<div class="field"><label for="upRecv">Te da (efectivo)</label>
           <input type="text" id="upRecv" inputmode="decimal" autocomplete="off" placeholder="Importe exacto" value="${esc(upRecv)}">
           <div class="quick" id="upQuick"></div></div>
           <div class="change" id="upChange"><span>Vueltas</span><b>0,00 €</b></div>
           <label class="check" id="upSaldoRow" hidden><input type="checkbox" id="upSaldo" ${upSaldo ? "checked" : ""}> Guardar las vueltas en su bono</label>`
         : `<div class="bizumbox">Bizum de <b>${eurC(tc)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrar cuando te llegue la notificación del banco.</div>`}
-        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
+        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `${upPay === "saldo" ? "Pagar con su saldo" : "Cobrar"} ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
       </div>` : ""}
     </div>`;
   }).join("");
@@ -2623,9 +2631,25 @@ async function cajaOp(movs, props = []){
 const yaEnCierre = id => { const o = tPedidos.find(x => x.id === id); return !!(o && o.enCaja) && closes.some(c => (c.movs || []).some(m => m.tiendaId === id)); };
 const cajaCobra = async (...n) => { const l = n.filter(m => !(m.tiendaId && yaEnCierre(m.tiendaId))); return l.length ? cajaOp(l) : "ya"; }, cajaApunta = (...n) => cajaOp(n);
 async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
+// Como al usarlo en el ticket: el pedido queda a 0 € y el saldo baja. Con red y mirando antes la base, para no pagar algo que el otro aparato ya cobró
+async function pagaConSaldo(g, sel, btn){
+  const sa = upSaldoDe(g, sel); if (!sa || !sa.ok){ renderUnpaid(); return; }
+  if (!navigator.onLine || outbox.length){ toast("Para pagar con el saldo hace falta conexión"); return; }
+  btn.disabled = true; cobrando = true; const now = Date.now();
+  try {
+    const f = await Promise.all([...sel.map(x => withTimeout(db.collection("orders").doc(x.id).get())), withTimeout(db.collection("bonos").doc(sa.b.id).get())]), b = f.pop().data();
+    if (!b || b.anulado || bonoQueda(b) < sa.tc || f.some((s, i) => { const o = s.data(); return !o || o.pay !== "pendiente" || o.status === "anulado" || cents(o.total) !== sel[i].c; })){ btn.disabled = false; toast("Ha cambiado en el otro aparato: míralo otra vez", 5000); return; }
+    for (const {o, c} of sel){
+      await writeOrQueue({k:"update", col:"orders", id:o.id, data:{items:(o.items||[]).map(i => cents(i.price) ? {...i, price:0, precioCarta:i.price, bono:true} : i), total:0, pay:"efectivo", metodo:"efectivo", received:0, change:0, paidAt:now, bonoId:sa.b.id, bonoN:c}});
+      await writeOrQueue({k:"update", col:"bonos", id:sa.b.id, data:{usos:{[o.id]:c}}});
+    }
+    toast(`${g.name} · ${eurC(sa.tc)} con su saldo · le quedan ${eurC(sa.q - sa.tc)}`, 4000); upReset(); renderUnpaid();
+  } catch(err){ btn.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); } finally { cobrando = false; }
+}
 async function chargeGroup(g, btn){
   if (cobrando) return;
   const sel = upSelected(g); if (!sel.length) return;
+  if (upPay === "saldo"){ pagaConSaldo(g, sel, btn); return; }
   const m = upPay, tc = sel.reduce((s,x) => s + x.c, 0), de = t => sel.filter(x => x.tipo === t);
   if (m === "efectivo"){
     if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
