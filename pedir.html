@@ -792,7 +792,9 @@ function openProd(id){
   volver = document.activeElement;
   sel = {p, f:first.f, m:first.m, q:1}; drawSheet(); $("#psheet").hidden = false; document.body.style.overflow = "hidden";
   $("#pAdd").focus({preventScroll:true});
+  try { if (!(history.state && history.state.ficha)) history.pushState({ficha:1}, ""); } catch(e){}   // «atrás» cierra la ficha en vez de salir de la página
 }
+addEventListener("popstate", () => { if (sel) closeProd(); });
 function closeProd(){ $("#psheet").hidden = true; $("#psheet").innerHTML = ""; document.body.style.overflow = ""; sel = null;
   const b = volver && volver.dataset && volver.dataset.prod && $(`[data-prod="${volver.dataset.prod}"]`); volver = null;
   if (b) b.focus({preventScroll:true}); }
