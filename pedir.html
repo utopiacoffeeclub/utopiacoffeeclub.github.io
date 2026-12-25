@@ -606,6 +606,15 @@ async function poll(){   // devuelve true si se ha podido mirar
 function startPoll(){ stopPoll(); pollT = setInterval(poll, 5000); }
 function stopPoll(){ clearInterval(pollT); pollT = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && current) poll(); });
+// Con la página abierta dos veces (se lee el QR otra vez): si el pedido ya se hizo en la otra, aquí se ve ese y no la cesta, para no repetirlo
+function deOtra(){
+  if (current || !sb || $("#order").disabled) return;
+  let s = null; try { s = JSON.parse(ls.get("utopia_pedido") || "null"); } catch(e){}
+  if (!s || !s.id || Date.now() - (s.t||0) > 6*3600000) return;
+  current = s; lastStatus = null; cart.clear(); renderMenu(); startPoll(); poll();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) deOtra(); });
+addEventListener("storage", e => { if (e.key === "utopia_pedido" && e.newValue) deOtra(); });
 $("#cancel").addEventListener("click", async e => {
   const b = e.currentTarget;
   if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = b.dataset.biz ? "Si ya has hecho el Bizum, no canceles: avisa en caja. Toca otra vez para cancelar" : "¿Seguro? Toca otra vez para cancelar"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Cancelar pedido"; }, 4000); return; }
@@ -713,6 +722,14 @@ let cat = [], byVar = new Map(), cur = "xmas", loaded = false, recogida = "";
 let cart = new Map();   // id de variación → cantidad
 try { (JSON.parse(ls.get("utopia_tienda_cesta") || "[]") || []).forEach(([v, q]) => cart.set(Number(v), Number(q))); } catch(e){}
 const saveCart = () => ls.set("utopia_tienda_cesta", JSON.stringify([...cart]));
+// La misma página abierta dos veces: la cesta es una sola. Si en la otra ya se ha pedido, aquí se vacía y no se repite
+function cestaDeOtra(){
+  const g = ls.get("utopia_tienda_cesta"); if (g === null || g === JSON.stringify([...cart]) || $("#shopOrder").disabled) return;
+  try { cart = new Map(JSON.parse(g).map(([v, q]) => [Number(v), Number(q)])); } catch(e){ return; }
+  mineT = 0; if (loaded && !$("#shopBody").hidden) render();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cestaDeOtra(); });
+addEventListener("storage", e => { if (e.key === "utopia_tienda_cesta") cestaDeOtra(); });
 const vLabel = v => [v.f, v.m].filter(Boolean).join(" · ");
 const minP = p => Math.min(...p.v.map(v => v.p));
 const inCart = p => p.v.reduce((a, v) => a + (cart.get(v.id) || 0), 0);
@@ -746,7 +763,7 @@ async function load(){
     if (!cat.some(p => p.cat === cur)) cur = (CATS.find(([k]) => cat.some(p => p.cat === k)) || ["cafe"])[0];
     $("#shopBody").hidden = false; render();
     if (lost){ const e = $("#shopErr"); e.textContent = "Algo de tu cesta ya no está disponible y lo hemos quitado."; e.hidden = false; }
-    else if (cart.size && enDuda()){ $("#shopErr").textContent = NOSE; $("#shopErr").hidden = false; $("#shopOrder").textContent = botonTxt(); }
+    else if (cart.size && enDuda()){ vuelveDuda(); $("#shopErr").textContent = NOSE; $("#shopErr").hidden = false; $("#shopOrder").textContent = botonTxt(); }
   } catch(e){ $("#shopLoading").hidden = false; $("#shopLoading").textContent = "No se pudo cargar la tienda. Revisa tu conexión y vuelve a intentarlo."; $("#shopRetry").hidden = false; }
 }
 $("#shopRetry").addEventListener("click", () => { $("#shopRetry").hidden = true; $("#shopLoading").textContent = "Cargando la tienda…"; load(); });
@@ -844,7 +861,13 @@ function claveTienda(firma){
   if (!c || c.firma !== firma || Date.now() - (c.t||0) > 86400000){ c = {k:Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""), firma, t:Date.now()}; ls.set("utopia_tienda_clave", JSON.stringify(c)); }
   return c.k;
 }
-// La base todavía no reconoce un envío repetido de la tienda: la duda se recuerda un día, también si se cierra la página
+// Tras un corte y recargar, vuelve lo que escribió: con otro nombre, correo o nota la clave cambiaría y el pedido saldría dos veces
+function vuelveDuda(){
+  try { const [n, m, it, nota] = JSON.parse(JSON.parse(ls.get("utopia_tienda_clave")).firma);
+    if (JSON.stringify(it) !== JSON.stringify([...cart].map(([v, q]) => ({v, q})))) return;
+    $("#sName").value = n; $("#sMail").value = m; $("#sNote").value = nota; } catch(e){}
+}
+// La duda se recuerda un día, también si se cierra la página
 const enDuda = () => Date.now() - Number(ls.get("utopia_tienda_duda") || 0) < 86400000, botonTxt = () => enDuda() ? "Enviarlo otra vez" : "Hacer pedido";
 const ERR = {cerrado:"La tienda está cerrada ahora mismo.", nombre:"Escribe tu nombre.", correo:"Escribe un correo electrónico válido para poder avisarte.", privacidad:"Marca la casilla de la política de privacidad para poder hacer el pedido.", agotado:"Algo de tu pedido se acaba de agotar. Hemos actualizado la tienda: revísalo.", lleno:"Estamos recibiendo muchos pedidos. Prueba dentro de un rato, por favor.", productos:"Revisa tu pedido: hay demasiados productos."};
 $("#shopOrder").addEventListener("click", async () => {
