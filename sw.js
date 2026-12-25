@@ -2,7 +2,7 @@
    Guarda la app en el dispositivo para que abra aunque no haya cobertura.
    Los datos van aparte: la app los guarda en el móvil y los envía al volver la conexión.
    Los archivos de SHELL se sirven SIEMPRE de lo guardado, todos de la misma versión: un cambio en ellos no llega a los aparatos si no se sube VERSION (y «Versión NN» en index.html). */
-const VERSION = "utopia-v112";
+const VERSION = "utopia-v113";
 const SHELL = [
   "./index.html", "./store.js", "./config.js", "./informe.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",

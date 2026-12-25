@@ -1381,7 +1381,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 112</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 113</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -3892,6 +3892,8 @@ function renderSalCambio(){
   setHTML(el, avisosFondoHTML(falta, pz || {}, !!pz, c || {closedAt:null}) || `<p class="hint">El cajón tiene el fondo completo.</p>`);
   $("#salMov").hidden = $("#salBtn").hidden = falta > 0;   // si falta para el fondo, se apunta con «Traigo X € de casa» (una sola forma)
 }
+let bancoRealOn = false;   // casilla «Poner saldo real» del banco abierta
+$("#salKpis").addEventListener("click", e => { if (!e.target.closest("[data-bancoreal]")) return; bancoRealOn = !bancoRealOn; renderSaldos(); if (bancoRealOn) $("#bancoReal").focus(); });
 function renderSaldos(){
   const s = saldos(), open = !!(shift && shift.open), pz = cajonPiezas(), ideal = fondoPiezas();
   const k = (id, v, lbl, extra = "", cls = "") => `<div class="kpi ${cls}${v !== null && v < 0 ? " neg" : ""}" data-sal="${id}"><b>${v === null ? "—" : eurC(v)}</b><span>${lbl}</span>${extra}</div>`;
@@ -3903,11 +3905,13 @@ function renderSaldos(){
   const suelto = pz && !open ? s.cajon - piezasValor(pz) : 0, fdif = piezasValor(ideal) !== fondoCierre();
   $("#salKpis").innerHTML = k("cajon", s.cajon, open ? "en el cajón · caja abierta, lo que debe haber" : "en el cajón", piezas + (suelto ? `<span>${suelto > 0 ? `Y ${eurC(suelto)} más sin contar por piezas (traídos de casa).` : `Faltan ${eurC(-suelto)} que salieron sin apuntar qué piezas.`}</span>` : "")
       + (fdif ? `<span class="warn">El fondo de Ajustes (${eurC(fondoCierre())}) no coincide con el reparto de monedas (${eurC(piezasValor(ideal))}).</span>` : ""), "wide")
-    + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco")
+    + k("casa", s.casa, s.casa === null ? "casa sin contar" : "en casa (caja fuerte)") + k("banco", s.banco, s.banco === null ? "banco sin empezar" : "en el banco", s.banco === null ? "" : `<button type="button" class="btn small" data-bancoreal aria-expanded="${bancoRealOn}">Poner saldo real</button>`)
     + k("total", s.total, "en total, sumando todo", "", "key wide");
   setHTML($("#salIni"), (s.casa === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="casa"><div class="field"><label for="casaIni">Hay ahora en casa (€)</label><input type="text" id="casaIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 218"></div><button type="submit" class="btn primary" id="casaIniBtn">Empezar a llevar Casa</button></form></div>` : "")
     + (s.banco === null ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="banco"><div class="field"><label for="bancoIni">Saldo real del banco hoy (€)</label><input type="text" id="bancoIni" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoIniBtn">Empezar a llevar el banco</button></form>
-      <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>` : ""));
+      <p class="hint">Míralo en la app del banco. Desde ahora se suman los Bizum y se restan los pagos.</p></div>`
+      : bancoRealOn ? `<div class="ticket" style="margin-top:10px"><form class="addform" data-ini="bancoReal"><div class="field"><label for="bancoReal">Saldo real del banco hoy (€)</label><input type="text" id="bancoReal" inputmode="decimal" autocomplete="off" placeholder="Ej. 1.250,40"></div><button type="submit" class="btn primary" id="bancoRealBtn">Guardar</button></form>
+      <p class="hint">Míralo en la app del banco. La app sigue contando desde esa cifra.</p></div>` : ""));
   const suyo = new Set([...gastos, ...fuerte, ...dineroCol].map(x => x.id));   // solo se quitan los apuntes hechos a mano, no lo que viene de pedidos o cierres
   const hist = (salHf === "todo" ? ["cajon","casa","banco"] : [salHf]).flatMap(l => s.movs[l].map(m => ({...m, l}))).sort((a,b) => b.t - a.t).slice(0, 60);
   $("#salHist").innerHTML = hist.length ? hist.map(m => `<div class="pend"><span class="mins">${dmy(m.t)}</span><span class="pname" style="font-weight:500">${esc(m.txt)}${salHf === "todo" ? ` <span class="mins">· ${SITIOS[m.l]}</span>` : ""}</span><b style="color:${m.c < 0 ? "var(--danger)" : "var(--ready)"}">${m.c < 0 ? "−" : "+"}${eurC(Math.abs(m.c))}</b>${m.id && suyo.has(m.id) ? `<button type="button" class="btn ghost small danger" data-quita="${m.id}" data-l="${m.l}">Quitar</button>` : ""}</div>`).join("") : `<div class="empty">Sin movimientos.</div>`;
@@ -3979,6 +3983,12 @@ $("#salIni").addEventListener("submit", async e => {
   const f = e.target, l = f.dataset.ini, inp = f.querySelector("input"), v = parseMoney(inp.value);
   if (isNaN(v) || v < 0){ toast("Escribe cuánto hay"); inp.focus(); return; }
   const now = Date.now(); inp.blur();
+  if (l === "bancoReal"){
+    const bt = $("#bancoRealBtn"); if (bt.disabled) return; bt.disabled = true;
+    try { await db.collection("dinero").add({t:now, tipo:"cuadre", a:"banco", importe:Math.round(v*100)/100, ...bizumCorte("antes"), concepto:"Saldo real del banco"}); bancoRealOn = false; toast(`Banco: ${eurC(cents(v))}${enCola()}`); }
+    catch(err){ bt.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); }
+    renderSaldos(); return;
+  }
   if (l === "casa") await setCfg({cajaFuerte:{saldo:Math.round(v*100)/100, desde:now}}, "Casa: saldo guardado");
   else await setCfg({dinero:{...((config && config.dinero) || {inicio:now}), banco:Math.round(v*100)/100, bancoDesde:now, ...bizumCorte("bancoAntes")}}, "Banco: saldo guardado");
   renderSaldos();
