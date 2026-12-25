@@ -1389,7 +1389,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 114</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 115</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -1917,10 +1917,13 @@ const today = () => orders.filter(o => o.day === dayKey());
 
 /* ---------- agregados de ventas ---------- */
 function changeBreakdown(cc){ const r = {}; DENOMS_C.forEach(d => { while (cc >= d){ r[d] = (r[d]||0)+1; cc -= d; } }); return r; }
-const bizC = o => o.pay === "bizum" ? cents(o.total) : o.pay === "mixto" ? cents(o.parteBizum) : 0;   // lo que entró por Bizum de un pedido
+const saldoC = o => Number(o.saldoC) || 0;   // céntimos que puso su bono al pagar algo que se debía de otro día, de la tienda o apuntado
+const bizC = o => o.pay === "bizum" ? cents(o.total) - saldoC(o) : o.pay === "mixto" ? cents(o.parteBizum) : 0;   // lo que entró por Bizum de un pedido
 function aggregate(list){
   const a = {ventas:0, bizum:0, debe:0, n:0, productos:{}, horas:{}, vueltas:{}, espera:{n:0, s:0, over:0, max:0}, invit:{n:0, c:0}, fidel:{n:0, c:0}, desc:{n:0, c:0}, propinas:0, pares:{}, mins:[]};
   list.filter(ACTIVE).forEach(o => {
+    // Bono vendido que paga algo de otro día: las dos cosas ya se contaron como venta, así que se resta una (y no es un pedido ni toca el cajón)
+    if (o.bonoGasto){ const g = cents(o.total), p = a.productos.bono || (a.productos.bono = {name:"Bonos", group:"Bonos", station:"cocina", qty:0, c:0}); a.ventas += g; a.debe += g; p.c += g; return; }
     const tc = cents(o.total); a.n++; a.ventas += tc;
     a.propinas += cents(o.propina);
     a.bizum += bizC(o);
@@ -1937,7 +1940,7 @@ function aggregate(list){
       if (w > 0 && w < 3*3600000){ a.espera.n++; a.espera.s += w; a.espera.max = Math.max(a.espera.max, w); if (w > 300000) a.espera.over++; hh.wn = (hh.wn||0)+1; hh.ws = (hh.ws||0)+w; }
     }
     // El descuento del pedido se reparte entre sus productos: así suman lo vendido de verdad
-    let bruto = (o.items||[]).reduce((s,i) => s + cents(i.price)*i.qty, 0), dto = Math.min(cents(o.descuento), bruto);
+    let bruto = (o.items||[]).reduce((s,i) => s + cents(i.price)*i.qty, 0), dto = Math.min(cents(o.descuento) + (Number(o.saldoPone)||0), bruto);
     (o.items||[]).forEach(i => {
       const linea = cents(i.price)*i.qty, d = bruto > 0 ? Math.round(dto*linea/bruto) : 0; bruto -= linea; dto -= d;
       const key = i.id || i.name; const m = menu.find(x => x.id === i.id);
@@ -2467,7 +2470,7 @@ const unpaidOrders = () => orders.filter(o => o.pay === "pendiente" && cents(o.t
 const ST_TXT = {nuevo:"en cafetera", listo:"para entregar", entregado:"entregado", anulado:"anulado"};
 // Agrupados por persona: un cliente con varios pedidos sin pagar los paga todos de una vez
 const whoKey = n => String(n||"").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") || "?";
-let upOpen = null, upPay = "efectivo", upRecv = "", upSaldo = false;
+let upOpen = null, upPay = "efectivo", upRecv = "", upSaldo = false, upUsa = false;
 const upOff = new Set();   // pedidos desmarcados (no se cobran ahora)
 const upOn = new Set();    // de los que salen sin marcar (tienda sin entregar), los que sí se cobran ahora
 const upJoin = new Set();  // otros nombres de la misma persona que se cobran a la vez
@@ -2498,12 +2501,17 @@ function upGrupo(k){
   return {...g, list:[...list, ...tPedidos.filter(o => upTi.has(o.id) && !o.pagado && o.status !== "cancelado" && !list.some(x => x.id === o.id)).map(o => upTienda(o, o.status !== "entregado"))]};
 }
 function upSelected(gr){ return gr.list.filter(x => x.opt ? upOn.has(x.id) : !upOff.has(x.id)); }
-function upReset(k = null){ upOpen = k; upRecv = ""; upSaldo = false; upPay = "efectivo"; upOff.clear(); upOn.clear(); upJoin.clear(); upTi.clear(); }
-// Su saldo también paga lo que se envió sin cobrar, si es de la caja abierta, no llevaba ya otro bono y llega para todo lo marcado
+function upReset(k = null){ upOpen = k; upRecv = ""; upSaldo = upUsa = false; upPay = "efectivo"; upOff.clear(); upOn.clear(); upJoin.clear(); upTi.clear(); }
+// Su saldo paga lo marcado, de lo más antiguo a lo más nuevo, hasta donde llegue. por = céntimos que pone en cada cosa.
+// resta = lo pagado de otro día, de la tienda o apuntado con saldo que se vendió: esa venta ya se contó (el dinero «ya dado» nunca se contó)
+const upDeHoy = x => x.tipo === "pedido" && !!(shift && shift.open) && (x.o.createdAt||0) >= shift.openedAt;
 function upSaldoDe(g, sel){
   const b = bonosDe(g.name).filter(x => x.saldo).sort((x,y) => bonoQueda(y) - bonoQueda(x))[0]; if (!b) return null;
-  const q = bonoQueda(b), tc = sel.reduce((s,x) => s + x.c, 0), hoy = shift && shift.open && sel.length && sel.every(x => x.tipo === "pedido" && !x.o.bonoId && !x.o.bonoVenta && (x.o.createdAt||0) >= shift.openedAt);
-  return {b, q, tc, ok:!!hoy && q >= tc, no:!sel.length ? "" : !hoy ? "Aquí solo paga pedidos de la caja de hoy" : "No llega: marca menos pedidos"};
+  const q = bonoQueda(b), por = new Map(), resta = new Map(); let left = q;
+  let dado = Math.max(0, Object.entries(b.cargas||{}).reduce((a,[id, c]) => a + (/^(dado|ajuste)-/.test(id) ? Number(c)||0 : 0), 0) - Object.values(b.usos||{}).reduce((a,c) => a + (Number(c)||0), 0));
+  sel.slice().sort((x,y) => x.t - y.t).forEach(x => { if (!left || x.o.bonoId || x.o.bonoVenta) return; const c = Math.min(x.c, left); left -= c; por.set(x.id, c);
+    if (!upDeHoy(x)){ const d = Math.min(dado, c); dado -= d; if (c > d) resta.set(x.id, c - d); } });
+  return {b, q, por, resta, paga:q - left};
 }
 function renderUnpaid(){
   const el = $("#unpaidList"), a = document.activeElement;
@@ -2522,7 +2530,7 @@ function renderUnpaid(){
     const n0 = g0.list.filter(x => !x.opt).length, n = open ? sel.length : n0, last = g0.list.filter(x => !x.opt)[n0 - 1], tienda = g0.list.some(x => !x.opt && x.tipo === "tienda");
     const otros = groups.filter(x => x.k !== g0.k && !upJoin.has(x.k)), junto = upJoin.size || upTi.size;
     const deTi = open ? tJuntar(tPedidos.filter(o => (o.status === "nuevo" || o.status === "preparado") && !o.pagado && !g.list.some(x => x.id === o.id))).map(tUno) : [];
-    const sa = open ? upSaldoDe(g, sel) : null; if (open && upPay === "saldo" && !(sa && sa.ok)) upPay = "efectivo";
+    const sa = open ? upSaldoDe(g, sel) : null, usa = upUsa && sa ? sa.paga : 0, pide = tc - usa;
     return `<div class="pend wrap unpaid who" data-who="${esc(g0.k)}">
       <span class="pname">${esc(g0.name)} <span class="n">· ${n} ${n === 1 ? "pedido" : "pedidos"}${tienda ? " · con tienda" : ""}</span></span>
       <span class="mins">${dayKey(last.t) === dayKey() ? hhmm(last.t) : dmy(last.t)}</span><span class="amt">${eurC(open ? tc : g0.tc)}</span>
@@ -2530,15 +2538,15 @@ function renderUnpaid(){
         <div class="ol">${g.list.map(x => `<label class="ord"><input type="checkbox" data-upsel="${x.id}" ${x.opt ? "data-opt=\"1\"" : ""} ${sel.includes(x) ? "checked" : ""}>
           <span>${esc(x.lbl)}${whoKey(x.who) !== g0.k ? ` · <b class="otro">${esc(x.who)}</b>` : ""}<br><span class="mins">${esc(x.det)}</span></span><b>${eurC(x.c)}</b></label>`).join("")}</div>
         ${otros.length || deTi.length || junto ? `<div class="row"><select data-upjoin aria-label="Juntar con otro nombre" style="flex:1;min-width:180px"><option value="">¿Es la misma persona que…?</option>${otros.map(x => `<option value="${esc(x.k)}">${esc(x.name)} · ${eurC(x.tc)}</option>`).join("")}${deTi.length ? `<optgroup label="Tienda, sin entregar">${deTi.map(u => `<option value="t:${u.id}">${esc(u.cliente)} · ${tNum(u)} · ${eur(u.total)}</option>`).join("")}</optgroup>` : ""}</select>${junto ? `<button type="button" class="btn small" data-upunjoin="1">Separar</button>` : ""}</div>` : ""}
-        <div class="seg" data-uppay>${`<button type="button" data-upm="efectivo" aria-pressed="${upPay === "efectivo"}">Efectivo</button>`}${bizumNum() ? `<button type="button" data-upm="bizum" aria-pressed="${upPay === "bizum"}">Bizum</button>` : ""}${sa && sa.ok ? `<button type="button" data-upm="saldo" aria-pressed="${upPay === "saldo"}">Su saldo</button>` : ""}</div>
-        ${sa && !sa.ok && sa.no ? `<p class="hint">Tiene ${eurC(sa.q)} de saldo. ${sa.no}.</p>` : ""}
-        ${upPay === "saldo" ? `<div class="bizumbox">Lo paga el saldo de <b>${esc(sa.b.nombre)}</b>. Le quedarán <b>${eurC(sa.q - tc)}</b>.</div>` : upPay === "efectivo" ? `<div class="field"><label for="upRecv">Te da (efectivo)</label>
+        ${sa ? `<div class="loyal ${usa ? "on" : ""}"><span><b>Saldo de ${esc(sa.b.nombre)}:</b> ${usa ? `paga ${eurC(usa)} · quedan ${eurC(sa.q - usa)}` : eurC(sa.q)}</span>${sa.paga ? `<button type="button" class="btn small ${usa ? "" : "primary"}" data-upusa>${usa ? "Quitar" : "Usar el saldo"}</button>` : ""}</div>` : ""}
+        ${usa && !pide ? "" : `<div class="seg" data-uppay><button type="button" data-upm="efectivo" aria-pressed="${upPay === "efectivo"}">Efectivo</button>${bizumNum() ? `<button type="button" data-upm="bizum" aria-pressed="${upPay === "bizum"}">Bizum</button>` : ""}</div>
+        ${upPay === "efectivo" ? `<div class="field"><label for="upRecv">Te da (efectivo)</label>
           <input type="text" id="upRecv" inputmode="decimal" autocomplete="off" placeholder="Importe exacto" value="${esc(upRecv)}">
           <div class="quick" id="upQuick"></div></div>
           <div class="change" id="upChange"><span>Vueltas</span><b>0,00 €</b></div>
           <label class="check" id="upSaldoRow" hidden><input type="checkbox" id="upSaldo" ${upSaldo ? "checked" : ""}> Guardar las vueltas en su bono</label>`
-        : `<div class="bizumbox">Bizum de <b>${eurC(tc)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrar cuando te llegue la notificación del banco.</div>`}
-        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" data-tc="${tc}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `${upPay === "saldo" ? "Pagar con su saldo" : "Cobrar"} ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
+        : `<div class="bizumbox">Bizum de <b>${eurC(pide)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrar cuando te llegue la notificación del banco.</div>`}`}
+        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" data-tc="${tc}|${usa}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${!tc ? "Marca algún pedido" : usa && !pide ? `Pagar ${eurC(tc)} con su bono` : `Cobrar ${eurC(pide)}${usa ? ` · el bono pone ${eurC(usa)}` : sel.length > 1 ? ` · ${sel.length} pedidos` : ""}`}</button>
       </div>` : ""}
     </div>`;
   }).join("");
@@ -2547,7 +2555,7 @@ function renderUnpaid(){
 // Calculadora: vueltas al momento, sin repintar la lista
 function upCash(){
   const g = upGrupo(upOpen); if (!g || upPay !== "efectivo" || !$("#upChange")) return;
-  const tc = upSelected(g).reduce((s,x) => s + x.c, 0), v = parseMoney(upRecv), typed = upRecv.trim() !== "";
+  const sl = upSelected(g), sa = upUsa ? upSaldoDe(g, sl) : null, tc = sl.reduce((s,x) => s + x.c, 0) - (sa ? sa.paga : 0), v = parseMoney(upRecv), typed = upRecv.trim() !== "";
   const r = isNaN(v) ? tc : cents(v), opts = [];
   if (tc > 0) [100, 500, 1000, 2000, 5000].forEach(step => { const x = Math.ceil(tc/step)*step; if (x > tc && !opts.includes(x)) opts.push(x); });
   $("#upQuick").innerHTML = tc > 0 ? `<button type="button" data-upcash="exact" aria-pressed="${!typed}">Justo</button>` + opts.map(x => `<button type="button" data-upcash="${x}" aria-pressed="${typed && r === x}">${eurC(x)}</button>`).join("") : "";
@@ -2567,6 +2575,7 @@ $("#unpaidList").addEventListener("change", e => {
 $("#unpaidList").addEventListener("click", e => {
   if (e.target.closest("label.ord, input")) return;
   const m = e.target.closest("[data-upm]"), q = e.target.closest("[data-upcash]"), go = e.target.closest("[data-upcharge]"), w = e.target.closest("[data-who]");
+  if (e.target.closest("[data-upusa]")){ upUsa = !upUsa; upRecv = ""; renderUnpaid(); return; }
   if (m){ upPay = m.dataset.upm; renderUnpaid(); return; }
   if (q){ upRecv = q.dataset.upcash === "exact" ? "" : (Number(q.dataset.upcash)/100).toFixed(2).replace(".", ","); const i = $("#upRecv"); if (i) i.value = upRecv; upCash(); return; }
   if (go){ const g = upGrupo(go.dataset.upcharge); if (g) chargeGroup(g, go); return; }
@@ -2638,50 +2647,60 @@ async function cajaOp(movs, props = []){
 const yaEnCierre = id => { const o = tPedidos.find(x => x.id === id); return !!(o && o.enCaja) && closes.some(c => (c.movs || []).some(m => m.tiendaId === id)); };
 const cajaCobra = async (...n) => { const l = n.filter(m => !(m.tiendaId && yaEnCierre(m.tiendaId))); return l.length ? cajaOp(l) : "ya"; }, cajaApunta = (...n) => cajaOp(n);
 async function cajaLimpia(ids){ const es = m => ids.includes(m.tiendaId) || (m.deudas || []).some(d => ids.includes(d)) || !!(m.pedidos && m.pedidos.length && m.pedidos.every(d => ids.includes(d))); if (shift && shift.open && (shift.movs || []).some(es)) await withTimeout(cajaMovs(l => l.filter(m => !es(m)))); }
-// Como al usarlo en el ticket: el pedido queda a 0 € y el saldo baja. Con red y mirando antes la base, para no pagar algo que el otro aparato ya cobró
-async function pagaConSaldo(g, sel, btn){
-  const sa = upSaldoDe(g, sel); if (!sa || !sa.ok){ renderUnpaid(); return; }
-  if (!navigator.onLine || outbox.length){ toast("Para pagar con el saldo hace falta conexión"); return; }
-  btn.disabled = true; cobrando = true; const now = Date.now();
-  try {
-    const f = await Promise.all([...sel.map(x => withTimeout(db.collection("orders").doc(x.id).get())), withTimeout(db.collection("bonos").doc(sa.b.id).get())]), b = f.pop().data();
-    if (!b || b.anulado || bonoQueda(b) < sa.tc || f.some((s, i) => { const o = s.data(); return !o || o.pay !== "pendiente" || o.status === "anulado" || cents(o.total) !== sel[i].c; })){ btn.disabled = false; toast("Ha cambiado en el otro aparato: míralo otra vez", 5000); return; }
-    for (const {o, c} of sel){
-      await writeOrQueue({k:"update", col:"orders", id:o.id, data:{items:(o.items||[]).map(i => cents(i.price) ? {...i, price:0, precioCarta:i.price, bono:true} : i), total:0, pay:"efectivo", metodo:"efectivo", received:0, change:0, paidAt:now, bonoId:sa.b.id, bonoN:c}});
-      await writeOrQueue({k:"update", col:"bonos", id:sa.b.id, data:{usos:{[o.id]:c}}});
-    }
-    toast(`${g.name} · ${eurC(sa.tc)} con su saldo · le quedan ${eurC(sa.q - sa.tc)}`, 4000); upReset(); renderUnpaid();
-  } catch(err){ btn.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); } finally { cobrando = false; }
+// Antes de gastar el saldo se mira la base: que el otro aparato no haya cobrado ya algo ni gastado el bono
+async function upSigueIgual(sel, sa){
+  const col = {pedido:"orders", tienda:"tienda_pedidos", deuda:"deudas"};
+  const f = await Promise.all([...sel.map(x => withTimeout(db.collection(col[x.tipo]).doc(x.id).get())), withTimeout(db.collection("bonos").doc(sa.b.id).get())]), b = f.pop().data();
+  return !!b && !b.anulado && bonoQueda(b) >= sa.paga && f.every((d, i) => { const o = d.data(), x = sel[i]; return !!o && cents(x.tipo === "deuda" ? o.importe : o.total) === x.c && (x.tipo === "pedido" ? o.pay === "pendiente" && o.status !== "anulado" : !o.pagado && o.status !== "cancelado"); });
 }
 async function chargeGroup(g, btn){
   if (cobrando) return;
   const sel = upSelected(g); if (!sel.length) return;
-  const m = upPay, tc = sel.reduce((s,x) => s + x.c, 0), de = t => sel.filter(x => x.tipo === t);
+  const tc = sel.reduce((s,x) => s + x.c, 0), de = t => sel.filter(x => x.tipo === t), sa = upUsa ? upSaldoDe(g, sel) : null, usa = sa ? sa.paga : 0, pide = tc - usa, m = pide ? upPay : "efectivo";
   // mientras tecleaba no se repinta: si ha cambiado algo desde el otro aparato, el botón y las vueltas decían otra cantidad
-  if (btn.dataset.tc !== String(tc)){ if (document.activeElement) document.activeElement.blur(); renderUnpaid(); toast(`La cuenta ha cambiado: ahora son ${eurC(tc)}. Revísala`, 4000); return; }
-  if (upPay === "saldo"){ pagaConSaldo(g, sel, btn); return; }
-  if (m === "efectivo"){
+  if (btn.dataset.tc !== tc + "|" + usa){ if (document.activeElement) document.activeElement.blur(); renderUnpaid(); toast(`La cuenta ha cambiado: ahora son ${eurC(pide)}. Revísala`, 4000); return; }
+  if (m === "efectivo" && pide){
     if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
-    const v = parseMoney(upRecv); if (upRecv.trim() && !isNaN(v) && cents(v) < tc){ toast(`Faltan ${eurC(tc - cents(v))}`); return; }
+    const v = parseMoney(upRecv); if (upRecv.trim() && !isNaN(v) && cents(v) < pide){ toast(`Faltan ${eurC(pide - cents(v))}`); return; }
   }
+  if (usa){
+    if (sa.resta.size && !(shift && shift.open)){ toast("Abre la caja primero: ese bono se vendió y hay que ajustar las ventas de hoy.", 5000); return; }
+    if (!navigator.onLine || outbox.length){ toast("Para pagar con el saldo hace falta conexión"); return; }
+    confirmTap(btn, ["upsaldo", g.k, tc, usa, m].join("|"), `¿Gastar ${eurC(usa)} de su bono?`, () => upCobra(g, btn, sel, sa, m, tc)); return;
+  }
+  return upCobra(g, btn, sel, null, m, tc);
+}
+async function upCobra(g, btn, sel, sa, m, tc){
+  if (cobrando) return;
+  const de = t => sel.filter(x => x.tipo === t), pone = x => sa ? sa.por.get(x.id) || 0 : 0, usa = sa ? sa.paga : 0, pide = tc - usa;
   btn.disabled = true; cobrando = true;
-    const ch = m === "efectivo" && upRecv.trim() ? cents(parseMoney(upRecv)) - tc : 0, alSaldo = upSaldo && ch > 0;
-
-  const now = Date.now(), outShift = m === "efectivo" ? de("pedido").map(x => x.o).filter(o => !((o.createdAt||0) >= shift.openedAt)) : [];
+  const ch = m === "efectivo" && pide && upRecv.trim() ? cents(parseMoney(upRecv)) - pide : 0, alSaldo = upSaldo && ch > 0;
+  const now = Date.now(), con = x => pone(x) >= x.c ? "efectivo" : m;   // lo que paga entero el bono no es Bizum
+  const bono = x => pone(x) ? {bonoId:sa.b.id, bonoN:pone(x), saldoC:pone(x)} : {};
   try {
+    if (sa && !(await upSigueIgual(sel, sa))){ btn.disabled = false; toast("Ha cambiado en el otro aparato: míralo otra vez", 5000); renderUnpaid(); return; }
     if (m === "efectivo"){
       // Lo de cajas ya cerradas entra hoy, un apunte por pedido: si el otro aparato cobra a la vez uno de ellos, no se cuenta dos veces; la tienda y las deudas, igual que al cobrarlas en su sitio
-      const movs = [];
-      outShift.forEach(o => movs.push({t:now + movs.length, tipo:"entrada", importe:cents(o.total)/100, concepto:`Cobro pendiente de ${o.customer || g.name}: #${pad(o.num)}`, cobro:true, pedidos:[o.id]}));
-      de("tienda").forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Tienda Puchero ${tNum(x.o)}: ${x.who}`, tienda:true, tiendaId:x.id}));
-      const deu = de("deuda"); deu.forEach(x => movs.push({t:now + movs.length, tipo:"entrada", importe:x.c/100, concepto:`Paga lo que debía: ${g.name}`, deuda:true, deudas:[x.id]}));
+      const movs = [], entra = (x, d) => { const c = x.c - pone(x); if (c > 0) movs.push({t:now + movs.length, tipo:"entrada", importe:c/100, ...d}); };
+      de("pedido").filter(x => !upDeHoy(x)).forEach(x => entra(x, {concepto:`Cobro pendiente de ${x.o.customer || g.name}: #${pad(x.o.num)}`, cobro:true, pedidos:[x.id]}));
+      de("tienda").forEach(x => entra(x, {concepto:`Tienda Puchero ${tNum(x.o)}: ${x.who}`, tienda:true, tiendaId:x.id}));
+      de("deuda").forEach(x => entra(x, {concepto:`Paga lo que debía: ${g.name}`, deuda:true, deudas:[x.id]}));
       if (movs.length) await cajaCobra(...movs);
     } else await cajaLimpia(sel.map(x => x.id));
-    for (const x of de("pedido")) await writeOrQueue({k:"update", col:"orders", id:x.id, data:{pay:m, metodo:m, received:x.o.total, change:0, paidAt:now}});
-    for (const x of de("tienda")) await writeOrQueue({k:"update", col:"tienda_pedidos", id:x.id, data:{pagado:true, pago:m, paidAt:now}});
-    for (const x of de("deuda")) await writeOrQueue({k:"update", col:"deudas", id:x.id, data:{pagado:true, pagadoT:now, metodoPago:m}});
+    for (const x of sel) if (pone(x)){
+      await writeOrQueue({k:"update", col:"bonos", id:sa.b.id, data:{usos:{[x.id]:pone(x)}}});
+      const c = sa.resta.get(x.id); if (c) await writeOrQueue({k:"set", col:"orders", id:"bg-" + x.id, data:{num:0, customer:g.name, bonoGasto:true, items:[{id:"bono", name:"Bono gastado en lo que debía", group:"Bonos", station:"cocina", note:"", qty:1, price:-c/100}], total:-c/100, pay:"debe", metodo:"debe", received:0, change:0, propina:0, invitacion:null, status:"entregado", deliveredAt:now, entregados:[], createdAt:now, day:dayKey(now)}});
+    }
+    for (const x of de("pedido")){
+      const c = pone(x), o = x.o, r = x.c - c;
+      // De la caja de hoy, como en el ticket: el pedido se queda en lo que se cobra. Lo de otro día conserva su total
+      const hoy = !c || !upDeHoy(x) ? {} : r ? {total:r/100, saldoPone:c, saldoC:0} : {total:0, saldoC:0, items:(o.items||[]).map(i => cents(i.price) ? {...i, price:0, precioCarta:i.price, bono:true} : i)};
+      await writeOrQueue({k:"update", col:"orders", id:x.id, data:{pay:con(x), metodo:con(x), received:r/100, change:0, paidAt:now, ...bono(x), ...hoy}});
+    }
+    for (const x of de("tienda")) await writeOrQueue({k:"update", col:"tienda_pedidos", id:x.id, data:{pagado:true, pago:con(x), paidAt:now, ...bono(x)}});
+    for (const x of de("deuda")) await writeOrQueue({k:"update", col:"deudas", id:x.id, data:{pagado:true, pagadoT:now, metodoPago:con(x), ...bono(x)}});
     let guardado = false; if (alSaldo) try { await cargaSaldo(slug(g.name), g.name, ch, "efectivo"); guardado = true; } catch(err){ avisaNoEnv([`Bono de ${g.name}: faltan por apuntar ${eurC(ch)} de las vueltas`]); }
-    toast(`Cobrado a ${g.name} · ${eurC(tc)}${m === "bizum" ? " por Bizum" : alSaldo ? guardado ? ` · ${eurC(ch)} a su bono` : "" : ch > 0 ? ` · vueltas ${eurC(ch)}` : ""}${de("tienda").some(x => x.opt) ? " · falta entregar lo de la tienda" : ""}`, ch > 0 ? 8000 : de("tienda").length ? 4000 : 2200);
+    toast(`Cobrado a ${g.name}${pide ? ` · ${eurC(pide)}${m === "bizum" ? " por Bizum" : ""}` : ""}${usa ? ` · ${eurC(usa)} de su bono, le quedan ${eurC(sa.q - usa)}` : ""}${alSaldo ? guardado ? ` · ${eurC(ch)} a su bono` : "" : ch > 0 ? ` · vueltas ${eurC(ch)}` : ""}${de("tienda").some(x => x.opt) ? " · falta entregar lo de la tienda" : ""}`, ch > 0 ? 8000 : usa || de("tienda").length ? 4000 : 2200);
     upReset(); renderUnpaid();
   } catch(err){ btn.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); } finally { cobrando = false; }
 }
@@ -2693,7 +2712,7 @@ let finOpen = null;
 function devolverDe(o, tienda){   // lo que habría que devolver si se anula ahora; vacío si aún no lo ha contado ningún cierre (entonces se descuenta solo)
   if (!o || o.invitacion || (tienda && !o.pagado)) return {};
   const t0 = o.createdAt||0, pt = o.paidAt||t0, t = Math.max(t0, pt), en = x => closes.some(c => x >= (c.openedAt||0) && x <= (c.closedAt||0)), hoy = shift && shift.open ? shift.openedAt : Infinity;
-  const biz = tienda ? (o.pago === "bizum" ? cents(o.total) : 0) : bizC(o), ef = tienda ? (o.pago === "efectivo" ? cents(o.total) : 0) : ["efectivo","mixto"].includes(o.pay) ? cents(o.total) - biz : 0;
+  const tot = cents(o.total) - saldoC(o), biz = tienda ? (o.pago === "bizum" ? tot : 0) : bizC(o), ef = tienda ? (o.pago === "efectivo" ? tot : 0) : ["efectivo","mixto"].includes(o.pay) ? tot - biz : 0;
   const efC = tienda ? closes.some(c => (c.movs || []).some(m => m.tiendaId === o.id)) : t < hoy && en(t);
   const bizCerrado = bizumGuardados().has((tienda ? "tienda_pedidos/" : "orders/") + o.id) || (!tienda && t0 < hoy && closes.some(c => t0 >= (c.openedAt||0) && t0 <= (c.closedAt||0) && !(pt > c.closedAt)));
   return {...(ef > 0 && efC ? {devolver:ef/100} : {}), ...(biz > 0 && bizCerrado && dineroOn() && bancoMovs() ? {devolverBiz:biz/100} : {})};
@@ -2737,7 +2756,7 @@ async function devDeshaz(o){
 }
 function renderFinished(){
   const from = shift && shift.open ? Math.min(shift.openedAt, new Date().setHours(0,0,0,0)) : new Date().setHours(0,0,0,0);
-  const list = orders.filter(o => (o.status === "entregado" || o.status === "anulado") && (o.createdAt||0) >= from).sort((a,b) => (b.deliveredAt||b.cancelledAt||b.createdAt) - (a.deliveredAt||a.cancelledAt||a.createdAt)).slice(0, 60);
+  const list = orders.filter(o => !o.bonoGasto && (o.status === "entregado" || o.status === "anulado") && (o.createdAt||0) >= from).sort((a,b) => (b.deliveredAt||b.cancelledAt||b.createdAt) - (a.deliveredAt||a.cancelledAt||a.createdAt)).slice(0, 60);
   $("#doneSec").hidden = !list.length;
   $("#doneSum").textContent = `Pedidos finalizados (${list.length})`;
   const PAY = {efectivo:"efectivo", bizum:"Bizum", debe:"lo debe", pendiente:"SIN COBRAR"};
@@ -3270,8 +3289,10 @@ const bonoCorto = o => { const b = o && o.bonoId && bonos.find(x => x.id === o.b
 const bonoCortoTxt = b => b.saldo ? `Al bono de ${b.nombre} solo le quedan ${eurC(Math.max(0, bonoQueda(b)))}. Haz el pedido de nuevo.` : `Al bono de ${b.nombre} ${bonoQueda(b) > 0 ? `solo le ${bonoQueda(b) === 1 ? "queda 1" : `quedan ${bonoQueda(b)}`}` : "no le queda nada"}. Haz el pedido de nuevo.`;
 // Una carga de saldo que ya se ha gastado en parte no se anula: se quedaría en negativo y se devolvería dinero de más
 const saldoGastado = o => { const b = o && o.bonoCarga && bonos.find(x => x.id === o.bonoVenta); return !!b && bonoQueda(b) < o.bonoCarga; };
+const SIN_BONO = {bonoId:null, bonoN:null, saldoC:0};   // al quitar un cobro, el bono recupera lo que puso
 async function bonoVuelve(o, anula){
-  if (o && o.bonoId) await writeOrQueue({k:"update", col:"bonos", id:o.bonoId, data:{usos:{[o.id]:anula ? 0 : o.bonoN}}});
+  if (o && o.bonoId){ await writeOrQueue({k:"update", col:"bonos", id:o.bonoId, data:{usos:{[o.id]:anula ? 0 : o.bonoN}}});
+    if (orders.some(x => x.id === "bg-" + o.id)) await writeOrQueue({k:"update", col:"orders", id:"bg-" + o.id, data:{status:anula ? "anulado" : "entregado"}}); }
   if (o && o.bonoVenta && o.bonoCarga) await writeOrQueue({k:"update", col:"bonos", id:o.bonoVenta, data:{cargas:{[o.id]:anula ? 0 : o.bonoCarga}}});
   else if (o && o.bonoVenta) await writeOrQueue({k:"update", col:"bonos", id:o.bonoVenta, data:{anulado:anula}});
 }
@@ -3401,7 +3422,7 @@ $("#v-pedidos").addEventListener("click", async e => {
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
     if (saldoGastado(o)){ toast(`${o.customer} ya ha gastado parte de ese saldo: no se puede anular. Corrígelo en su ficha (Dinero → Caja → Clientes y bonos)`, 5000); return; }
-    const sb = o && o.bonoId && bonos.find(b => b.id === o.bonoId && b.saldo), msg = `Pedido anulado${sb ? ` · vuelven ${eurC(o.bonoN)} a su saldo` : ""}${o && !(sb && !cents(o.total)) && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
+    const sb = o && o.bonoId && bonos.find(b => b.id === o.bonoId && b.saldo), msg = `Pedido anulado${sb ? ` · vuelven ${eurC(o.bonoN)} a su saldo` : ""}${o && !(sb && !cents(o.total)) && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eurC(cents(o.total) - saldoC(o))) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
     const dev = devolverDe(o);
     try { if (o && shift && shift.open && (shift.movs || []).some(m => m.pedidos && m.pedidos.includes(o.id))) await cajaMovs(l => l.map(m => m.pedidos && m.pedidos.includes(o.id) ? {...m, importe:(cents(m.importe) - cents(o.total))/100, pedidos:m.pedidos.filter(x => x !== o.id)} : m).filter(m => !m.pedidos || m.pedidos.length));
@@ -3798,7 +3819,7 @@ function pistasCaja({dif, fondo, movs, desde, hasta, abierta}){
   if (Math.abs(dif) < 500) return "";
   const v = Math.abs(dif), lista = l => l.map(x => `${esc(x.n)} (${eurC(x.c)})`).join(", "), cobro = m => m.cobro || m.tienda || m.deuda, mv = m => ({n:m.concepto || (m.tipo === "salida" ? "salida sin concepto" : "entrada sin concepto"), c:cents(m.importe)});
   const ent = movs.filter(m => m.tipo === "entrada"), sal = movs.filter(m => m.tipo === "salida"), mano = ent.filter(m => !cobro(m)).map(mv);
-  const cobros = [...orders.filter(o => ACTIVE(o) && (o.createdAt||0) >= desde && (o.createdAt||0) <= hasta && ["efectivo","mixto"].includes(o.pay)).map(o => ({n:`${o.customer} #${pad(o.num)}`, c:cents(o.total) - bizC(o)})), ...ent.filter(cobro).map(mv)].filter(x => x.c > 0).sort((a,b) => b.c - a.c);
+  const cobros = [...orders.filter(o => ACTIVE(o) && (o.createdAt||0) >= desde && (o.createdAt||0) <= hasta && ["efectivo","mixto"].includes(o.pay)).map(o => ({n:`${o.customer} #${pad(o.num)}`, c:cents(o.total) - bizC(o) - saldoC(o)})).filter(x => x.c), ...ent.filter(cobro).map(mv)].filter(x => x.c > 0).sort((a,b) => b.c - a.c);
   const out = [];
   if (dif < 0){
     const j = cobros.filter(x => x.c === v).slice(0, 3); if (j.length) out.push(`<b>Falta justo lo de ${lista(j)}.</b> ¿Pagó por Bizum, o no llegó a pagar?`);
@@ -4255,8 +4276,8 @@ function turnosMovs(){
 // Bizum cobrados fuera de los pedidos de un turno (deudas, tienda, pedidos de un turno ya cerrado), con id «colección/id»
 function bizumSueltos(){
   const out = [], abierto = shift && shift.open ? shift : null;
-  deudas.filter(d => d.pagado && d.metodoPago === "bizum").forEach(d => out.push({id:"deudas/" + d.id, t:d.pagadoT||0, c:cents(d.importe), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
-  tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado").forEach(o => out.push({id:"tienda_pedidos/" + o.id, t:o.paidAt||0, c:cents(o.total), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
+  deudas.filter(d => d.pagado && d.metodoPago === "bizum").forEach(d => out.push({id:"deudas/" + d.id, t:d.pagadoT||0, c:cents(d.importe) - saldoC(d), txt:`Deuda pagada por Bizum: ${d.nombre || ""}`, k:"deuda"}));
+  tPedidos.filter(o => o.pagado && o.pago === "bizum" && o.status !== "cancelado").forEach(o => out.push({id:"tienda_pedidos/" + o.id, t:o.paidAt||0, c:cents(o.total) - saldoC(o), txt:`Tienda por Bizum: ${o.cliente || ""}`, k:"tienda"}));
   orders.filter(o => ACTIVE(o) && bizC(o)).forEach(o => {
     const ct = o.createdAt || 0, pt = o.paidAt || ct;
     if (abierto && ct >= abierto.openedAt) return;                       // va en la caja abierta
@@ -4609,9 +4630,10 @@ $("#movList").addEventListener("click", e => {
     try {
       await cajaMovs(l => l.filter(m => m.t !== t));
       if (mv && mv.gastoId) await borra("gastos", mv.gastoId);
-      for (const o of ped) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{pay:"pendiente", metodo:"pendiente", received:0, change:0, paidAt:null}});
-      for (const o of ti) await writeOrQueue({k:"update", col:"tienda_pedidos", id:o.id, data:{pagado:false, pago:null, paidAt:null, enCaja:false}});
-      for (const d of deu) await writeOrQueue({k:"update", col:"deudas", id:d.id, data:{pagado:false, pagadoT:null, metodoPago:null}});
+      for (const o of ped) await writeOrQueue({k:"update", col:"orders", id:o.id, data:{pay:"pendiente", metodo:"pendiente", received:0, change:0, paidAt:null, ...(saldoC(o) ? SIN_BONO : {})}});
+      for (const o of ti) await writeOrQueue({k:"update", col:"tienda_pedidos", id:o.id, data:{pagado:false, pago:null, paidAt:null, enCaja:false, ...SIN_BONO}});
+      for (const d of deu) await writeOrQueue({k:"update", col:"deudas", id:d.id, data:{pagado:false, pagadoT:null, metodoPago:null, ...SIN_BONO}});
+      for (const o of [...ped, ...ti, ...deu]) if (saldoC(o)) await bonoVuelve(o, true);   // un pedido con bono de bebidas lo sigue teniendo puesto
       if (cobro) toast("Cobro quitado: vuelve a estar sin cobrar", 5000);
     } catch(err){ toast("No se pudo quitar."); }
   });
@@ -4927,7 +4949,7 @@ function tAvisoHTML(ids, l, av){
 $("#v-tienda").addEventListener("click", e => { const a = e.target.closest("a[data-tavisa]"); if (!a || !db) return;
   if (Date.now() - tMovio < 350){ e.preventDefault(); return; }   // segundo toque: abriría el correo de otra persona
   const ids = a.dataset.tavisa; setTimeout(() => tAvisado(ids, Date.now()).catch(err => toast(saveErrMsg(err, "No se pudo guardar."))), 100); });   // primero se abre el correo y luego se repinta
-const tPago = o => o.pago === "bizum" ? "Bizum" : "efectivo";
+const tPago = o => o.pagado && saldoC(o) >= cents(o.total) && saldoC(o) ? "su bono" : o.pago === "bizum" ? "Bizum" : "efectivo";
 let tCalc = null, tRecv = ""; // pedido de tienda con la calculadora de efectivo abierta y lo que te da
 function tCalcHTML(o){
   return `<div class="upay"><div class="field"><label for="tRecv">Te da (efectivo)</label>
@@ -5236,12 +5258,13 @@ $("#v-tienda").addEventListener("click", async e => {
       confirmTap(b, "ts" + o.id, "¿Entregado sin cobrar?", async () => { try { const l = tNuevos(o.id); await upd(o.id, {status:"entregado", deliveredAt:Date.now(), sinCobrar:true}); await tCompraMueve(l, -1); toast(`Entregado a ${o.cliente} · queda pendiente de cobrar ${eur(o.total)}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.tnodado){ const ids = b.dataset.tnodado;
       confirmTap(b, "tn" + ids, "¿Seguro? Vuelve a listos", async () => { try { const o = find(ids); if (!o) return; await upd(ids, {status:"preparado", deliveredAt:null, sinCobrar:false}, "entregado"); toast(`${o.cliente}: vuelve a «Listos para recoger»${o.pagado ? " · sigue cobrado" : " · sin cobrar"}${enCola()}`); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
-    else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel), dev = en ? {} : devolverDe(o, true); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en, ...dev}}); toast("Pedido cancelado" + (o && o.pagado ? ` · devuelve ${eur(o.total)}` : "")); if (Object.keys(dev).length) veDevs("tienda"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
+    else if (b.dataset.tcancel){ confirmTap(b, "tc" + b.dataset.tcancel, "¿Cancelar pedido?", async () => { try { const o = tPedidos.find(x => x.id === b.dataset.tcancel), mv = (shift && shift.open && shift.movs) || [], en = mv.some(m => m.tiendaId === b.dataset.tcancel), dev = en ? {} : devolverDe(o, true); if (en) await cajaMovs(l => l.filter(m => m.tiendaId !== b.dataset.tcancel)); await writeOrQueue({k:"update", col:"tienda_pedidos", id:b.dataset.tcancel, vio:{pagado:!!(o && o.pagado), status:o ? o.status : ""}, data:{status:"cancelado", cancelledAt:Date.now(), prevStatus:o ? o.status : null, cajaQuitada:en, ...dev}}); if (o && o.bonoId) await bonoVuelve(o, true); toast("Pedido cancelado" + (o && o.pagado && cents(o.total) > saldoC(o) ? ` · devuelve ${eurC(cents(o.total) - saldoC(o))}` : "") + (o && saldoC(o) ? ` · vuelven ${eurC(saldoC(o))} a su bono` : "")); if (Object.keys(dev).length) veDevs("tienda"); } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); } }); }
     else if (b.dataset.trecupera){ const o = tPedidos.find(x => x.id === b.dataset.trecupera); if (!o || o.status !== "cancelado") return;
+      if (bonoCorto(o)){ toast(bonoCortoTxt(bonoCorto(o)), 5000); return; }
       confirmTap(b, "tr" + o.id, "¿Recuperar? Toca otra vez", async () => { try {
         // Vuelve a donde estaba y sigue cobrado solo si ya constaba. La caja no se toca. paidAt null = se quitó el cobro a propósito: si se cobra otra vez, sí entra
         const st = o.prevStatus === "preparado" ? "preparado" : "nuevo"; if (tSeen) tSeen.add(o.id);
-        const dev = await devDeshaz(o);
+        const dev = await devDeshaz(o); if (o.bonoId) await bonoVuelve(o, false);
         await upd(o.id, {status:st, cancelledAt:null, prevStatus:null, cajaQuitada:false, enCaja:!o.pagado && o.paidAt !== null, ...dev}, "cancelado");
         if (o.pagado && o.cajaQuitada) avisaNoEnv([`${CANCELADO}${o.cliente || "Sin nombre"} (${tNum(o)}): recuperado, y consta cobrado (${eur(o.total)} en efectivo), pero ese efectivo se quitó de la caja al cancelarlo. Si no llegaste a devolverlo, apunta la entrada en la caja; si lo devolviste, toca «Quitar el cobro» en el pedido.`]);
         toast(`Pedido recuperado: vuelve a ${st === "nuevo" ? "nuevos" : "listos para recoger"}${o.pagado ? " · ya cobrado" : " · sin cobrar"}${enCola()}`);
@@ -5271,8 +5294,9 @@ $("#v-tienda").addEventListener("click", async e => {
         try {
           const enCaja = o.pago === "efectivo" && shift && shift.open && (shift.movs || []).some(m => m.tiendaId === o.id);
           if (enCaja) await cajaMovs(l => l.filter(m => m.tiendaId !== o.id));
-          await upd(o.id, {pagado:false, pago:null, paidAt:null, enCaja:false});
-          toast(o.pago === "bizum" && bizumGuardados().has("tienda_pedidos/" + o.id) ? "Cobro quitado. Ojo: ese Bizum ya se apuntó en un cierre, cuadra el banco en Saldos" : o.pago === "efectivo" && !enCaja ? "Cobro quitado. Ojo: ese dinero entró en una caja ya cerrada, ajústalo a mano" : "Cobro quitado");
+          const sb = tIds(o.id).filter(x => x.bonoId), bC = sb.reduce((x,y) => x + saldoC(y), 0); for (const x of sb) await bonoVuelve(x, true);
+          await upd(o.id, {pagado:false, pago:null, paidAt:null, enCaja:false, ...SIN_BONO});
+          toast(bC ? `Cobro quitado: vuelven ${eurC(bC)} a su bono${bC < cents(o.total) && !enCaja ? ". Mira si el resto entró ya en una caja cerrada" : ""}` : o.pago === "bizum" && bizumGuardados().has("tienda_pedidos/" + o.id) ? "Cobro quitado. Ojo: ese Bizum ya se apuntó en un cierre, cuadra el banco en Saldos" : o.pago === "efectivo" && !enCaja ? "Cobro quitado. Ojo: ese dinero entró en una caja ya cerrada, ajústalo a mano" : "Cobro quitado");
         } catch(err){ toast(saveErrMsg(err, "No se pudo guardar.")); }
       });
     }

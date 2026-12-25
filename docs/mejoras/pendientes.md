@@ -33,7 +33,7 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Mostrador → «Esperando a la cafetera» a 360 px: con la etiqueta «SIN COBRAR · X €», «Anular» se va solo a una línea de abajo y la tarjeta crece. Que la etiqueta baje bajo el nombre y «hace N min» y «Anular» sigan arriba, en la línea del número. (Visto el 22/12; elegida el 23/12 tras revisar las pantallas.)
 - [x] Almacén a 360–384 px: en la barra de apartados «Lista de la compra» sale cortada («Lista de la co») y no se ve que se pueda deslizar. Que quepan los cuatro apartados (también los de Dinero) sin cortar. (Elegida el 24/12 tras revisar las pantallas.)
 - [ ] 🔒 (25/12) «He olvidado la contraseña» en la entrada: hace falta el sí de Mario y un ajuste en Supabase.
-- [ ] 🔒 (25/12) Pagar con el saldo del bono lo pendiente de otro día o de la tienda: hoy solo lo de la caja abierta, porque la venta contaría dos veces.
+- [x] (25/12) Pagar con el saldo del bono lo pendiente de otro día, de la tienda o apuntado (v115). Si el saldo se vendió, se resta de las ventas de hoy (`bonoGasto`) para no contarlo dos veces.
 - [ ] 🔒 (25/12) Al corregir el Bizum de un cierre guardado, ¿baja también lo que tenía que haber en el cajón?
 - [ ] 🔒 (25/12) Pasar un bono a otro nombre si se escribió mal.
 - [ ] 🔒 (25/12) Fondo de cambio en Ajustes (hoy solo en la configuración inicial): cambiarlo recalcula cierres antiguos.
