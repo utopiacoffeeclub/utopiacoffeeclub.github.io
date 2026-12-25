@@ -1073,6 +1073,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <section>
         <div class="sec-h"><h2>Turno abierto</h2><span class="count" id="shiftSince"></span></div>
         <div class="kpis libro suma" id="cashStats"></div>
+        <details class="donebox" id="fondoFix" style="margin-top:10px"><summary>El fondo inicial no era ese</summary>
+          <form class="addform" id="fondoForm" style="margin-top:8px"><div class="field"><label for="fondoReal">Había al abrir (€)</label><input type="text" id="fondoReal" inputmode="decimal" autocomplete="off"></div><button type="submit" class="btn">Corregir el fondo</button></form>
+          <p class="hint">Cambia lo que debe haber en el cajón. Las ventas y lo apuntado siguen igual.</p></details>
       </section>
       <section><details class="fold" id="f-deudas"><summary class="sec-h"><h2>Nos deben</h2><span class="count" id="debtTotal"></span></summary><div class="foldbody"><div class="ticket">
           <p class="hint">Quien se lleva algo sin pagar: apúntalo aquí al hacer la caja. Cuando pague, toca cómo lo ha pagado: si es en efectivo entra en la caja de hoy.</p>
@@ -1131,7 +1134,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="banner" data-vieja hidden></div>
       <section><div class="sec-h"><h2>Antes de contar</h2></div><div class="ticket" id="repaso"></div></section>
       <section><div class="sec-h"><h2>1 · Cuenta el cajón</h2><span class="count" id="cierreDesde"></span></div><div class="ticket" id="cierreP1"></div></section>
-      <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div></div></section>
+      <section><div class="sec-h"><h2>2 · Cuadre</h2></div><div class="ticket" id="cierreP2"><div class="arqueo" id="cierreDetalle"></div><details class="donebox" id="cierrePistas" hidden><summary></summary><div></div></details></div></section>
       <section><div class="sec-h"><h2>3 · Fondo para el próximo día</h2></div><div class="ticket" id="cierreP3"><div id="cierreReparto"></div></div></section>
       <section><div class="sec-h"><h2>4 · Bizum y cerrar</h2></div><div class="ticket" id="cierreP4">
         <div id="cierreBizum"></div>
@@ -3729,8 +3732,33 @@ function avisosFondoHTML(faltaC, quedaC, piezas, cerrado, traidoC = 0, vaCasa = 
   }
   return out.length ? `<div class="sacar"><p class="h">Para el próximo día</p>${out.join("")}</div>` : "";
 }
+/* Si falta o sobra bastante (5 € o más): qué repasar, con los nombres y los importes de ese turno. Solo orienta, no cambia nada */
+function pistasCaja({dif, fondo, movs, desde, hasta, abierta}){
+  if (Math.abs(dif) < 500) return "";
+  const v = Math.abs(dif), lista = l => l.map(x => `${esc(x.n)} (${eurC(x.c)})`).join(", "), cobro = m => m.cobro || m.tienda || m.deuda, mv = m => ({n:m.concepto || (m.tipo === "salida" ? "salida sin concepto" : "entrada sin concepto"), c:cents(m.importe)});
+  const ent = movs.filter(m => m.tipo === "entrada"), sal = movs.filter(m => m.tipo === "salida"), mano = ent.filter(m => !cobro(m)).map(mv);
+  const cobros = [...orders.filter(o => ACTIVE(o) && (o.createdAt||0) >= desde && (o.createdAt||0) <= hasta && ["efectivo","mixto"].includes(o.pay)).map(o => ({n:`${o.customer} #${pad(o.num)}`, c:cents(o.total) - bizC(o)})), ...ent.filter(cobro).map(mv)].filter(x => x.c > 0).sort((a,b) => b.c - a.c);
+  const out = [];
+  if (dif < 0){
+    const j = cobros.filter(x => x.c === v).slice(0, 3); if (j.length) out.push(`<b>Falta justo lo de ${lista(j)}.</b> ¿Pagó por Bizum, o no llegó a pagar?`);
+    out.push("Cuenta otra vez los billetes, también los que estén apartados del cajón.");
+    if (cobros.length && !j.length) out.push(`Los cobros más grandes en efectivo: ${lista(cobros.slice(0, 5))}. ¿Alguno fue por Bizum?`);
+    out.push(sal.length ? `Salidas apuntadas: ${lista(sal.map(mv))}. ¿Salió algo más del cajón sin apuntar, para una compra o para casa?` : "No hay ninguna salida apuntada. ¿Cogisteis dinero del cajón para una compra o para casa?");
+    if (mano.length) out.push(`Entradas puestas a mano: ${lista(mano)}. ¿Alguna es de un cobro que ya se había apuntado solo?`);
+  } else {
+    const j = sal.map(mv).filter(x => x.c === v).slice(0, 3); if (j.length) out.push(`<b>Sobra justo lo de ${lista(j)}.</b> ¿Se pagó con dinero que no era del cajón?`);
+    out.push("¿Vendisteis algo sin meterlo en la app, o pagó alguien que sigue en «Sin cobrar»?");
+    out.push("¿Alguien dejó dinero de más para un bono, o hubo propinas sin apuntar?");
+    if (sal.length && !j.length) out.push(`Salidas apuntadas: ${lista(sal.map(mv))}. ¿Salieron todas del cajón?`);
+  }
+  out.push(`La caja empezó con ${eurC(fondo)}. ¿Era lo que había?${abierta ? " Si no, se corrige en Caja, en «El fondo inicial no era ese»." : ""}`);
+  return `<ul style="margin:8px 0 0;padding-left:20px;display:grid;gap:8px">${out.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+const pistasTit = dif => `${dif < 0 ? "Faltan" : "Sobran"} ${eurC(Math.abs(dif))}: qué repasar`;
 function renderCierrePasos(s, c){
   pendOk();
+  const pi = c ? pistasCaja({dif:c - s.esperado, fondo:s.fondo, movs:s.movs, desde:shift.openedAt, hasta:Infinity, abierta:true}) : "";
+  $("#cierrePistas").hidden = !pi; setHTML($("#cierrePistas summary"), pi ? pistasTit(c - s.esperado) : ""); setHTML($("#cierrePistas div"), pi);
   $("#cierreDetalle").innerHTML = `<div><span>Fondo al abrir</span><b>${eurC(s.fondo)}</b></div>
     <div><span>Efectivo vendido</span><b>${eurC(s.efectivo)}</b></div>
     <div><span>Propinas</span><b>${eurC(s.propTot)}</b></div>
@@ -4324,6 +4352,7 @@ function renderCor(){
   corQueda = !c.express && c.desglose && c.queda && typeof c.queda === "object" ? haveFrom(c.queda) : null;
   box.innerHTML = `<div class="ticket" id="corEditor"><h3 style="margin:0 0 6px">Corregir el cierre del ${dmy(c.closedAt)}</h3>
     ${ultimo ? "" : `<p class="warn" style="color:var(--danger);margin:0 0 8px">No es el último cierre. El cajón del día siguiente empezó con lo que había entonces: esto solo corrige lo que se apuntó y lo que fue a casa o al banco.</p>`}
+    ${(p => p ? `<details class="donebox" id="corPistas"><summary>${pistasTit(cents(c.diferencia))}</summary>${p}</details>` : "")(numOk(c.contado) ? pistasCaja({dif:cents(c.diferencia), fondo:cents(c.fondo), movs:Array.isArray(c.movs) ? c.movs : [], desde:c.openedAt||0, hasta:c.closedAt||0}) : "")}
     <div class="field"><label for="corContado">Total contado en el cajón (€)</label><input type="text" id="corContado" inputmode="decimal" autocomplete="off" value="${in2(c.contado)}"></div>
     ${c.desglose && !c.express ? `<details class="fold" id="corPiezas"><summary>Contar otra vez por monedas y billetes</summary><p class="hint" style="margin:6px 0">El total sigue a las piezas. Si no tocas el reparto de abajo, lo que se quedó en el cajón no cambia y la diferencia va o sale de casa. Toca una pieza para pasarla al otro lado.</p>
       <div class="denoms">${DENOMS.map((d,i) => { const n = haveFrom(c.desglose)[DENOMS_C[i]] || 0; return `<div class="denom"><label for="cor-pz-${i}">${d >= 1 ? d + " €" : DENOMS_C[i] + " c"}</label><input type="number" id="cor-pz-${i}" data-cpz="${i}" min="0" step="1" inputmode="numeric" placeholder="0" value="${n || ""}"></div>`; }).join("")}</div>
@@ -4467,6 +4496,20 @@ $("#openBtn").addEventListener("click", () => {
   const v = parseMoney($("#fondo").value);
   if (v < 0){ toast("El fondo no puede ser negativo"); $("#fondo").focus(); return; }
   openShift(isNaN(v) ? fondoAuto().v : cents(v)/100, $("#openBtn"));
+});
+// Fondo mal puesto al abrir: se corrige con la caja abierta, sin tocar lo demás
+$("#fondoForm").addEventListener("submit", async e => {
+  e.preventDefault(); if (!db || !shift || !shift.open) return;
+  const inp = $("#fondoReal"), v = parseMoney(inp.value), b = e.target.querySelector("button"), turno = shift.openedAt;
+  if (isNaN(v) || v < 0){ toast("Escribe cuánto había al abrir"); inp.focus(); return; }
+  b.disabled = true;
+  try {
+    await enFila(async () => {
+      const f = (await withTimeout(db.doc("turno/actual").get())).data(); if (!f || !f.open || f.openedAt !== turno) throw {code:"caja-cerrada"};
+      await withTimeout(db.doc("turno/actual").update({fondo:cents(v)/100}));
+    });
+    inp.value = ""; inp.blur(); $("#fondoFix").open = false; toast(`Fondo inicial: ${eurC(cents(v))}`);
+  } catch(err){ toast(saveErrMsg(err, "No se pudo corregir el fondo.")); } finally { b.disabled = false; }
 });
 $("#bannerBtn").addEventListener("click", () => {
   if (shift && shift.open){ location.hash = dineroOn() ? "cierre" : "caja"; return; }
