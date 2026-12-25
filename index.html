@@ -564,6 +564,10 @@ body.limpia #barTot:not(:empty){display:block}
 .firow{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;color:var(--ink);font-size:1rem}
 .ficha{display:grid;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .ficha p{margin:0}
+.ficha details.fold > summary{padding:8px 0}
+.ficha details.fold > summary b::before{content:"";display:inline-block;box-sizing:border-box;width:8px;height:8px;margin:0 10px 0 1px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);vertical-align:.12em}
+.ficha details.fold[open] > summary b::before{transform:rotate(135deg)}
+.loyal + .loyal{margin-top:8px}
 .notechips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px;font-size:.88rem;font-weight:600;color:var(--muted)}
 .kpi b,.change b,.sug b,.role b{font-weight:400}
 /* Bizum */
@@ -2294,7 +2298,7 @@ const itemsNota = c => [...(c.ex||[]).map(x => x.n), (c.note||"").trim()].filter
 let bonos = [], bonoOn = false, cobroDe = "";   // bonoOn: el id del bono que se está usando. cobroDe: de quién es el bono o el regalo puesto, para que no pase al siguiente nombre
 /* Saldo: un bono en euros. Va en céntimos: cargas = {venta: céntimos} y usos = {pedido: céntimos}. total es 0 para que un aparato con la app antigua no lo tome por bebidas */
 const bonoQueda = b => (b.saldo ? Object.values(b.cargas||{}).reduce((a,x) => a + (Number(x)||0), 0) : Number(b.total)||0) - Object.values(b.usos||{}).reduce((a,x) => a + (Number(x)||0), 0);
-const bonoDe = name => { const k = slug(name); return k ? bonoElige(bonos.filter(b => b.k === k && !b.anulado && bonoQueda(b) > 0).sort((a,b) => a.t - b.t)) : null; };
+const bonosDe = name => { const k = slug(name); return k ? bonos.filter(b => b.k === k && !b.anulado && bonoQueda(b) > 0).sort((a,b) => a.t - b.t) : []; }, bonoDe = name => bonoElige(bonosDe(name));
 const ticketBebida = () => [...cart.keys()].some(k => { const m = menu.find(x => x.id === cid(k)); return m && prepKind(m, m.name) !== "otro"; });
 // Si tiene de los dos: el que ya está puesto; si no, el de bebidas cuando pide alguna y el saldo para lo demás
 const bonoElige = l => l.find(b => b.id === bonoOn) || (ticketBebida() ? l.find(b => !b.saldo) : l.find(b => b.saldo)) || l[0] || null;
@@ -2302,7 +2306,8 @@ function bonoCubre(){   // qué bebidas del ticket paga: primero las más caras,
   const b = !invMode && !useNumber ? bonoDe($("#cust").value.trim()) : null, r = {b, n:0, c:0, max:0, gasta:0, por:{}}; if (!b) return r;
   if (b.saldo){   // paga lo que sea hasta donde llegue; por[k].r = lo que pone en la última unidad si no llega a pagarla entera
     if (bonoOn && bonoOn !== b.id) bonoOn = false;
-    let q = bonoQueda(b); const u = [...cart].flatMap(([k,c]) => { const m = menu.find(x => x.id === cid(k)), p = m ? cents(linP(m, c)) : 0; return p > 0 ? Array(c.qty).fill({k, c:p}) : []; }).sort((x,y) => y.c - x.c);
+    const u = [...cart].flatMap(([k,c]) => { const m = menu.find(x => x.id === cid(k)), p = m ? cents(linP(m, c)) : 0; return p > 0 ? Array(c.qty).fill({k, c:p}) : []; }).sort((x,y) => y.c - x.c);
+    const full = u.reduce((a,x) => a + x.c, 0); let q = Math.min(bonoQueda(b), full - dtoC(full));   // es su dinero: primero se quita el descuento y el saldo paga el resto
     r.max = u.length; if (bonoOn) u.forEach(x => { const v = Math.min(x.c, q); if (!v) return; q -= v; r.n++; r.c += v; const p = r.por[x.k] || (r.por[x.k] = {n:0, c:x.c}); if (v === x.c) p.n++; else p.r = v; });
     r.gasta = r.c; return r;
   }
@@ -2312,11 +2317,13 @@ function bonoCubre(){   // qué bebidas del ticket paga: primero las más caras,
   r.gasta = r.n; return r;
 }
 function renderBono(){
-  const x = bonoCubre(), q = x.b ? bonoQueda(x.b) : 0;
-  if (x.b && x.b.saldo){ setHTML($("#bonoBox"), `<div class="loyal ${x.n ? "on" : ""}"><span><b>Saldo de ${esc(x.b.nombre)}:</b> ${x.n ? `paga ${eurC(x.c)} · quedan ${eurC(q - x.c)}` : eurC(q)}</span>${x.max ? `<button type="button" class="btn small ${x.n ? "" : "primary"}">${x.n ? "Quitar" : "Usar el saldo"}</button>` : ""}</div>`); return; }
-  setHTML($("#bonoBox"), !x.b ? "" : `<div class="loyal ${x.n ? "on" : ""}"><span><b>Bono de ${esc(x.b.nombre)}:</b> ${x.n ? `paga ${x.n} · ${q - x.n === 1 ? "queda 1" : `quedan ${q - x.n}`}` : `${q === 1 ? "queda 1" : `quedan ${q}`}`}</span>${x.max ? `<button type="button" class="btn small ${x.n ? "" : "primary"}">${x.n ? "Quitar" : "Usar el bono"}</button>` : ""}</div>`);
+  const x = bonoCubre(), fila = (b, n, max, txt) => `<div class="loyal ${n ? "on" : ""}"><span><b>${b.saldo ? "Saldo" : "Bono"} de ${esc(b.nombre)}:</b> ${txt}</span>${max ? `<button type="button" class="btn small ${n ? "" : "primary"}" data-bono="${esc(b.id)}">${n ? "Quitar" : b.saldo ? "Usar el saldo" : "Usar el bono"}</button>` : ""}</div>`;
+  const pinta = (b, n, c, max) => { const q = bonoQueda(b), de = q - n; return fila(b, n, max, b.saldo ? n ? `paga ${eurC(c)} · quedan ${eurC(q - c)}` : eurC(q) : `${n ? `paga ${n} · ` : ""}${de === 1 ? "queda 1" : `quedan ${de}`}`); };
+  // Si tiene de los dos, salen los dos y se elige: en cada ticket se usa uno
+  const otro = x.b && bonosDe($("#cust").value).find(b => !b.saldo !== !x.b.saldo);
+  setHTML($("#bonoBox"), !x.b ? "" : [[x.b, x.n, x.c, x.max], ...(otro ? [[otro, 0, 0, otro.saldo ? cart.size : ticketBebida()]] : [])].sort((a,b) => !!a[0].saldo - !!b[0].saldo).map(f => pinta(...f)).join(""));
 }
-$("#bonoBox").addEventListener("click", e => { if (!e.target.closest("button")) return; bonoOn = bonoOn ? false : (bonoDe($("#cust").value.trim()) || {}).id || false; cobroDe = slug($("#cust").value.trim()); if (bonoOn) freeItemId = null; renderCart(); });
+$("#bonoBox").addEventListener("click", e => { const b = e.target.closest("[data-bono]"); if (!b) return; bonoOn = bonoOn === b.dataset.bono ? false : b.dataset.bono; cobroDe = slug($("#cust").value.trim()); if (bonoOn) freeItemId = null; renderCart(); });
 /* Descuento del pedido: un % o unos euros, con su motivo */
 let dtoOn = false, dtoPct = 0;
 function dtoC(base){ if (!dtoOn || invMode) return 0; const v = parseMoney($("#dtoEur").value); return Math.max(0, Math.min(base, $("#dtoEur").value.trim() ? (isNaN(v) ? 0 : cents(v)) : Math.round(base*dtoPct/100))); }
@@ -2353,7 +2360,7 @@ function cartTotal(){
   let full = 0, n = 0;
   cart.forEach((c,k) => { const m = menu.find(x => x.id === cid(k)); if (m){ full += c.qty*cents(linP(m, c)); n += c.qty; } });
   const fk = freeItemId && cartKey(freeItemId), freeM = fk ? menu.find(x => x.id === freeItemId) : null;
-  const disc = freeM ? cents(linP(freeM, cart.get(fk))) : 0, bono = bonoCubre().c, dto = dtoC(full - disc - bono);
+  const disc = freeM ? cents(linP(freeM, cart.get(fk))) : 0, bono = bonoCubre().c, sal = bonoOn && bonos.find(b => b.id === bonoOn)?.saldo, dto = dtoC(full - disc - (sal ? 0 : bono));
   const t = invMode ? 0 : Math.max(0, full - disc - bono - dto);
   return {t:t/100, n, full:full/100, disc:(disc + bono + dto)/100, dto};
 }
@@ -2434,7 +2441,7 @@ function renderCash(){
   const ch = r - tc, box = $("#changeBox");
   $("#tipRow").hidden = !(ch > 0);
   if (!(ch > 0)) $("#tipChk").checked = false;
-  $("#saldoRow").hidden = !(ch > 0) || useNumber || !$("#cust").value.trim(); if ($("#saldoRow").hidden) $("#saldoChk").checked = false;
+  $("#saldoRow").hidden = !(ch > 0) || useNumber || !slug($("#cust").value); if ($("#saldoRow").hidden) $("#saldoChk").checked = false;
   box.classList.toggle("short", ch < 0);
   box.firstElementChild.textContent = ch < 0 ? "Faltan" : "Vueltas";
   $("#changeAmt").textContent = eurC(Math.abs(ch));
@@ -2533,7 +2540,7 @@ function upCash(){
   box.classList.toggle("short", ch < 0);
   box.firstElementChild.textContent = ch < 0 ? "Faltan" : "Vueltas";
   box.lastElementChild.textContent = eurC(Math.abs(ch));
-  const sr = $("#upSaldoRow"); sr.hidden = !(ch > 0) || /^nº \d+$/i.test(g.name); if (sr.hidden) upSaldo = $("#upSaldo").checked = false;
+  const sr = $("#upSaldoRow"); sr.hidden = !(ch > 0) || !slug(g.name) || /^nº \d+$/i.test(g.name); if (sr.hidden) upSaldo = $("#upSaldo").checked = false;
 }
 $("#unpaidList").addEventListener("input", e => { if (e.target.id === "upRecv"){ upRecv = e.target.value; upCash(); } });
 $("#unpaidList").addEventListener("change", e => {
@@ -2803,6 +2810,9 @@ function fichaHTML(k, nombre){
     ${ti.length ? `<p>Tienda: ${ti.length} ${ti.length === 1 ? "pedido" : "pedidos"} · ${eurC(ti.reduce((a,o) => a + cents(o.total), 0))}</p>` : ""}
     ${v.length ? `<p class="hint">${v.slice(0, 12).map(x => `${dmy(x.t)} ${eurC(x.c)}`).join(" · ")}</p>` : ""}
     ${bs.filter(b => b.saldo).map(b => `<p><b>Saldo: ${eurC(bonoQueda(b))}</b></p>${Object.entries(b.cargas||{}).filter(([id, c]) => id.startsWith("dado-") && c > 0 && bonoQueda(b) >= c).map(([id, c]) => `<div class="row"><span class="hint">${eurC(c)} que ya había dado</span><button type="button" class="btn small ghost danger" data-saquita="${esc(id)}" data-bono="${esc(b.id)}">Quitar</button></div>`).join("")}`).join("")}
+    ${bs.filter(b => b.saldo).slice(0, 1).map(b => `<details class="fold" id="f-saldoReal"><summary><b>Corregir el saldo</b></summary><div class="addform">
+      <div class="field"><label for="saReal">Saldo de verdad (€)</label><input type="text" id="saReal" inputmode="decimal" autocomplete="off" placeholder="0,00"></div><button type="button" class="btn" data-sareal="${esc(b.id)}">Corregir</button>
+      <p class="hint" style="grid-column:1/-1">Solo cambia lo que le queda: no toca la caja ni las ventas. Si le devuelves dinero, apunta también la salida en Caja.</p></div></details>`).join("")}
     ${bs.filter(b => !b.saldo).map(b => `<p><b>Bono:</b> ${bonoQueda(b) === 1 ? "queda 1" : `quedan ${bonoQueda(b)}`} de ${b.total} · ${eur(b.precio)} el ${dmy(b.t)}</p>`).join("")}
     <details class="fold" id="f-saldoNuevo"><summary><b>Bono en euros</b></summary><div class="addform">
       <div class="field" style="grid-column:1/-1"><label for="saE">Cuánto (€)</label><input type="text" id="saE" inputmode="decimal" autocomplete="off" placeholder="20,00"></div>
@@ -2819,7 +2829,7 @@ function fichaHTML(k, nombre){
 }
 function renderFichas(){
   if ($("#fiLista").contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
-  const q = $("#fiBusca").value.trim(), k = slug(q), abierto = ["#f-bonoNuevo", "#f-saldoNuevo"].filter(x => $(x)?.open);
+  const q = $("#fiBusca").value.trim(), k = slug(q), abierto = ["#f-bonoNuevo", "#f-saldoNuevo", "#f-saldoReal"].filter(x => $(x)?.open);
   const con = new Set(bonos.filter(b => !b.anulado && bonoQueda(b) > 0).map(b => b.k)); $("#fiCount").textContent = con.size ? `${con.size} con bono` : "";
   const todos = new Map(clientes.map(c => [c.id, c.nombre])); bonos.forEach(b => { if (!todos.has(b.k)) todos.set(b.k, b.nombre); });
   let l = [...todos].map(([id, nombre]) => ({id, nombre})).filter(c => k ? c.id.includes(k) : con.has(c.id) || c.id === fiAbre).slice(0, 12);
@@ -2827,14 +2837,24 @@ function renderFichas(){
   setHTML($("#fiLista"), l.map(c => `<button type="button" class="firow" data-ficha="${esc(c.id)}" data-nom="${esc(c.nombre)}" aria-expanded="${fiAbre === c.id}"><b>${esc(c.nombre)}</b><span class="mins">${c.nueva && fiAbre !== c.id ? "Abrir ficha nueva" : con.has(c.id) ? "con bono" : ""}</span></button>${fiAbre === c.id ? fichaHTML(c.id, c.nombre) : ""}`).join("") || `<p class="hint">Escribe un nombre para ver su ficha o venderle un bono.</p>`);
   abierto.forEach(x => { if ($(x)) $(x).open = true; });
 }
+// El primero va con id fijo y «compra» (si ya existe, se suma): dos aparatos que lo abren a la vez no hacen dos bonos ni se pisan
 // Carga saldo. Cobrado ahora = un pedido ya entregado, para que sume en ventas y en la caja o en Bizum; «dado» = ya lo tenías, solo se apunta
 async function cargaSaldo(k, nombre, c, m){
-  const now = Date.now(), b = bonos.find(x => x.saldo && x.k === k && !x.anulado), bid = b ? b.id : db.collection("bonos").doc().id, oid = m === "dado" ? "dado-" + idNuevo() : db.collection("orders").doc().id;
+  const now = Date.now(), b = bonos.find(x => x.saldo && x.k === k && !x.anulado), bid = b ? b.id : "saldo-" + k, oid = m === "dado" ? "dado-" + idNuevo() : db.collection("orders").doc().id;
   if (m !== "dado") await writeOrQueue({k:"set", col:"orders", id:oid, data:{num:today().reduce((x,o) => Math.max(x, o.num||0), 0) + 1, customer:nombre, items:[{id:"bono", name:`Saldo de ${eurC(c)}`, group:"Bonos", station:"cocina", note:"", qty:1, price:c/100}], total:c/100, pay:m, metodo:m, received:c/100, change:0, propina:0, invitacion:null, status:"entregado", readyAt:now, deliveredAt:now, entregados:[], bonoVenta:bid, bonoCarga:c, createdAt:now, day:dayKey(now)}});
-  await writeOrQueue(b ? {k:"update", col:"bonos", id:bid, data:{cargas:{[oid]:c}}} : {k:"set", col:"bonos", id:bid, data:{k, nombre, saldo:true, total:0, t:now, cargas:{[oid]:c}, usos:{}}});
+  await writeOrQueue(b ? {k:"update", col:"bonos", id:bid, data:{cargas:{[oid]:c}}} : {k:"compra", col:"bonos", id:bid, data:{k, nombre, saldo:true, total:0, t:now, cargas:{[oid]:c}, usos:{}}});
 }
 $("#fiLista").addEventListener("click", e => {
-  const v = e.target.closest("[data-savende]"), q = e.target.closest("[data-saquita]");
+  const v = e.target.closest("[data-savende]"), q = e.target.closest("[data-saquita]"), cr = e.target.closest("[data-sareal]");
+  if (cr){   // la cifra estaba mal: se apunta la diferencia, así no pisa lo que gaste el otro aparato
+    const E = parseMoney($("#saReal").value), c = cents(E), k = fiAbre, dif = () => bonos.filter(b => b.saldo && b.k === k && !b.anulado).map(b => [b.id, (b.id === cr.dataset.sareal ? c : 0) - bonoQueda(b)]).filter(x => x[1]);   // si tiene dos (uno de cada aparato), se queda todo en uno
+    if (!(E >= 0) || c > 50000){ toast("Pon cuánto saldo tiene de verdad"); $("#saReal").focus(); return; }
+    if (!dif().length){ toast(`Ya tiene ${eurC(c)}`); return; }
+    confirmTap(cr, ["sareal", k, c].join("|"), `¿Dejarlo en ${eurC(c)}?`, async () => {
+      if (bonoVende) return; bonoVende = true; cr.disabled = true;
+      try { for (const [id, x] of dif()) await writeOrQueue({k:"update", col:"bonos", id, data:{cargas:{["ajuste-" + idNuevo()]:x}}}); document.activeElement && document.activeElement.blur(); toast(`Saldo corregido: ${eurC(c)}${enCola()}`); $("#fiLista")._h = null; renderFichas(); }
+      catch(err){ cr.disabled = false; toast(saveErrMsg(err, "No se pudo corregir.")); } finally { bonoVende = false; }
+    }); return; }
   if (q){ confirmTap(q, "sq" + q.dataset.saquita, "¿Quitar? Toca otra vez", async () => { try { await writeOrQueue({k:"update", col:"bonos", id:q.dataset.bono, data:{cargas:{[q.dataset.saquita]:0}}}); toast("Saldo quitado"); renderFichas(); } catch(err){ toast(saveErrMsg(err, "No se pudo quitar.")); } }); return; }
   if (!v) return;
   const E = parseMoney($("#saE").value), k = fiAbre, m = v.dataset.savende, c = cents(E), nombre = $(`[data-ficha="${CSS.escape(k)}"]`).dataset.nom;
@@ -3276,7 +3296,7 @@ function cancelaTarde(x){
 function noLlega(op){
   const l = op.k === "caja" ? [...op.movs.map(m => `${m.tipo === "salida" ? "Salida" : "Entrada"} de caja: ${m.concepto || "sin concepto"}, ${eur(m.importe)}${m.gastoId ? " (el gasto ya está en Gastos: aquí solo la salida)" : ""}`), ...op.props.map(p => `Propina: ${eur(p.importe)}`)]
     : op.k === "set" && ["gastos","deudas","fuerte","dinero"].includes(op.col) ? [`${op.data.concepto || op.data.nombre || "Apunte"}: ${eur(op.data.importe)}`] : op.k === "set" && op.col === "orders" ? [`Pedido de ${op.data.customer}: ${eur(op.data.total)}`]
-    : op.k === "update" && (op.data.pay || op.data.pagado !== undefined || ["anulado","cancelado"].includes(op.data.status)) ? [cobroTxt(op)] : op.col === "bonos" ? [`Bono de ${(crudo.bonos.find(b => b.id === op.id) || {}).nombre || "un cliente"}: revisa cuántas le quedan`] : [];
+    : op.k === "update" && (op.data.pay || op.data.pagado !== undefined || ["anulado","cancelado"].includes(op.data.status)) ? [cobroTxt(op)] : op.col === "bonos" ? [`Bono de ${(crudo.bonos.find(b => b.id === op.id) || op.data).nombre || "un cliente"}: revisa lo que le queda`] : [];
   if (l.length) avisaNoEnv(l);
 }
 $("#noEnviado").addEventListener("click", e => { if (e.target.closest("button")){ noEnv = []; lsSet("noEnviado", "[]"); renderNoEnv(); } });
@@ -3284,7 +3304,7 @@ renderNoEnv();
 function capa(col){   // los datos de la base con lo que está en cola encima
   const ops = outbox.filter(op => op.col === col); if (!ops.length) return crudo[col];
   const m = new Map(crudo[col].map(x => [x.id, x]));
-  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
+  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set" || (op.k === "compra" && col === "bonos" && !m.has(op.id))){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.cargas ? {cargas:{...v.cargas, ...op.data.cargas}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
   return [...m.values()];
 }
 function capaCaja(){
@@ -3337,8 +3357,8 @@ $("#v-pedidos").addEventListener("click", async e => {
   else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button")){ const id = e.target.closest("[data-fin]").dataset.fin; finOpen = finOpen === id ? null : id; renderFinished(); }
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
-    if (saldoGastado(o)){ toast(`${o.customer} ya ha gastado parte de ese saldo: no se puede anular`, 5000); return; }
-    const msg = `Pedido anulado${o && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
+    if (saldoGastado(o)){ toast(`${o.customer} ya ha gastado parte de ese saldo: no se puede anular. Corrígelo en su ficha (Dinero → Caja → Clientes y bonos)`, 5000); return; }
+    const sb = o && o.bonoId && bonos.find(b => b.id === o.bonoId && b.saldo), msg = `Pedido anulado${sb ? ` · vuelven ${eurC(o.bonoN)} a su saldo` : ""}${o && !(sb && !cents(o.total)) && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eur(o.total)) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
     const dev = devolverDe(o);
     try { if (o && shift && shift.open && (shift.movs || []).some(m => m.pedidos && m.pedidos.includes(o.id))) await cajaMovs(l => l.map(m => m.pedidos && m.pedidos.includes(o.id) ? {...m, importe:(cents(m.importe) - cents(o.total))/100, pedidos:m.pedidos.filter(x => x !== o.id)} : m).filter(m => !m.pedidos || m.pedidos.length));
