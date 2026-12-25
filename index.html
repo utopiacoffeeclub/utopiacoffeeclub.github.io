@@ -2517,7 +2517,7 @@ function renderUnpaid(){
           <div class="change" id="upChange"><span>Vueltas</span><b>0,00 €</b></div>
           <label class="check" id="upSaldoRow" hidden><input type="checkbox" id="upSaldo" ${upSaldo ? "checked" : ""}> Guardar las vueltas en su bono</label>`
         : `<div class="bizumbox">Bizum de <b>${eurC(tc)}</b> al <b>${fmtTel(bizumNum())}</b>. Pulsa cobrar cuando te llegue la notificación del banco.</div>`}
-        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
+        <button type="button" class="btn primary" data-upcharge="${esc(g0.k)}" data-tc="${tc}" ${tc ? "" : "disabled"} style="padding:14px;font-size:1.05rem">${tc ? `Cobrar ${eurC(tc)}${sel.length > 1 ? ` · ${sel.length} pedidos` : ""}` : "Marca algún pedido"}</button>
       </div>` : ""}
     </div>`;
   }).join("");
@@ -2621,6 +2621,8 @@ async function chargeGroup(g, btn){
   if (cobrando) return;
   const sel = upSelected(g); if (!sel.length) return;
   const m = upPay, tc = sel.reduce((s,x) => s + x.c, 0), de = t => sel.filter(x => x.tipo === t);
+  // mientras tecleaba no se repinta: si ha cambiado algo desde el otro aparato, el botón y las vueltas decían otra cantidad
+  if (btn.dataset.tc !== String(tc)){ if (document.activeElement) document.activeElement.blur(); renderUnpaid(); toast(`La cuenta ha cambiado: ahora son ${eurC(tc)}. Revísala`, 4000); return; }
   if (m === "efectivo"){
     if (!(shift && shift.open)){ toast("Abre la caja primero: el dinero tiene que entrar en el cuadre de hoy."); return; }
     const v = parseMoney(upRecv); if (upRecv.trim() && !isNaN(v) && cents(v) < tc){ toast(`Faltan ${eurC(tc - cents(v))}`); return; }
