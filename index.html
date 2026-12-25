@@ -3284,7 +3284,7 @@ renderNoEnv();
 function capa(col){   // los datos de la base con lo que está en cola encima
   const ops = outbox.filter(op => op.col === col); if (!ops.length) return crudo[col];
   const m = new Map(crudo[col].map(x => [x.id, x]));
-  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
+  ops.forEach(op => { if (op.k === "del") m.delete(op.id); else if (op.k === "set"){ if (!m.has(op.id)) m.set(op.id, {id:op.id, ...op.data}); } else if (m.has(op.id)){ const v = m.get(op.id); m.set(op.id, {...v, ...op.data, ...(op.data.usos ? {usos:{...v.usos, ...op.data.usos}} : {}), ...(op.data.cargas ? {cargas:{...v.cargas, ...op.data.cargas}} : {}), ...(op.data.monta ? {monta:{...v.monta, ...op.data.monta}} : {})}); } });
   return [...m.values()];
 }
 function capaCaja(){

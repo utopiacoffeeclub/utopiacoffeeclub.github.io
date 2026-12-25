@@ -57,4 +57,11 @@ module.exports = {
     a.equal((await dato(page, "insumos|leche")).unidad, "g"); a.match(await page.textContent(".toast"), /no se convierten/);
     await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200); a.match(await page.textContent('.icard:has([data-buy="leche"])'), /quedan 2 kg/); a.deepEqual(errors, []); await close();
   },
+  "sin red, cargar más saldo suma a lo que ya tenía y no lo tapa": async (lib, a) => {
+    const rows = lib.seedBase().concat([turno, {col:"bonos", id:"s1", data:{k:"pechis", nombre:"Pechis", saldo:true, total:0, t:n - 864e5, cargas:{m1:1000}, usos:{}}}]);
+    const {page, errors, close} = await lib.open({rows}); await page.fill("#cust", "Pechis"); await page.click("#venderBono"); await page.waitForTimeout(500); await page.context().setOffline(true);
+    await page.fill("#saE", "5"); await doble(page, '[data-savende="efectivo"]'); const t = async () => (await page.textContent("#fiLista")).replace(/\u00a0/g, " ");
+    a.match(await t(), /Saldo: 15,00 €/); await page.context().setOffline(false); await page.waitForTimeout(1500);
+    a.match(await t(), /Saldo: 15,00 €/); a.deepEqual(Object.values((await dato(page, "bonos|s1")).cargas), [1000, 500]); a.deepEqual(errors, []); await close();
+  },
 };
