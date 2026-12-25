@@ -29,6 +29,11 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [x] Dinero: `casaPiezas()` no descuenta las piezas de otras salidas de casa (traer dinero al cajón para completar el fondo, ingresos al banco, pagos) porque no se apuntan por piezas. Si el aviso «En casa solo hay…» falla por eso, apuntar piezas en esas salidas.
 - [x] Mostrador → «Esperando a la cafetera»: los pedidos SIN COBRAR no llevan la etiqueta (sí en «Para entregar»). Que salga «SIN COBRAR · X €» también ahí, para cobrar mientras se espera la bebida.
 - [ ] 🔒 Tienda abierta en Mostrador: cuando Laura termina un pedido el globo ya cambia, pero no suena. Preguntar a Mario si quiere que suene también ahí.
-- [ ] 🔒 `pedir.html`, tienda: si se corta la red justo después de llegar un pedido, el cliente podría repetirlo (en la cafetería ya no pasa). Propuesta escrita en `docs/mejoras/tienda_clave.sql`; falta el sí de Mario.
+- [x] `pedir.html`, tienda: repetir el envío tras un corte ya no duplica el pedido (v107, `supabase/tienda_clave.sql`).
 - [x] Mostrador → «Esperando a la cafetera» a 360 px: con la etiqueta «SIN COBRAR · X €», «Anular» se va solo a una línea de abajo y la tarjeta crece. Que la etiqueta baje bajo el nombre y «hace N min» y «Anular» sigan arriba, en la línea del número. (Visto el 22/12; elegida el 23/12 tras revisar las pantallas.)
 - [x] Almacén a 360–384 px: en la barra de apartados «Lista de la compra» sale cortada («Lista de la co») y no se ve que se pueda deslizar. Que quepan los cuatro apartados (también los de Dinero) sin cortar. (Elegida el 24/12 tras revisar las pantallas.)
+- [ ] 🔒 (25/12) «He olvidado la contraseña» en la entrada: hace falta el sí de Mario y un ajuste en Supabase.
+- [ ] 🔒 (25/12) Pagar con el saldo del bono lo pendiente de otro día o de la tienda: hoy solo lo de la caja abierta, porque la venta contaría dos veces.
+- [ ] 🔒 (25/12) Al corregir el Bizum de un cierre guardado, ¿baja también lo que tenía que haber en el cajón?
+- [ ] 🔒 (25/12) Pasar un bono a otro nombre si se escribió mal.
+- [ ] 🔒 (25/12) Fondo de cambio en Ajustes (hoy solo en la configuración inicial): cambiarlo recalcula cierres antiguos.
