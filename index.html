@@ -253,7 +253,6 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .group-h.mt{color:var(--matcha)}
 .prod.fr{background:var(--frio-soft)}
 .prod.hc{background:var(--cafe-soft)}
-.group-h.fr{color:var(--frio)}
 .group-h.hc{color:var(--cafe)}
 .prod .pn{font-weight:700;line-height:1.2}
 .prod .pp{font-family:var(--display);font-size:1.2rem;line-height:1.1;letter-spacing:.03em;color:var(--ink)}
@@ -1389,7 +1388,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 115</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 116</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -2223,23 +2222,29 @@ $("#otrosArchivar").addEventListener("click", e => {
   });
 });
 // Los 4 más vendidos de las últimas dos semanas, para no buscarlos en la carta
-/* Mostrador: edición limitada, matcha, bebidas calientes, bebidas frías (las que llevan hielo) y comida,
-   y dentro de cada grupo lo más vendido primero (últimos 60 días) */
+/* Mostrador: edición limitada, matcha, chai, café, bebidas calientes (choco, té…) y comida. Dentro de cada grupo,
+   lo más vendido primero (últimos 60 días) y las frías al final, en azul */
 const FOOD_RE = /reposter|boller|dulce|comida|tarta|cookie|galleta|salad/i;
+function seccionBebida(m){
+  const n = String(m.name || ""), cafe = Number(m.receta && m.receta.cafe) > 0;
+  if (/chai/i.test(n)) return "Chai";
+  if (!cafe && /choco|cacao|infusi|(^|\s)t[eé](\s|$)/i.test(n)) return "Bebidas calientes";
+  return cafe || prepKind(m, n) !== "otro" || /caf[eé]/i.test(n + " " + (m.group || "")) ? "Café" : "Bebidas calientes";
+}
 function mostradorGroups(avail){
   const sold = merge(records(Date.now() - 60*86400000)).productos;
   const pop = m => (sold[m.id] && sold[m.id].qty) || 0;
-  const g = new Map([["Edición limitada", []], ["Matcha", []], ["Bebidas calientes", []], ["Bebidas frías", []]]);
+  const g = new Map([["Edición limitada", []], ["Matcha", []], ["Chai", []], ["Café", []], ["Bebidas calientes", []]]);
   avail.forEach(m => {
     let k;
     if (m.especial) k = "Edición limitada";
     else if (/matcha/i.test(m.group || "") || /matcha/i.test(m.name)) k = "Matcha";
     else if (FOOD_RE.test(m.group || "")) k = m.group;
-    else k = hasIce(m, m.name) ? "Bebidas frías" : "Bebidas calientes";
+    else k = seccionBebida(m);
     if (!g.has(k)) g.set(k, []);
     g.get(k).push(m);
   });
-  for (const [k, l] of g){ if (!l.length){ g.delete(k); continue; } l.sort((a,b) => pop(b) - pop(a) || (a.order??0) - (b.order??0) || String(a.name).localeCompare(String(b.name))); }
+  for (const [k, l] of g){ if (!l.length){ g.delete(k); continue; } l.sort((a,b) => (k === "Edición limitada" ? 0 : !!hasIce(a, a.name) - !!hasIce(b, b.name)) || pop(b) - pop(a) || (a.order??0) - (b.order??0) || String(a.name).localeCompare(String(b.name))); }
   // Los apartados también van por lo más vendido; la edición limitada siempre arriba, destacada
   const base = [...g.keys()], tot = k => g.get(k).reduce((s, m) => s + pop(m), 0);
   const keys = base.slice().sort((a, b) => (b === "Edición limitada") - (a === "Edición limitada") || tot(b) - tot(a) || base.indexOf(a) - base.indexOf(b));
@@ -2263,10 +2268,10 @@ function renderMenuGrid(){
   const order = top.length ? ["Más pedidos", ...[...groups.keys()].filter(g => g !== "Más pedidos")] : [...groups.keys()];
   order.map(g => [groups.get(g), g]).forEach(([items, g]) => {
     const sp = g === "Edición limitada";
-    const mt = !sp && /matcha/i.test(g), fr = g === "Bebidas frías", hc = g === "Bebidas calientes";
-    html += `<div class="group-h ${sp?"sp":""} ${mt?"mt":""} ${fr?"fr":""} ${hc?"hc":""}">${esc(g)}</div><div class="grid">` + items.map(it => {
+    const mt = !sp && /matcha/i.test(g), hc = ["Chai", "Café", "Bebidas calientes"].includes(g);
+    html += `<div class="group-h ${sp?"sp":""} ${mt?"mt":""} ${hc?"hc":""}">${esc(g)}</div><div class="grid">` + items.map(it => {
       const q = cartQty(it.id);
-      return `<button type="button" class="prod ${it.station==="cocina"?"cocina":""} ${it.especial?"sp":(/matcha/i.test(it.group||"") || /matcha/i.test(it.name) ? "mt" : fr ? "fr" : hc ? "hc" : "")}" data-add="${it.id}" aria-label="Añadir ${esc(it.name)}">
+      return `<button type="button" class="prod ${it.station==="cocina"?"cocina":""} ${it.especial?"sp":(/matcha/i.test(it.group||"") || /matcha/i.test(it.name) ? "mt" : hc ? hasIce(it, it.name) ? "fr" : "hc" : "")}" data-add="${it.id}" aria-label="Añadir ${esc(it.name)}">
         <span class="pn">${esc(it.name)}</span><span class="pp">${eur(it.price)}</span>${q?`<span class="badge">${q}</span>`:""}</button>`;
     }).join("") + `</div>`;
   });
