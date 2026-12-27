@@ -268,6 +268,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .ordl{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .ordl span{flex:1;min-width:0;overflow-wrap:anywhere}
 .ordl.sec{margin-top:14px}.ordl.sec span{font-family:var(--display);font-size:1.3rem;letter-spacing:.04em;color:var(--ink)}
+.ordl .sw{min-height:44px;min-width:128px}
 .ordl .btn{min-width:48px;min-height:44px;padding:4px}
 #opc .pie{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0 18px;margin-bottom:-18px}
 
@@ -1412,7 +1413,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 118</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 119</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -2323,7 +2324,7 @@ function opProducto(id){
     <div class="field"><label for="opS">Sección del Mostrador</label><select id="opS">${secs.map(x => `<option${x === act ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
     ${m.especial ? `<p class="hint">Mientras sea edición limitada, sale en ese apartado.</p>` : ""}
     <button type="button" class="btn primary" id="opGuarda">Guardar</button>
-    <button type="button" class="btn" data-op="agotado">${isOn(m) ? "Marcar como agotado" : "Volver a ponerlo"}</button>
+    <button type="button" class="btn" data-op="agotado">${isOn(m) ? "Desactivar (agotado)" : "Activar"}</button>
     <button type="button" class="btn" data-op="especial">${m.especial ? "Quitar de edición limitada" : "Pasar a edición limitada"}</button>
     <button type="button" class="btn" data-op="receta">Receta y más</button>
     <button type="button" class="btn ghost" data-op="cierra">Cerrar</button></div>`);
@@ -2332,10 +2333,19 @@ function opGeneral(){
   opProd = null; const off = menu.filter(m => !isOn(m));
   opPinta(`<h2>Carta del Mostrador</h2><div class="lista">
     <button type="button" class="btn primary" data-op="nuevo">Nuevo producto</button>
+    <button type="button" class="btn" data-op="activos">Activar o desactivar productos</button>
     <button type="button" class="btn" data-op="orden">Reorganizar</button>
     <button type="button" class="btn" data-op="carta">Ver toda la carta</button>
     ${off.length ? `<div><p class="lbl">Agotados: toca para volver a ponerlos</p><div class="chips">${off.map(m => `<button type="button" class="chip" data-opon="${m.id}">${esc(m.name)}</button>`).join("")}</div></div>` : ""}
     <button type="button" class="btn ghost" data-op="cierra">Cerrar</button></div>`);
+}
+// Lista con todos, activos o no, en su sección: se tocan varios seguidos y nada cambia de sitio
+function opActivos(){
+  const y = $("#opc").scrollTop;
+  opPinta(`<h2>Activar o desactivar</h2><p class="hint">Lo desactivado no sale en el Mostrador ni en el QR.</p>
+    ${[...mostradorGroups(menu)].map(([g, l]) => `<div class="ordl sec"><span>${esc(g)}</span></div>` + l.map(m => `<div class="ordl"><span>${esc(m.name)}</span><button type="button" class="sw" data-opsw="${m.id}" aria-pressed="${isOn(m)}" aria-label="${esc(m.name)}">${isOn(m) ? "Activo" : "Desactivado"}</button></div>`).join("")).join("")}
+    <div class="lista pie"><button type="button" class="btn primary" data-op="cierra">Listo</button></div>`);
+  $("#opc").scrollTop = y;
 }
 function opReorganiza(){
   const y = $("#opc").scrollTop;
@@ -2355,6 +2365,8 @@ $("#opc").addEventListener("click", async e => {
     const sube = mv.dataset.sube !== undefined, [t, ...x] = (sube ? mv.dataset.sube : mv.dataset.baja).split("|"), k = x.join("|"), l = t === "s" ? opOrden : opOrden.find(g => g[1].includes(k))[1], i = t === "s" ? l.findIndex(g => g[0] === k) : l.indexOf(k), j = i + (sube ? -1 : 1);
     if (j >= 0 && j < l.length){ [l[i], l[j]] = [l[j], l[i]]; opReorganiza(); } return;
   }
+  const sw = e.target.closest("[data-opsw]");
+  if (sw){ const x = menu.find(q => q.id === sw.dataset.opsw); if (!x) return; sw.disabled = true; await setAvail(x.id, !isOn(x)); renderMenuGrid(); if ($("#opc").open && $("#opc [data-opsw]")) opActivos(); return; }
   if (on){ await setAvail(on.dataset.opon, true); renderMenuGrid(); if ($("#opc").open) opGeneral(); return; }
   if (e.target.closest("#opGuarda")){
     const name = $("#opN").value.trim(), price = parsePrice($("#opP").value), sec = $("#opS").value; if (!m || !db) return;
@@ -2368,6 +2380,7 @@ $("#opc").addEventListener("click", async e => {
   else if (op === "agotado" && m){ opCierra(); await setAvail(id, !isOn(m)); renderMenuGrid(); }
   else if (op === "especial" && m){ opCierra(); try { await db.collection("menu").doc(id).update({especial:!m.especial}); toast(m.especial ? "Vuelve a la carta normal" : "Ahora es edición limitada"); renderMenuGrid(); } catch(err){ toast(saveErrMsg(err, "No se pudo cambiar.")); } }
   else if (op === "receta" && m){ opCierra(); openRecipes.add(id); goView("carta"); setTimeout(() => { renderAjustes(); const x = document.getElementById(`m-${id}-name`); if (x) x.closest(".pcard").scrollIntoView({behavior:"smooth", block:"start"}); }, 150); }
+  else if (op === "activos") opActivos();
   else if (op === "carta"){ opCierra(); goView("carta"); }
   else if (op === "nuevo"){ opCierra(); goView("carta"); setTimeout(() => { $("#f-addprod").open = true; $("#f-addprod").scrollIntoView({behavior:"smooth", block:"start"}); $("#nName").focus({preventScroll:true}); }, 150); }
   else if (op === "orden"){ opOrden = [...mostradorGroups(menu.filter(isOn))].map(([k, l]) => [k, l.map(x => x.id)]); opReorganiza(); }
