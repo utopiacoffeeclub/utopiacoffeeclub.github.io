@@ -276,7 +276,7 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
 
   <!-- Carta -->
   <div id="vMenu" hidden>
-    <p class="intro"><img class="bimbo" data-b="portada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="104" height="117" alt="" decoding="async" fetchpriority="low">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <p class="intro"><img class="bimbo" data-b="portada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="104" height="117" alt="" decoding="async" fetchpriority="low">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Se paga allí, en efectivo</span></p>
     <ol class="pasos" id="pasos" aria-label="Pasos para pedir"><li>1. Elige</li><li>2. A tu gusto</li><li>3. Pide</li></ol>
     <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
@@ -292,8 +292,8 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
         <select id="hora"></select></div>
       <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
       <p class="note" id="limit" role="status" hidden></p>
-      <p class="note" id="payNote">Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.</p>
-      <p class="legal"><span id="legalNom">Tu nombre se usa para llamarte al recoger el pedido y para llevar la cuenta de tus visitas.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="note" id="payNote">Cuando lo envíes, acércate al mostrador y dinos tu nombre. Se paga allí, en efectivo, y nos ponemos con tu pedido.</p>
+      <p class="legal"><span id="legalNom">Usamos tu nombre para llamarte cuando esté listo y para contar tus visitas.</span> <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
       <p class="err" id="err" role="alert" hidden></p>
       <button type="button" class="btn" id="order">Hacer pedido</button>
       <div id="payChoice" class="paysel" hidden><button type="button" id="payAlt"></button></div>
@@ -399,15 +399,15 @@ const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
 const tel9 = t => String(t||"").replace(/^(00)?34(?=\d{9}$)/, "");   // sin el prefijo de España
 const fmtTel = t => tel9(t).replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
-const PAGO_HORA = "Si pagas antes, lo preparamos para esa hora. Si pagas al llegar, puede que lo preparemos en ese momento.";
+const PAGO_HORA = "Si te pasas a pagar antes, lo tendremos para esa hora. Si prefieres pagar al llegar, puede que tengas que esperar un poquito.";
 function renderPay(){
   const conHora = !!Number($("#hora").value);
   // El efectivo es la forma de pago normal; Bizum queda como última opción, discreta, debajo del botón
   $("#payChoice").hidden = !bizum;
   if (!bizum) metodo = "efectivo";
-  $("#payPill").textContent = "Pago en caja · efectivo";
+  $("#payPill").textContent = "Se paga allí, en efectivo";
   $("#payAlt").textContent = metodo === "bizum" ? "Mejor pago en efectivo en caja" : "¿No llevas efectivo? Pagar por Bizum";
-  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al pedir te damos el número y el importe. ' + (conHora ? "Cuando nos llegue, queda apuntado para esa hora." : "Empezamos a prepararlo en cuanto nos llegue.") : conHora ? "Pagas en caja en efectivo. " + PAGO_HORA : "Pásate por caja a pagar en efectivo. Empezamos a prepararlo en cuanto pagas.";
+  $("#payNote").innerHTML = metodo === "bizum" ? '<span class="paybadge">Pagarás por Bizum</span> Al enviarlo te damos el número y el importe. ' + (conHora ? "Cuando nos llegue, queda apuntado para esa hora." : "Cuando nos llegue, nos ponemos con tu pedido.") : conHora ? "Se paga en el mostrador, en efectivo. " + PAGO_HORA : "Cuando lo envíes, acércate al mostrador y dinos tu nombre. Se paga allí, en efectivo, y nos ponemos con tu pedido.";
 }
 
 /* Espera real, hora de recogida, sellos y repetir el último pedido */
@@ -631,9 +631,9 @@ function showStatus(s){
     box = `<div class="big pay"><b>Haz un Bizum de ${eur(s.total)}</b>
       <div class="bz"><span>Al número</span><strong>${fmtTel(s.bizum)}</strong><button type="button" class="copy" data-copy="${tel9(s.bizum)}">Copiar</button></div>
       <div class="bz"><span>Importe</span><strong>${eur(s.total)}</strong><button type="button" class="copy" data-copy="${String(Number(s.total).toFixed(2)).replace(".", ",")}">Copiar</button></div>
-      Pon «${esc(s.customer)}» en el concepto. ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "En cuanto nos llegue, empezamos a prepararlo."} ¿Prefieres efectivo? Dilo en caja.</div>`;
+      Pon «${esc(s.customer)}» en el concepto. ${s.recoger ? "Cuando nos llegue, queda apuntado para esa hora." : "Cuando nos llegue, nos ponemos con tu pedido."} ¿Prefieres efectivo? Dilo en caja.</div>`;
   }
-  else if (st === "porcobrar") box = `<div class="big pay"><b>Pasa por caja a pagar</b>${eur(s.total)} en efectivo. Di tu nombre al llegar.${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
+  else if (st === "porcobrar") box = `<div class="big pay"><b>Te esperamos en el mostrador</b>Dinos tu nombre al llegar. Son ${eur(s.total)} en efectivo${s.recoger ? "." : " y nos ponemos con tu pedido."}${s.recoger ? `<br>${PAGO_HORA}` : ""}${cola ? `<br>${cola}` : ""}</div>`;
   else if (st === "nuevo") box = `<div class="big prep">${bimbo("espera")}<b>${s.recoger ? "Pedido apuntado" : "Lo estamos preparando"}</b>${cola ? `<strong>${cola}.</strong><br>` : ""}Te avisamos aquí cuando esté listo. Puedes dejar esta pantalla abierta.${debe}</div>`;
   else if (st === "listo") box = `<div class="big ready">${bimbo("listo")}<b>¡Tu pedido está listo!</b>Recógelo en el mostrador.${debe}</div>`;
   else if (st === "entregado") box = `<div class="big prep">${bimbo("entregado")}<b>¡Que lo disfrutes!</b>Gracias por venir a Utopía.</div>`;

@@ -17,7 +17,7 @@ module.exports = {
     await cambia(page, {franjas:[{t:T + 600e3, hora:"11:10", llena:false}]}); await vuelve(page);
     a.match(await page.textContent("#aviso"), /\d\d:\d\d.*ya no/); await page.click("#order"); await page.waitForTimeout(300);
     a.equal(await page.evaluate(() => __fake.pedidos.length), 0, "se ha pedido sin hora"); a.match(await page.textContent("#err"), /hora/);
-    await page.selectOption("#hora", ""); a.match(await page.textContent("#payNote"), /en cuanto pagas/); await page.click("#order"); await page.waitForTimeout(300); a.equal(await page.evaluate(() => __fake.pedidos.length), 1);
+    await page.selectOption("#hora", ""); a.match(await page.textContent("#payNote"), /nos ponemos con tu pedido/); await page.click("#order"); await page.waitForTimeout(300); a.equal(await page.evaluate(() => __fake.pedidos.length), 1);
     a.deepEqual(errors, []); await close();
   },
   "si el servidor rechaza la hora, hay que elegir otra": async (lib, a) => {

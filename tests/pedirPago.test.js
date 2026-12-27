@@ -6,8 +6,8 @@ const pide = async (page, bizum) => { await page.click('[data-inc="cafe-solo"]')
 module.exports = {
   "para una hora y en efectivo: explica qué pasa si pagas antes o al llegar": async (lib, a) => {
     const {page, errors, close} = await abrir(lib, {carta}); await pide(page);
-    a.match(await page.textContent("#payNote"), /pagas antes/); await page.click("#order"); await page.waitForTimeout(300);
-    a.match(plano(await page.textContent("#sBox")), /Para las.*3,95 € en efectivo.*pagas antes/); a.deepEqual(errors, []); await close();
+    a.match(await page.textContent("#payNote"), /pagar antes/); await page.click("#order"); await page.waitForTimeout(300);
+    a.match(plano(await page.textContent("#sBox")), /Para las.*3,95 € en efectivo.*pagar antes/); a.deepEqual(errors, []); await close();
   },
   "para una hora y por Bizum: no promete empezar en cuanto llegue": async (lib, a) => {
     const {page, errors, close} = await abrir(lib, {carta, bizum:"600111222"}); await pide(page, true);
