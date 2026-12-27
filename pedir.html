@@ -63,7 +63,7 @@ h2{font-family:var(--display);font-weight:400;color:var(--ink);font-size:1.8rem;
 h2::after{content:"";flex:1;height:1px;background:var(--ink);opacity:.55}
 .espera{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;padding:10px 0;border-block:1px solid var(--line);text-align:center;font-weight:600;font-size:1.1rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .espera::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--reloj) center/contain no-repeat;mask:var(--reloj) center/contain no-repeat}
-.aviso{position:sticky;top:8px;z-index:6;margin:10px 0;padding:12px 16px;border-radius:var(--r);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn),var(--sh2);color:var(--text);font-weight:600}
+.aviso{position:sticky;top:52px;z-index:6;margin:10px 0;padding:12px 16px;border-radius:var(--r);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn),var(--sh2);color:var(--text);font-weight:600}
 .sellos{margin:12px 0 0;padding:12px 12px 14px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh1);text-align:center;font-size:1rem;line-height:1.25}
 .sellos div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 .sellos b{font-weight:600}
@@ -91,6 +91,23 @@ h2::after{content:"";flex:1;height:1px;background:var(--ink);opacity:.55}
 .chips{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 6px}
 .chips button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 14px;font-size:1rem;font-weight:600;color:var(--muted)}
 .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+/* Guía de cada bebida: una línea de ayuda, opciones a un toque y una nota. Va debajo del producto, sin ventanas */
+.guia{grid-column:1/-1;display:grid;gap:8px;padding:2px 0 12px}
+.guia .chips{padding:0}
+.guia .chips button:disabled{opacity:.4}
+.guia label{font-size:1rem;font-weight:500;color:var(--muted)}
+.guia input[type=text]{padding:10px 12px;font-size:1.05rem}
+.notita{grid-column:1/-1;justify-self:start;border:0;background:none;padding:4px 0;min-height:44px;text-align:left;font-size:1rem;color:var(--muted);overflow-wrap:anywhere}
+.notita u{color:var(--ink);text-underline-offset:3px}
+#repaso .li{border-bottom:1px solid var(--line);padding:6px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:baseline}
+#repaso .li>b{font-weight:600;font-size:1.15rem;overflow-wrap:anywhere}
+#repaso .li>span{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+/* Los tres pasos, siempre a la vista arriba */
+.pasos{position:sticky;top:0;z-index:5;list-style:none;margin:10px 0 0;padding:8px 0;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pasos li{border-top:3px solid var(--line);padding-top:4px;text-align:center;font-size:1rem;line-height:1.2;font-weight:600;color:var(--muted)}
+.pasos li.on{border-color:var(--ink)}
+.pasos [aria-current]{color:var(--ink)}
+#checkout{scroll-margin-top:56px}
 .card{background:var(--surface);border-radius:var(--r-l);box-shadow:var(--sh1);padding:20px 16px;display:grid;gap:14px;margin-top:28px}
 .card>div>label{display:block;margin-bottom:-6px}
 #horaBox label{margin-bottom:8px}
@@ -115,6 +132,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-width:2p
 @media (prefers-reduced-motion:reduce){.bar,.big,.sheetbg{animation:none!important}.bar{transition:none}.step button,.btn,.bar button,.copy{transition:none}}
 .bar span{flex:1;font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .bar button{border:0;border-radius:var(--r);background:var(--bg);color:var(--ink);font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;padding:0 24px;min-height:48px;transition:transform .14s var(--ease)}
+.bar span small{display:block;font-size:.95rem;font-weight:500;opacity:.85}
 .closed{text-align:center;margin-top:28px}
 .closed b{display:block;font-family:var(--display);font-weight:400;font-size:2rem;color:var(--ink);letter-spacing:.05em}
 /* Estado del pedido */
@@ -259,12 +277,15 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
   <!-- Carta -->
   <div id="vMenu" hidden>
     <p class="intro"><img class="bimbo" data-b="portada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="104" height="117" alt="" decoding="async" fetchpriority="low">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Pago en caja · solo efectivo</span></p>
+    <ol class="pasos" id="pasos" aria-label="Pasos para pedir"><li>1. Elige</li><li>2. A tu gusto</li><li>3. Pide</li></ol>
     <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
     <div class="sellos" id="sellos" hidden></div>
     <div id="repetir" hidden></div>
     <div id="menu"></div>
     <div class="card" id="checkout" hidden>
+      <div class="total" style="font-size:1.6rem"><span>Repasa tu pedido</span></div>
+      <div id="repaso"></div>
       <div><label for="name">Tu nombre</label></div>
       <input type="text" id="name" maxlength="30" autocomplete="given-name" placeholder="Te llamaremos por este nombre" enterkeyhint="send">
       <div id="horaBox" hidden><label for="hora">¿Cuándo lo recoges?</label>
@@ -346,7 +367,7 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
 <div id="psheet" class="sheetbg" hidden></div>
 <div class="bar" id="shopBar" hidden><span id="shopBarTxt"></span><button type="button" id="shopToCheckout">Ver pedido</button></div>
 
-<div class="bar" id="bar" hidden><span id="barTxt"></span><button type="button" id="toCheckout">Pedir</button></div>
+<div class="bar" id="bar" hidden><span><span id="barTxt"></span><small>Siguiente: repasar y pedir</small></span><button type="button" id="toCheckout">Seguir</button></div>
 
 <script src="config.js"></script>
 <script src="rpc.js"></script>
@@ -417,7 +438,7 @@ function renderExtra(data){
   $("#repetir").innerHTML = l.length ? `<button type="button" class="btn ghost">Repetir: ${l.map(i => `${Number(i.qty)||1}× ${esc(products.find(p => p.id === i.id).name)}`).join(", ")}</button>` : "";
 }
 function ultimo(){ let l = []; try { l = JSON.parse(ls.get("utopia_ultimo") || "[]") || []; } catch(e){} return Array.isArray(l) ? l.filter(i => i && products.some(p => p.id === i.id)) : []; }
-$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; ultimo().forEach(i => { const c = cart.get(i.id), ya = c ? c.qty : 0, q = Math.min(MAX_UNO - ya, MAX_TOTAL - cartInfo().n, Math.max(1, Number(i.qty)||1)); if (q > 0) cart.set(i.id, {qty:ya + q, note:c ? c.note : String(i.note||"")}); }); sinAviso(); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); });
+$("#repetir").addEventListener("click", e => { if (!e.target.closest("button")) return; ultimo().forEach(i => { const c = cart.get(i.id), ya = c ? c.qty : 0, q = Math.min(MAX_UNO - ya, MAX_TOTAL - cartInfo().n, Math.max(1, Number(i.qty)||1)); if (q > 0){ cart.set(i.id, {qty:ya + q, note:c ? c.note : String(i.note||"")}); abreGuia(i.id); } }); sinAviso(); renderMenu(); $("#checkout").scrollIntoView({behavior:"smooth", block:"start"}); });
 $("#hora").addEventListener("change", () => { sinAviso(); $("#err").hidden = true; renderPay(); });
 
 function show(v){ ["vMenu","vClosed","vStatus"].forEach(x => $("#"+x).hidden = x !== v); $("#loading").hidden = true; $("#retry").hidden = true; $("#"+v).querySelectorAll("img[data-b]:not([data-falla])").forEach(i => ponBimbo(i)); renderBar(); }
@@ -442,9 +463,9 @@ async function loadMenu(){
   if (error || !data){ sinCarta(); return; }
   pintaCarta(data);
 }
-let cartaK = "", repuesto = false;
+let cartaK = "", repuesto = false, guia = null;
 // Lo que estaba a medio pedir sigue ahí si se cierra la pestaña (3 horas; otro día se empieza de cero)
-try { const g = JSON.parse(ls.get("utopia_cesta") || "null"); if (g && Date.now() - g.t < 3*3600000) g.c.forEach(([id, c]) => { const q = Math.min(10, Math.floor(Number(c.qty))); if (q > 0) cart.set(id, {qty:q, note:String(c.note || "")}); }); } catch(e){}
+try { const g = JSON.parse(ls.get("utopia_cesta") || "null"); if (g && Date.now() - g.t < 3*3600000) g.c.forEach(([id, c]) => { const q = Math.min(10, Math.floor(Number(c.qty))); if (q > 0) cart.set(id, {qty:q, note:String(c.note || "")}); }); if (cart.size) guia = {id:[...cart.keys()].pop(), en:"menu"}; } catch(e){}
 function pintaCarta(data){
   if (!data.abierto){ show("vClosed"); return; }
   const antes = products, fuera = [], k = JSON.stringify(data.productos || []);
@@ -457,23 +478,53 @@ function pintaCarta(data){
   renderExtra(data); if ($("#vMenu").hidden) show("vMenu"); else renderBar();
 }
 const MAX_UNO = 10, MAX_TOTAL = 20;   // los mismos límites que pone la base de datos
+/* Guía por producto. La nota es un solo texto (60 letras, el límite de la base): las opciones tocadas y lo que escriba, separado por comas */
+const MAX_NOTA = 60;
+// guia: la única abierta: {id, en:"menu"|"repaso"}
+const abreGuia = (id, en = "menu") => { guia = {id, en}; };
+const esDulce = p => /reposter/i.test(p.group) || /cookie|galleta|cake|tarta|roll|bizcocho|brownie/i.test(p.name);
+const llevaLeche = p => /latte|matcha|chai|choco|mocc?a|cortado|capp?uc|flat white|con leche/i.test(p.name);
+const opciones = p => [llevaLeche(p) && !/\bcoco\b/i.test(p.name) && "Leche de coco", !/choco|chai|mocc?a/i.test(p.name) && "Sin azúcar", p.frio && "Sin hielo", p.frio && "Poco hielo"].filter(Boolean);
+const partes = (p, c) => { const op = opciones(p), l = String(c.note || "").split(", ").filter(Boolean); return {tags:l.filter(x => op.includes(x)), libre:l.filter(x => !op.includes(x)).join(", ")}; };
+const junta = (tags, libre) => [...tags, libre].filter(Boolean).join(", ");
+const ejemplo = (p, q) => q > 1 ? (llevaLeche(p) && !/\bcoco\b/i.test(p.name) ? "Por ejemplo: uno con leche de coco y otro normal" : "Por ejemplo: uno sin azúcar y otro normal")
+  : llevaLeche(p) && !/\bcoco\b/i.test(p.name) ? "O escríbelo: con leche de coco, templado…" : p.frio ? "O escríbelo: con poco hielo…" : "O escríbelo: corto de café…";
+const con = (tags, t) => [...tags.filter(x => !(/hielo/.test(x) && /hielo/.test(t))), t];   // sin hielo y poco hielo no van juntos
+const cabe = (tags, t, libre) => junta(con(tags, t), libre).length <= MAX_NOTA;
+function guiaHTML(p, c, en){
+  if (!c || !c.qty || esDulce(p)) return "";
+  if (!guia || guia.id !== p.id || guia.en !== en) return `<button type="button" class="notita" data-guia="${p.id}">${c.note ? `${esc(c.note)} · <u>Cambiar</u>` : "<u>Añadir nota</u>"}</button>`;
+  const {tags, libre} = partes(p, c);
+  return `<div class="guia"><label for="nota-${p.id}">${c.qty > 1 ? `Para los ${c.qty}. Si los quieres distintos, escríbelo` : "¿Cómo lo quieres? Si va normal, sigue sin más"}</label>
+    <span class="chips">${opciones(p).map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${tags.includes(t)}"${tags.includes(t) || cabe(tags, t, libre) ? "" : " disabled"}>${t}</button>`).join("")}</span>
+    <input type="text" id="nota-${p.id}" data-libre="${p.id}" value="${esc(libre)}" maxlength="${Math.max(0, MAX_NOTA - (tags.length ? junta(tags, "").length + 2 : 0))}" placeholder="${ejemplo(p, c.qty)}" autocomplete="off" enterkeyhint="done"></div>`;
+}
+function renderRepaso(){
+  $("#repaso").innerHTML = [...cart].map(([id, c]) => { const p = products.find(x => x.id === id); return p ? `<div class="li"><b>${c.qty}× ${esc(p.name)}</b><span>${eur(c.qty * Number(p.price))}</span>${guiaHTML(p, c, "repaso")}</div>` : ""; }).join("");
+}
+const guardaCesta = () => { if (cart.size) ls.set("utopia_cesta", JSON.stringify({t:Date.now(), c:[...cart]})); else ls.del("utopia_cesta"); };
+// Paso 1 sin nada, 2 con algo elegido, 3 con el repaso delante
+function pintaPasos(){ const k = !cart.size ? 0 : $("#bar").classList.contains("fuera") ? 2 : 1; [...$("#pasos").children].forEach((li, i) => { li.classList.toggle("on", i <= k); if (i === k) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); }); }
 function renderMenu(){
+  if (guia && !cart.has(guia.id)) guia = null;
   const groups = new Map(), n = cartInfo().n;
   products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
     .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
-  const foco = $("#menu").contains(document.activeElement) ? {...document.activeElement.dataset} : null;
+  const act = document.activeElement, zona = ["#menu", "#repaso"].find(z => $(z).contains(act)), foco = zona ? {...act.dataset} : null, cur = foco && foco.libre ? [act.selectionStart, act.selectionEnd] : null, escrito = cur && act.value;
   $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
     return `<div class="item${q ? " has" : ""}"><span class="n"><span class="nm">${esc(p.name)}</span><i></i><span class="p">${eur(p.price)}</span></span>
       <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}"${q >= MAX_UNO || n >= MAX_TOTAL ? " disabled" : ""}>+</button></span>
-      ${q && p.frio ? `<span class="chips">${["Sin hielo","Poco hielo"].map(t => `<button type="button" data-note="${p.id}" data-t="${t}" aria-pressed="${c.note === t}">${t}</button>`).join("")}</span>` : ""}
+      ${guiaHTML(p, c, "menu")}
     </div>`;
   }).join("")).join("");
-  if (foco){   // al repintar, el foco vuelve al mismo producto (si no, se iría al principio de la página)
-    const id = foco.inc || foco.dec || foco.note, b = [...$("#menu").querySelectorAll("button:not(:disabled)")], q = f => b.find(f);
-    (q(x => foco.note ? x.dataset.note === id && x.dataset.t === foco.t : foco.dec ? x.dataset.dec === id : x.dataset.inc === id) || q(x => x.dataset.inc === id || x.dataset.dec === id))?.focus({preventScroll:true});
+  renderRepaso();
+  if (cur){ const i = $(`${zona} [data-libre]`); if (i && i.dataset.libre === foco.libre){ i.value = escrito; i.focus({preventScroll:true}); i.setSelectionRange(...cur); } }
+  else if (foco){   // al repintar, el foco vuelve al mismo producto (si no, se iría al principio de la página)
+    const id = foco.inc || foco.dec || foco.note || foco.guia, b = [...$(zona).querySelectorAll("button:not(:disabled)")], q = f => b.find(f);
+    (q(x => foco.note ? x.dataset.note === id && x.dataset.t === foco.t : foco.dec ? x.dataset.dec === id : x.dataset.inc === id) || q(x => x.dataset.inc === id || x.dataset.dec === id || x.dataset.note === id))?.focus({preventScroll:true});
   }
-  if (cart.size) ls.set("utopia_cesta", JSON.stringify({t:Date.now(), c:[...cart]})); else ls.del("utopia_cesta");
+  guardaCesta();
   const lleno = [...cart.values()].some(c => c.qty >= MAX_UNO);
   $("#limit").hidden = !(n >= MAX_TOTAL || lleno);
   $("#limit").textContent = n >= MAX_TOTAL ? "Como mucho 20 en total por pedido. Si necesitas más, pide en el mostrador." : "Como mucho 10 de cada cosa por pedido.";
@@ -486,17 +537,27 @@ function renderBar(){
   $("#barTxt").textContent = `${n} ${n === 1 ? "producto" : "productos"} · ${eur(t)}`;
   $("#checkout").hidden = !n;
   $("#total").textContent = eur(t);
+  pintaPasos();
 }
-$("#menu").addEventListener("click", e => {
-  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), nt = e.target.closest("[data-note]");
-  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < MAX_UNO && cartInfo().n < MAX_TOTAL) c.qty++; if (c.qty) cart.set(inc.dataset.inc, c); }
+["menu","repaso"].forEach(en => { $("#" + en).addEventListener("click", e => {
+  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), nt = e.target.closest("[data-note]"), g = e.target.closest("[data-guia]");
+  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < MAX_UNO && cartInfo().n < MAX_TOTAL) c.qty++; if (c.qty){ cart.set(inc.dataset.inc, c); abreGuia(inc.dataset.inc); } }
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
-  else if (nt){ const c = cart.get(nt.dataset.note); if (c) c.note = c.note === nt.dataset.t ? "" : nt.dataset.t; }
+  else if (nt){ const c = cart.get(nt.dataset.note), p = products.find(x => x.id === nt.dataset.note), t = nt.dataset.t; if (!c || !p) return;
+    let {tags, libre} = partes(p, c); if (!tags.includes(t) && !cabe(tags, t, libre)) return;
+    tags = tags.includes(t) ? tags.filter(x => x !== t) : con(tags, t); c.note = junta(tags, libre); }
+  else if (g) abreGuia(g.dataset.guia, en);
   else return;
   sinAviso(); renderMenu();
 });
+// Al escribir no se repinta la guía (no se mueve el teclado): solo se guarda y se pone al día la otra lista
+$("#" + en).addEventListener("input", e => { const id = e.target.dataset.libre, c = id && cart.get(id), p = products.find(x => x.id === id); if (!c || !p) return;
+  c.note = junta(partes(p, c).tags, e.target.value.trim()).slice(0, MAX_NOTA); guardaCesta(); const {tags, libre} = partes(p, c);
+  e.currentTarget.querySelectorAll("[data-note]").forEach(b => { b.disabled = !tags.includes(b.dataset.t) && !cabe(tags, b.dataset.t, libre); });
+  if (en === "menu") renderRepaso(); });
+$("#" + en).addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.libre){ e.preventDefault(); e.target.blur(); } }); });
 $("#payAlt").addEventListener("click", () => { metodo = metodo === "bizum" ? "efectivo" : "bizum"; renderPay(); });
-$("#toCheckout").addEventListener("click", () => { $("#checkout").scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => { if (!$("#name").value) $("#name").focus({preventScroll:true}); }, 400); });
+$("#toCheckout").addEventListener("click", () => { $("#checkout").scrollIntoView({behavior:"smooth", block:"start"}); });
 $("#name").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#order").click(); } });
 $("#name").value = ls.get("utopia_nombre") || "";
 
@@ -674,7 +735,7 @@ $("#again").addEventListener("click", () => { aparta(); pintaOtros(); stopPoll()
 ["pointerdown","click"].forEach(x => document.addEventListener(x, unlock, {once:true}));   // Safari solo deja preparar el sonido con el toque completo (click)
 // La barra flotante se aparta cuando ya se ve el formulario (en los dos tercios de arriba) o su botón
 if (window.IntersectionObserver) [["#bar", "#checkout", "#order"], ["#shopBar", "#shopCheckout", "#shopOrder"]].forEach(([bar, form, btn]) => {
-  const ve = {}, mira = (k, sel, m) => new IntersectionObserver(l => { ve[k] = l[l.length - 1].isIntersecting; $(bar).classList.toggle("fuera", !!(ve.f || ve.b)); }, {rootMargin:m}).observe($(sel));
+  const ve = {}, mira = (k, sel, m) => new IntersectionObserver(l => { ve[k] = l[l.length - 1].isIntersecting; $(bar).classList.toggle("fuera", !!(ve.f || ve.b)); if (bar === "#bar") pintaPasos(); }, {rootMargin:m}).observe($(sel));
   mira("f", form, "0px 0px -35% 0px"); mira("b", btn, "0px");
 });
 
