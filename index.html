@@ -1413,7 +1413,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 121</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 122</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -1666,7 +1666,7 @@ document.querySelectorAll(".tabs [data-group]").forEach(b => b.addEventListener(
 let ajTab = ["suministros","compra","ajustes"].includes(lsGet("ajTab")) ? lsGet("ajTab") : "suministros";
 /* ---------- carta A4 ---------- */
 /* Origen del café y marcas de la carta (Oficina → Carta) */
-const ORIGEN_DEF = {marcas:{cafe:"Puchero", matcha:"Tesuko", chai:"Chy", veg:"Oatly", limitada:"Oatly"}, filas:[
+const ORIGEN_DEF = {marcas:{cafe:"Puchero", matcha:"Tranquilo", chai:"Chy", veg:"Oatly", limitada:"Oatly"}, filas:[
   {k:"cafe", n:"Espresso", origen:"", proceso:""}, {k:"cafe", n:"Cold brew", origen:"", proceso:""}, {k:"cafe", n:"Batch brew", origen:"", proceso:""}, {k:"matcha", n:"Matcha", origen:"", proceso:""}, {k:"chai", n:"Chai", origen:"", proceso:""}]};
 const MARCA_KEYS = [["cafe","Café","Nuestros cafés"], ["matcha","Matcha","Nuestro matcha"], ["chai","Chai","Nuestro chai"], ["limitada","Edición limitada",""]];
 const cartaCfg = () => { const c = (config && config.cartaOrigen) || {}; const filas = Array.isArray(c.filas) && c.filas.length ? c.filas.slice() : ORIGEN_DEF.filas.slice();
@@ -1773,7 +1773,7 @@ h2.mh .logo{height:calc(9mm*var(--k));max-width:30mm;object-fit:contain;mix-blen
 .procedencia{width:84%;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:6mm;padding:calc(1mm*var(--k)) 0}
 .pitem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;gap:1.4mm;min-height:11mm}
 .plogo{height:6mm;max-width:30mm;object-fit:contain;mix-blend-mode:multiply}
-.plogo.pl-cafe{height:4.2mm}.plogo.pl-matcha{height:7mm}.plogo.pl-chai{height:6mm}
+.plogo.pl-cafe{height:4.2mm}.plogo.pl-matcha{height:4.6mm}.plogo.pl-chai{height:6mm}
 .pmarca{font-family:"Bebas Neue",sans-serif;font-size:calc(14pt*var(--k));letter-spacing:.1em}
 .pline{font-size:9pt;line-height:1.2;color:#8a4a52;white-space:nowrap}
 .pline b{font-weight:600;color:#5e0f1c}
