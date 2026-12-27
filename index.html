@@ -259,6 +259,17 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .prod .badge{box-sizing:border-box;box-shadow:0 0 0 2px var(--bg);position:absolute;top:-8px;right:-6px;background:var(--ink);color:var(--bg);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-weight:700;font-size:.85rem;padding:0 6px}
 .prod:active{transform:scale(.98)}
 .soldout{margin-top:10px;font-size:.88rem;color:var(--muted)}
+/* Opciones al mantener pulsado (caja cerrada) */
+#opc{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--text,inherit);padding:18px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+#opc::backdrop{background:rgba(30,8,14,.55)}
+#opc h2{font-size:1.7rem;letter-spacing:.04em;margin-bottom:12px}
+#opc .lista{display:grid;gap:10px}
+#opc .lista .btn{width:100%}
+.ordl{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ordl span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ordl.sec{margin-top:14px}.ordl.sec span{font-family:var(--display);font-size:1.3rem;letter-spacing:.04em;color:var(--ink)}
+.ordl .btn{min-width:48px;min-height:44px;padding:4px}
+#opc .pie{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0 18px;margin-bottom:-18px}
 
 /* Ticket */
 .ticket{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh1);padding:14px;display:grid;gap:12px}
@@ -804,6 +815,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .pcard > :last-child:not(.phead){margin-bottom:8px}
 /* Inventario: nombre y lo que queda arriba; comprar y editar siempre en el mismo sitio */
 .icard{padding:10px 14px;box-shadow:var(--sh1)}
+.cartasec{font-size:1.5rem;letter-spacing:.05em;margin:20px 0 8px;display:flex;align-items:baseline;gap:8px}
+.pcard .phead{flex-wrap:nowrap}.pcard .phead .pn{flex:1 1 0}.pcard .phead .pn .mins{display:block}.pcard .phead .pn .mins:empty{display:none}.pcard .phead .sw{order:0}.pcard:has(.phead:only-child){padding-block:4px}
+@media (max-width:480px){ .pcard .phead{gap:0 8px} .pcard .phead .sw{font-size:0;gap:0} }   /* en el móvil, solo el interruptor */
 .icard .phead{display:grid;grid-template-columns:72px auto 1fr;gap:6px 8px}
 .icard .phead .pn{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0}
 .icard .phead .pn .mins{text-align:right;white-space:normal}
@@ -812,7 +826,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .icard .phead .btn.primary{padding-inline:20px}
 .icard .phead [data-insedit]{justify-self:end}
 .icard.low .pn .mins{color:var(--danger);font-weight:700}
-@media (min-width:760px){ #menuEdit,#insEdit{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start} }
+@media (min-width:760px){ .cartal,#insEdit{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start} }
 @media (max-width:640px){
   .denoms{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* Lista de la compra: sin deslizar de lado; el porqué, debajo */
@@ -1194,7 +1208,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
   <!-- OFICINA · GASTOS -->
   <div id="v-carta" hidden>
     <section><div class="sec-h"><h2>Carta</h2></div>
-      <p class="hint" style="margin:14px 0 4px"><b>Disponible</b> apagado = agotado, no sale en el mostrador ni en el QR. <b>Edición limitada</b> = hasta fin de existencias: sale arriba del todo, destacado, y en su propio apartado de la carta A4. Toca <b>Editar</b> para cambiar nombre, precio o receta.</p>
+      <p class="hint" style="margin:14px 0 4px">Van como en el Mostrador. Apaga <b>Disponible</b> si se agota: pasa abajo y deja de salir en el Mostrador y en el QR. Lo demás (nombre, precio, receta, edición limitada, carta A4) está en <b>Editar</b>.</p>
       <div id="menuEdit"></div>
       <section><details class="fold" id="f-addprod"><summary class="sec-h"><h2>Añadir producto</h2></summary><div class="foldbody">      <form class="addform" id="addForm">
         <div class="field"><label for="nName">Nombre</label><input type="text" id="nName" required placeholder="Ej. Matcha fresa"></div>
@@ -1398,7 +1412,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 117</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 118</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -1484,6 +1498,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 }
 input[type=email],input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;min-width:0;font:inherit;color:inherit}
 </style>
+<dialog id="opc" aria-label="Opciones de la carta"></dialog>
 <div id="login" class="login" hidden>
   <form id="loginForm" class="loginbox" autocomplete="on">
     <div class="lockup"><span class="word">UTOPÍA</span><span class="club">COFFEE CLUB</span><div class="beanrule"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" transform="rotate(35 12 12)" fill="currentColor"/><path d="M12 2.5c-3 3.5 3 6.5 0 10s3 6 0 9" transform="rotate(35 12 12)" stroke="var(--bg)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div></div>
@@ -2251,12 +2266,16 @@ function mostradorGroups(avail){
     else if (/matcha/i.test(m.group || "") || /matcha/i.test(m.name)) k = "Matcha";
     else if (FOOD_RE.test(m.group || "")) k = m.group;
     else k = seccionBebida(m);
+    if (!m.especial && m.seccion) k = m.seccion;   // puesta a mano
     if (!g.has(k)) g.set(k, []);
     g.get(k).push(m);
   });
   for (const [k, l] of g){ if (!l.length){ g.delete(k); continue; } l.sort((a,b) => (k === "Edición limitada" ? 0 : !!hasIce(a, a.name) - !!hasIce(b, b.name)) || pop(b) - pop(a) || (a.order??0) - (b.order??0) || String(a.name).localeCompare(String(b.name))); }
   // Los apartados también van por lo más vendido; la edición limitada siempre arriba, destacada
   const base = [...g.keys()], tot = k => g.get(k).reduce((s, m) => s + pop(m), 0);
+  // Si lo habéis reorganizado a mano, manda ese orden; lo nuevo va al final
+  const o = config && config.ordenMostrador, pos = (l, x) => { const i = (l || []).indexOf(x); return i < 0 ? 1e6 : i; };
+  if (o){ for (const l of g.values()) l.sort((a, b) => pos(o.prods, a.id) - pos(o.prods, b.id)); return new Map(base.sort((a, b) => pos(o.secs, a) - pos(o.secs, b)).map(k => [k, g.get(k)])); }
   const keys = base.slice().sort((a, b) => (b === "Edición limitada") - (a === "Edición limitada") || tot(b) - tot(a) || base.indexOf(a) - base.indexOf(b));
   return new Map(keys.map(k => [k, g.get(k)]));
 }
@@ -2286,8 +2305,89 @@ function renderMenuGrid(){
     }).join("") + `</div>`;
   });
   if (off.length) html += `<div class="soldout">Agotado: ${off.map(m => esc(m.name)).join(", ")}</div>`;
+  if (cajaCerrada()) html += `<p class="hint" style="margin-top:10px">Caja cerrada: mantén pulsado un producto para cambiarlo, o fuera de ellos para más opciones.</p>`;
   box.innerHTML = html;
 }
+/* Mantener pulsado en el Mostrador con la caja cerrada: sobre un producto, sus opciones; fuera, las generales.
+   Con la caja abierta no hace nada, para no abrirlo sin querer mientras se cobra */
+const cajaCerrada = () => gotShift && !(shift && shift.open);
+let opProd = null, opOrden = null, lp = null, lpAbre = false;   // lpAbre: el dedo que lo ha abierto sigue en la pantalla y su toque no cuenta
+const opCierra = () => { opProd = opOrden = null; if ($("#opc").open) $("#opc").close(); };
+function opPinta(h){ const d = $("#opc"); d.innerHTML = h; const t = d.querySelector("h2"); t.tabIndex = -1; t.autofocus = true; t.style.outline = "none"; if (!d.open) d.showModal(); d.scrollTop = 0; }   // el foco, al título: que no salte el teclado
+function opProducto(id){
+  const m = menu.find(x => x.id === id); if (!m) return; opProd = id;
+  const secs = [...new Set(["Matcha", "Chai", "Café", "Bebidas calientes", ...mostradorGroups(menu).keys(), ...menu.map(x => x.seccion).filter(Boolean)])].filter(x => x !== "Edición limitada"), act = m.seccion || [...mostradorGroups([{...m, especial:false}]).keys()][0];
+  opPinta(`<h2>${esc(m.name)}</h2><div class="lista">
+    <div class="field"><label for="opN">Nombre</label><input type="text" id="opN" maxlength="60" autocomplete="off" value="${esc(m.name)}"></div>
+    <div class="field"><label for="opP">Precio (€)</label><input type="text" id="opP" inputmode="decimal" autocomplete="off" value="${in2(m.price)}"></div>
+    <div class="field"><label for="opS">Sección del Mostrador</label><select id="opS">${secs.map(x => `<option${x === act ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+    ${m.especial ? `<p class="hint">Mientras sea edición limitada, sale en ese apartado.</p>` : ""}
+    <button type="button" class="btn primary" id="opGuarda">Guardar</button>
+    <button type="button" class="btn" data-op="agotado">${isOn(m) ? "Marcar como agotado" : "Volver a ponerlo"}</button>
+    <button type="button" class="btn" data-op="especial">${m.especial ? "Quitar de edición limitada" : "Pasar a edición limitada"}</button>
+    <button type="button" class="btn" data-op="receta">Receta y más</button>
+    <button type="button" class="btn ghost" data-op="cierra">Cerrar</button></div>`);
+}
+function opGeneral(){
+  opProd = null; const off = menu.filter(m => !isOn(m));
+  opPinta(`<h2>Carta del Mostrador</h2><div class="lista">
+    <button type="button" class="btn primary" data-op="nuevo">Nuevo producto</button>
+    <button type="button" class="btn" data-op="orden">Reorganizar</button>
+    <button type="button" class="btn" data-op="carta">Ver toda la carta</button>
+    ${off.length ? `<div><p class="lbl">Agotados: toca para volver a ponerlos</p><div class="chips">${off.map(m => `<button type="button" class="chip" data-opon="${m.id}">${esc(m.name)}</button>`).join("")}</div></div>` : ""}
+    <button type="button" class="btn ghost" data-op="cierra">Cerrar</button></div>`);
+}
+function opReorganiza(){
+  const y = $("#opc").scrollTop;
+  const fila = (t, id, i, n, c = "") => `<div class="ordl ${c}"><span>${esc(t)}</span><button type="button" class="btn small" data-sube="${esc(id)}" aria-label="Subir ${esc(t)}" ${i ? "" : "disabled"}>▲</button><button type="button" class="btn small" data-baja="${esc(id)}" aria-label="Bajar ${esc(t)}" ${i < n - 1 ? "" : "disabled"}>▼</button></div>`;
+  opPinta(`<h2>Reorganizar</h2><p class="hint">Sube o baja secciones y productos. Para pasar un producto a otra sección, mantenlo pulsado en el Mostrador.</p>
+    ${opOrden.map(([k, l], i) => fila(k, "s|" + k, i, opOrden.length, "sec") + l.map((id, j) => fila((menu.find(m => m.id === id) || {}).name || "", "p|" + id, j, l.length)).join("")).join("")}
+    <div class="lista pie"><button type="button" class="btn primary" data-op="guardaOrden">Guardar el orden</button>
+    ${config && config.ordenMostrador ? `<button type="button" class="btn" data-op="ordenVentas">Volver a ordenar por lo más vendido</button>` : ""}
+    <button type="button" class="btn ghost" data-op="cierra">Cancelar</button></div>`);
+  $("#opc").scrollTop = y;
+}
+$("#opc").addEventListener("close", () => { opProd = opOrden = null; });
+$("#opc").addEventListener("click", async e => {
+  if (e.target === $("#opc")){ const q = $("#opc").getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) opCierra(); return; }   // tocar fuera cierra
+  const mv = e.target.closest("[data-sube],[data-baja]"), on = e.target.closest("[data-opon]"), b = e.target.closest("[data-op]"), id = opProd, m = menu.find(x => x.id === id);
+  if (mv && opOrden){
+    const sube = mv.dataset.sube !== undefined, [t, ...x] = (sube ? mv.dataset.sube : mv.dataset.baja).split("|"), k = x.join("|"), l = t === "s" ? opOrden : opOrden.find(g => g[1].includes(k))[1], i = t === "s" ? l.findIndex(g => g[0] === k) : l.indexOf(k), j = i + (sube ? -1 : 1);
+    if (j >= 0 && j < l.length){ [l[i], l[j]] = [l[j], l[i]]; opReorganiza(); } return;
+  }
+  if (on){ await setAvail(on.dataset.opon, true); renderMenuGrid(); if ($("#opc").open) opGeneral(); return; }
+  if (e.target.closest("#opGuarda")){
+    const name = $("#opN").value.trim(), price = parsePrice($("#opP").value), sec = $("#opS").value; if (!m || !db) return;
+    if (!name){ toast("Pon un nombre"); $("#opN").focus(); return; } if (isNaN(price)){ toast("Precio no válido"); $("#opP").focus(); return; }
+    const c = productCost(m).c, auto = [...mostradorGroups([{...m, name, especial:false, seccion:""}]).keys()][0], g = e.target; g.disabled = true;
+    try { await db.collection("menu").doc(id).update({name, seccion:sec === auto ? "" : sec, ...(price !== Number(m.price) ? {price, ...(c > 0 ? {costeRef:Math.round(c*10000)/10000} : {})} : {})}); opCierra(); toast(`${name}: guardado`); renderMenuGrid(); }
+    catch(err){ g.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); } return;
+  }
+  if (!b) return; const op = b.dataset.op;
+  if (op === "cierra") opCierra();
+  else if (op === "agotado" && m){ opCierra(); await setAvail(id, !isOn(m)); renderMenuGrid(); }
+  else if (op === "especial" && m){ opCierra(); try { await db.collection("menu").doc(id).update({especial:!m.especial}); toast(m.especial ? "Vuelve a la carta normal" : "Ahora es edición limitada"); renderMenuGrid(); } catch(err){ toast(saveErrMsg(err, "No se pudo cambiar.")); } }
+  else if (op === "receta" && m){ opCierra(); openRecipes.add(id); goView("carta"); setTimeout(() => { renderAjustes(); const x = document.getElementById(`m-${id}-name`); if (x) x.closest(".pcard").scrollIntoView({behavior:"smooth", block:"start"}); }, 150); }
+  else if (op === "carta"){ opCierra(); goView("carta"); }
+  else if (op === "nuevo"){ opCierra(); goView("carta"); setTimeout(() => { $("#f-addprod").open = true; $("#f-addprod").scrollIntoView({behavior:"smooth", block:"start"}); $("#nName").focus({preventScroll:true}); }, 150); }
+  else if (op === "orden"){ opOrden = [...mostradorGroups(menu.filter(isOn))].map(([k, l]) => [k, l.map(x => x.id)]); opReorganiza(); }
+  else if (op === "guardaOrden" || op === "ordenVentas"){
+    const antes = (config && config.ordenMostrador) || {}, secs = opOrden.map(g => g[0]), prods = opOrden.flatMap(g => g[1]), mas = (l, n) => [...n, ...(l || []).filter(x => !n.includes(x))];   // lo agotado conserva su sitio al final
+    b.disabled = true; if (await setCfg({ordenMostrador:op === "ordenVentas" ? null : {secs:mas(antes.secs, secs), prods:mas(antes.prods, prods)}}, op === "ordenVentas" ? "Ordenado por lo más vendido" : "Orden guardado")){ opCierra(); renderMenuGrid(); } else b.disabled = false;
+  }
+});
+const lpFin = () => { if (lp) clearTimeout(lp.t); lp = null; if (lpAbre) setTimeout(() => { lpAbre = false; }, 80); };
+document.addEventListener("pointerdown", e => {
+  if (lp){ lpFin(); return; }   // segundo dedo
+  if (view !== "pedidos" || !cajaCerrada() || !db || e.button || $("#opc").open || !menu.length) return;
+  const p = e.target.closest("[data-add]"); if (!p && !e.target.closest("#menuGrid") && e.target.id !== "v-pedidos" && e.target !== document.body && e.target.tagName !== "MAIN") return;
+  if ($("#menuGrid").offsetParent === null) return;   // solo en Cobrar
+  const id = p && p.dataset.add; lp = {x:e.clientX, y:e.clientY, t:setTimeout(() => { lp = null; lpAbre = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch(x){} if (id) opProducto(id); else opGeneral(); }, 500)};
+});
+document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) lpFin(); });
+["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, lpFin));
+document.addEventListener("click", e => { if (lpAbre){ e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener("contextmenu", e => { if (lp || lpAbre || (cajaCerrada() && e.target.closest("#menuGrid"))) e.preventDefault(); });
 let invMode = null, freeItemId = null, payMethod = "efectivo";
 const openNotes = new Set();   // notas abiertas en el ticket (las que tienen texto se ven siempre)
 const bizumNum = () => String((config && config.bizum) || "").replace(/\D/g, "");
@@ -5633,21 +5733,20 @@ function renderAjustes(){
   renderOrigen(); renderLegal();
   renderExtras();
   const box = $("#menuEdit");
-  const sorted = sortMenu(menu);
   const groups = [...new Set([...GROUP_ORDER, ...menu.map(m => m.group).filter(Boolean)])];
   $("#groupsList").innerHTML = groups.map(g => `<option value="${esc(g)}"></option>`).join("");
   const insSorted = insumos.slice().sort((a,b) => String(a.nombre).localeCompare(String(b.nombre)));
-  box.innerHTML = !sorted.length ? `<div class="empty">${gotMenu ? "Aún no hay productos. Añade el primero abajo." : "Cargando la carta…"}</div>`
-    : sorted.map(m => {
+  const ficha = m => {
       const on = isOn(m), sp = !!m.especial, rcount = Object.values(m.receta||{}).filter(v => Number(v) > 0).length;
       const ed = openRecipes.has(m.id);
       return `<div class="pcard ${m.station==="cocina"?"cocina":""} ${sp?"sp":""} ${on?"":"off"}">
-        <div class="phead"><span class="pn"><b>${esc(m.name)}</b> <span class="mins">${m.station === "cocina" ? "Mostrador" : "Cafetera"}${rcount ? "" : " · sin receta"}</span></span><b class="pp">${eur(m.price)}</b>
+        <div class="phead"><span class="pn"><b>${esc(m.name)}</b> <span class="mins">${[rcount ? "" : "sin receta", m.enCarta === false && on ? "no sale en la carta A4" : ""].filter(Boolean).join(" · ")}</span></span><b class="pp">${eur(m.price)}</b>
           <button type="button" class="sw" data-toggle="disponible" data-id="${m.id}" aria-pressed="${on}">Disponible</button>
+          <button type="button" class="btn small" data-recipe="${m.id}" aria-expanded="${ed}">${ed ? "Cerrar ▴" : "Editar ▾"}</button></div>
+        ${ed ? `<div class="row">
           <button type="button" class="sw spsw" data-toggle="especial" data-id="${m.id}" aria-pressed="${sp}">Edición limitada</button>
           <button type="button" class="sw" data-toggle="enCarta" data-id="${m.id}" aria-pressed="${m.enCarta !== false}">En carta A4</button>
-          <button type="button" class="btn small" data-recipe="${m.id}" aria-expanded="${ed}">${ed ? "Cerrar ▴" : "Editar ▾"}</button></div>
-        ${ed ? `<div class="pgrid">
+        </div><div class="pgrid">
           <div class="field wide"><label for="m-${m.id}-name">Producto</label><input type="text" id="m-${m.id}-name" data-mid="${m.id}" data-f="name" value="${esc(m.name)}"></div>
           <div class="field"><label for="m-${m.id}-price">Precio</label><input type="text" inputmode="decimal" id="m-${m.id}-price" data-mid="${m.id}" data-f="price" value="${String(Number(m.price)||0).replace(".",",")}"></div>
           <div class="field wide"><label for="m-${m.id}-desc">Descripción en la carta (opcional)</label><input type="text" id="m-${m.id}-desc" data-mid="${m.id}" data-f="desc" value="${esc(m.desc||"")}" maxlength="90" placeholder="Ej. Matcha ceremonial con bebida de coco y mango"></div>
@@ -5673,7 +5772,12 @@ function renderAjustes(){
         <div class="row"><button type="button" class="btn ghost small" data-goins>+ Añadir un ingrediente nuevo</button></div>
         <div class="row"><button type="button" class="btn ghost danger small" data-del="${m.id}" style="margin-left:auto">Borrar producto</button></div>` : ""}
       </div>`;
-    }).join("");
+  };
+  // Las mismas secciones y el mismo orden que el Mostrador; lo agotado, aparte y plegado
+  const act = mostradorGroups(menu.filter(isOn)), off = sortMenu(menu.filter(m => !isOn(m))), abre = $("#cartaOff") ? $("#cartaOff").open : off.some(m => openRecipes.has(m.id));
+  box.innerHTML = !menu.length ? `<div class="empty">${gotMenu ? "Aún no hay productos. Añade el primero abajo." : "Cargando la carta…"}</div>`
+    : [...act].map(([g, l]) => `<h3 class="cartasec">${esc(g)} <span class="count">${l.length}</span></h3><div class="cartal">${l.map(ficha).join("")}</div>`).join("")
+      + (off.length ? `<details class="fold" id="cartaOff"${abre ? " open" : ""}><summary class="sec-h"><h2>Agotados</h2><span class="count">${off.length}</span></summary><div class="foldbody cartal">${off.map(ficha).join("")}</div></details>` : "");
   // Suministros. Los paquetes y el conteo a medio escribir se conservan aunque entre un pedido y se repinte
   const medio = [...document.querySelectorAll("#insEdit input:not([data-iid])")].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.value]);
   $("#insEdit").innerHTML = insSorted.length ? insSorted.map(i => {
