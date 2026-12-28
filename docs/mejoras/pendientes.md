@@ -37,3 +37,4 @@ La rutina diaria (lunes a jueves) coge la **primera** línea sin marcar que pued
 - [ ] 🔒 (25/12) Al corregir el Bizum de un cierre guardado, ¿baja también lo que tenía que haber en el cajón?
 - [ ] 🔒 (25/12) Pasar un bono a otro nombre si se escribió mal.
 - [ ] 🔒 (25/12) Fondo de cambio en Ajustes (hoy solo en la configuración inicial): cambiarlo recalcula cierres antiguos.
+- [x] (28/12) Mostrador: el aviso «… llevan más de 5 min en la cafetera» junta todos los nombres con comas (con 8 pedidos tapa media pantalla). Que diga «Lucía y Pablo…» y, si son más de 3, «Lucía, Pablo, Belén y 5 más…». (Elegida el 28/12 tras revisar las pantallas.)

@@ -1413,7 +1413,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 122</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 123</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -6713,13 +6713,18 @@ function pintaMins(donde){
   });
 }
 const lateWarned = new Set();
+// «Lucía», «Lucía y Pablo», «Lucía, Pablo y Belén»; con más de 3, «Lucía, Pablo, Belén y 5 más» (que el aviso no tape la pantalla)
+function listaNombres(n){
+  if (n.length > 3) return `${n.slice(0, 3).join(", ")} y ${n.length - 3} más`;
+  return n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}` : (n[0] || "");
+}
 setInterval(() => {
   tocaYa();
   pintaMins(document); if (gotShift) updateBanner();   // la app puede pasar la noche abierta: el aviso de la caja sale al cambiar de día
   // En la caja: aviso si un pedido lleva más de 5 minutos esperando a la barra
   if (role !== "barra" && view === "pedidos"){
     const late = abiertos("nuevo").filter(o => mins(turnoDe(o)) >= 5 && !lateWarned.has(o.id));
-    if (late.length){ late.forEach(o => lateWarned.add(o.id)); beep("new"); toast(`${late.map(o => o.customer).join(", ")} ${late.length > 1 ? "llevan" : "lleva"} más de 5 min en la cafetera: echa una mano`); }
+    if (late.length){ late.forEach(o => lateWarned.add(o.id)); beep("new"); toast(`${listaNombres(late.map(o => o.customer))} ${late.length > 1 ? "llevan" : "lleva"} más de 5 min en la cafetera: echa una mano`); }
   }
 }, 30000);
 

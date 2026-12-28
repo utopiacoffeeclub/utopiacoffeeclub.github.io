@@ -66,3 +66,9 @@ Formato:
 - Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; esto era lo único que se veía cortado.
 - Pruebas: `node tests/run.js` → 592 bien, 0 mal (2 nuevas en `tests/subnav360.test.js`).
 - Sin probar en el móvil: en el S26 real con el tamaño de letra del sistema subido (con letra grande podría volver a no caber y habría que deslizar).
+
+## 2026-12-28 · Mostrador: el aviso de «más de 5 min» se lee de un vistazo
+- Cuando varios pedidos pasan de 5 min en la cafetera, el aviso del mostrador ahora dice «Lucía y Pablo llevan más de 5 min…» y, si son más de tres, «Lucía, Pablo, Belén y 5 más llevan más de 5 min…». Antes ponía todos los nombres seguidos con comas y, con 8 pedidos, el aviso ocupaba cuatro líneas y tapaba una tarjeta. Los pedidos que van tarde siguen marcados en «Esperando a la cafetera», así que ahí ves quiénes son. Solo cambia el texto del aviso: no toca cobros, importes ni pasos.
+- Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; lo que más se notaba en hora punta era este aviso largo.
+- Pruebas: `node tests/run.js` → 681 bien, 0 mal (3 nuevas en `tests/avisoTarde.test.js`).
+- Sin probar en el móvil: cómo suena y se ve en el S26 real con el tamaño de letra del sistema subido.
