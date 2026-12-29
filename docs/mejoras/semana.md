@@ -72,3 +72,9 @@ Formato:
 - Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; lo que más se notaba en hora punta era este aviso largo.
 - Pruebas: `node tests/run.js` → 681 bien, 0 mal (3 nuevas en `tests/avisoTarde.test.js`).
 - Sin probar en el móvil: cómo suena y se ve en el S26 real con el tamaño de letra del sistema subido.
+
+## 2026-12-29 · Mostrador: «Esperando a la cafetera» dice cuántos van tarde
+- En Mostrador → Entregar, al lado del título «Esperando a la cafetera 8» sale «· 3 tarde» en el color de tarde y en negrita: cuántos pedidos pasan de 5 min. Se pone al día solo al cumplir los 5 min, sin esperar a otro pedido, y si nadie va tarde no sale. Así ves de un vistazo si hay que echar una mano a Laura sin repasar las tarjetas (el aviso de «más de 5 min» solo sale una vez). Solo cambia el título de esa lista: no toca cobros, importes ni pasos.
+- Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360, en oscuro y en el iPad; no vi nada cortado ni mal leído, y esto era lo que más ayudaba en hora punta.
+- Pruebas: `node tests/run.js` → 683 bien, 0 mal (2 nuevas en `tests/esperandoTarde.test.js`).
+- Sin probar en el móvil: cómo se ve en el S26 real con el tamaño de letra del sistema subido.

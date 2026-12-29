@@ -689,6 +689,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .pend.unpaid{border:2px solid var(--danger)}
 .pend.late{border-color:var(--ready);border-width:2px}
 .pend.late .mins{color:var(--ready);font-weight:700}
+#pendLate{color:var(--ready);margin-left:-4px}
 .sacar{margin-top:12px;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;display:grid;gap:4px;background:var(--surface,#fff)}
 .sacar .h{margin:0 0 2px;font-family:var(--display);font-size:1.25rem;letter-spacing:.04em;color:var(--ink);text-transform:uppercase}
 .sacar > div{display:flex;justify-content:space-between;gap:10px;font-size:1.02rem}
@@ -977,7 +978,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </section>
 
     <section class="m-entregar">
-      <div class="sec-h"><h2>Esperando a la cafetera</h2><span class="count" id="pendCount"></span></div>
+      <div class="sec-h"><h2>Esperando a la cafetera</h2><span class="count" id="pendCount"></span><span class="count" id="pendLate" hidden></span></div>
       <div class="pending" id="pendList"></div>
     </section>
 
@@ -1413,7 +1414,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 123</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 124</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -2919,6 +2920,7 @@ function renderPending(){
       <button type="button" class="btn small ${o.vasos ? "" : "primary"}" data-cups="${o.id}" aria-pressed="${!!o.vasos}">${o.vasos ? "Vasos en cafetera ✓" : "Vasos listos, pasar a cafetera"}</button>` : ""}
     </div>`; }).join("")
     : `<div class="empty">No hay pedidos esperando a la cafetera.</div>`;
+  pintaTarde();
   updateModeBadge();
   renderUnpaid(); renderFinished(); renderSolo();
 }
@@ -6711,6 +6713,14 @@ function pintaMins(donde){
     const tk = el.closest(".btk, #pendList .pend"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
     const rd = el.closest("#readyList .ready"); if (rd) rd.classList.toggle("late", mins(Number(el.dataset.t)) >= READY_LATE);
   });
+  pintaTarde();
+}
+// «Esperando a la cafetera 8 · 5 tarde»: cuántos pasan de 5 min, para saber de un vistazo si hay que echar una mano
+function pintaTarde(){
+  const el = $("#pendLate"); if (!el) return;
+  const n = document.querySelectorAll("#pendList .pend.late").length, t = n ? `· ${n} tarde` : "";
+  if (el.textContent !== t) el.textContent = t;
+  el.hidden = !n;
 }
 const lateWarned = new Set();
 // «Lucía», «Lucía y Pablo», «Lucía, Pablo y Belén»; con más de 3, «Lucía, Pablo, Belén y 5 más» (que el aviso no tape la pantalla)
