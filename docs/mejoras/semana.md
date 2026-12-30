@@ -78,3 +78,9 @@ Formato:
 - Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360, en oscuro y en el iPad; no vi nada cortado ni mal leído, y esto era lo que más ayudaba en hora punta.
 - Pruebas: `node tests/run.js` → 683 bien, 0 mal (2 nuevas en `tests/esperandoTarde.test.js`).
 - Sin probar en el móvil: cómo se ve en el S26 real con el tamaño de letra del sistema subido.
+
+## 2026-12-30 · Mostrador: a 360 px, «· N tarde» va en la línea del título
+- En Mostrador → Entregar, en pantallas estrechas (360 px) «· 8 tarde» ya no baja solo a una línea de abajo empezando por el punto: va al lado de «Esperando a la cafetera 8», también con dos cifras («12 · 12 tarde»). Para que quepa, en móviles estrechos las letras de ese título se juntan un poco. A 412 px y en el iPad se ve igual que antes. Solo cambia el estilo de ese título: no toca cobros, importes ni pasos.
+- Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; esto era lo único que se veía mal (salió con el cambio del 29/12).
+- Pruebas: `node tests/run.js` → 688 bien, 0 mal (2 nuevas en `tests/esperandoTarde360.test.js`).
+- Sin probar en el móvil: en el S26 real con el tamaño de letra del sistema subido (con letra grande podría volver a bajar).
