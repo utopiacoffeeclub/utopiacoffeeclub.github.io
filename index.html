@@ -730,6 +730,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .pend.fin{cursor:pointer}
 .pend.fin .acts{display:grid;grid-template-columns:1fr 1fr}
 .pend.fin .acts .btn:last-child:nth-child(odd){grid-column:1/-1}
+.pend.fin .nomfin{flex-basis:100%;display:grid;gap:8px;cursor:default}
 .pend.fin.off{opacity:.6}
 .pend.fin.off .pname{text-decoration:line-through}
 .unpaidtag{display:inline-block;background:var(--danger);color:var(--on-danger);font-weight:700;font-size:.78rem;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}
@@ -1414,7 +1415,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 124</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 125</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -2834,7 +2835,7 @@ async function upCobra(g, btn, sel, sa, m, tc){
   } catch(err){ btn.disabled = false; toast(saveErrMsg(err, "No se pudo guardar.")); } finally { cobrando = false; }
 }
 /* Pedidos finalizados de hoy (y de la caja abierta): para corregir un cobro, deshacer una entrega o anular */
-let finOpen = null;
+let finOpen = null, finNom = null;   // finNom: {id, v}, el nombre que se está cambiando
 /* Anular o cancelar algo cobrado en una caja ya cerrada (cafetería o tienda): ese dinero ya se contó, así que la devolución se apunta hoy.
    Se ofrece, nunca se apunta sola. En el pedido, en euros: devolver (efectivo, sale de la caja de hoy) y devolverBiz (por Bizum, baja el banco).
    El apunte lleva devPedido, y devDe para no confundirlo con el de antes de recuperar el pedido */
@@ -2889,6 +2890,7 @@ function renderFinished(){
   $("#doneSec").hidden = !list.length;
   $("#doneSum").textContent = `Pedidos finalizados (${list.length})`;
   const PAY = {efectivo:"efectivo", bizum:"Bizum", debe:"lo debe", pendiente:"SIN COBRAR"};
+  const ni = $("#finNom"), foco = ni && document.activeElement === ni ? [ni.selectionStart, ni.selectionEnd] : null;   // si se repinta mientras escribe, sigue donde estaba
   $("#doneList").innerHTML = list.map(o => {
     const off = o.status === "anulado", open = finOpen === o.id, inShift = !!(shift && shift.open && (o.createdAt||0) >= shift.openedAt), inv = !!o.invitacion;
     return `<div class="pend wrap fin ${off ? "off" : ""}" data-fin="${o.id}">
@@ -2900,10 +2902,24 @@ function renderFinished(){
         ${!inv && inShift && (o.pay === "efectivo" || o.pay === "mixto") && bizumNum() ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="bizum">Fue por Bizum</button>` : ""}
         ${!inv && inShift && (o.pay === "bizum" || o.pay === "mixto") ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="efectivo">Fue en efectivo</button>` : ""}
         ${!inv && inShift && cents(o.total) > 0 && ["efectivo","bizum","mixto"].includes(o.pay) ? `<button type="button" class="btn" data-setpay="${o.id}" data-m="pendiente">No ha pagado</button>` : ""}
-        <button type="button" class="btn danger" data-cancel="${o.id}">Anular</button>`}</div>
+        <button type="button" class="btn danger" data-cancel="${o.id}">Anular</button>`}
+        ${o.bonoVenta || (finNom && finNom.id === o.id) ? "" : `<button type="button" class="btn" data-nomfin="${o.id}">Cambiar el nombre</button>`}</div>
+      ${finNom && finNom.id === o.id ? `<form class="nomfin" id="finNomForm"><label for="finNom">Nombre del pedido</label><input type="text" id="finNom" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(finNom.v)}"><div class="acts"><button type="button" class="btn" id="finNomNo">Cancelar</button><button type="submit" class="btn primary" id="finNomOk">Guardar</button></div></form>` : ""}
       ${!off && !inShift && !inv ? `<div class="mins" style="flex-basis:100%">Es de una caja ya cerrada: la forma de pago ya no se puede cambiar aquí.</div>` : ""}` : ""}
     </div>`; }).join("");
+  if (foco && $("#finNom")){ $("#finNom").focus({preventScroll:true}); $("#finNom").setSelectionRange(...foco); }
 }
+$("#doneList").addEventListener("click", e => {
+  const b = e.target.closest("[data-nomfin]"), o = b && orders.find(x => x.id === b.dataset.nomfin);
+  if (o){ finNom = {id:o.id, v:o.customer || ""}; renderFinished(); $("#finNom").focus(); $("#finNom").select(); }
+  else if (e.target.closest("#finNomNo")){ finNom = null; renderFinished(); }
+});
+$("#doneList").addEventListener("input", e => { if (finNom && e.target.id === "finNom") finNom.v = e.target.value; });
+$("#doneList").addEventListener("submit", async e => {
+  e.preventDefault(); if (!finNom || !db) return; const {id, v} = finNom, nom = v.trim(), o = orders.find(x => x.id === id);
+  if (!nom){ toast("Escribe un nombre"); $("#finNom").focus(); return; }
+  finNom = null; if (o && nom !== o.customer) await upd(id, {customer:nom}, `#${pad(o.num)} · ahora a nombre de ${nom}`); renderFinished();
+});
 function renderPending(){
   const list = abiertos("nuevo").sort((a,b) => turnoDe(a)-turnoDe(b));
   $("#pendCount").textContent = list.length || "";
@@ -3548,7 +3564,7 @@ $("#v-pedidos").addEventListener("click", async e => {
   else if (un){ upd(un.dataset.undo, {status:"listo", deliveredAt:null}, "Vuelve a Para entregar"); }
   else if (e.target.closest("[data-cups]")){ const b = e.target.closest("[data-cups]"); const o = orders.find(x => x.id === b.dataset.cups); if (o) upd(o.id, {vasos: !o.vasos}, o.vasos ? "" : "La barra ve que el vaso está listo"); }
   else if (bk){ upd(bk.dataset.back, {status:"nuevo", readyAt:null}, "Devuelto a la cafetera"); }
-  else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button")){ const id = e.target.closest("[data-fin]").dataset.fin; finOpen = finOpen === id ? null : id; renderFinished(); }
+  else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button,form")){ const id = e.target.closest("[data-fin]").dataset.fin; finNom = null; finOpen = finOpen === id ? null : id; renderFinished(); }
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
     if (saldoGastado(o)){ toast(`${o.customer} ya ha gastado parte de ese saldo: no se puede anular. Corrígelo en su ficha (Dinero → Caja → Clientes y bonos)`, 5000); return; }
