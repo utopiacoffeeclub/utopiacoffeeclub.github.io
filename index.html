@@ -860,6 +860,63 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 #closesList .list-row:has([data-corrige]) .meta{grid-column:1}
 #closesList [data-corrige]{grid-column:2!important;justify-self:end!important;min-height:44px;padding-inline:8px}
 .ajg{box-shadow:var(--sh1)}
+/* ---------- Panel del año: amanecer en granate, cristal y una cima que sube ---------- */
+.subnav{position:relative}
+.gota{position:absolute;left:0;top:0;width:0;height:0;border-radius:999px;background:var(--accent-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 12px -8px rgba(94,15,28,.6);pointer-events:none;transition:transform .38s var(--ease),width .38s var(--ease)}
+.con-gota > button{position:relative;z-index:1}
+.con-gota > button[aria-pressed="true"]{background:none!important}
+.anio{--text:#fbeedd;--ink:#fff4e4;--muted:#efd2c2;--line:rgba(255,236,218,.24);--surface:rgba(255,238,222,.12);--accent:#ffd9a0;--accent-ink:#3b0a12;--accent-soft:rgba(255,236,218,.24);--sol:#ffc978;
+  position:relative;isolation:isolate;overflow:hidden;color:var(--text);margin:12px 0 0;border-radius:28px;padding:0 14px 18px;display:grid;gap:14px;
+  background:radial-gradient(90% 420px at 100% 58%,rgba(200,86,66,.34),transparent 70%),radial-gradient(80% 380px at 0 84%,rgba(150,40,60,.40),transparent 70%),linear-gradient(180deg,#3a0c16,#22060c)}
+.anio h2{color:var(--ink)}
+.anio .vidrio{background:linear-gradient(160deg,rgba(255,240,226,.20),rgba(255,240,226,.07));border:1px solid rgba(255,240,226,.26);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 18px 36px -22px rgba(0,0,0,.75);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.anio .amenu{position:relative;justify-self:center;display:flex;gap:2px;padding:5px;border-radius:999px;margin-top:14px;z-index:3;max-width:100%}
+.anio .amenu button{border:0;background:none;border-radius:999px;min-height:44px;padding:6px 15px;font-weight:700;font-size:1.05rem;white-space:nowrap;color:var(--text)}
+.anio .amenu .gota{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+#cima{position:relative;display:grid;margin:0 -14px}
+#cima .esc{position:relative;height:clamp(430px,124vw,510px);margin-top:-84px;overflow:hidden}
+#cima .cab{position:relative;z-index:2;padding:88px 24px 0}
+#cima .cab p{margin:0;font-size:1.15rem;color:var(--muted)}
+#cima .cab h2{font-size:1.5rem;letter-spacing:.06em}
+#cimaPct{display:block;font-family:var(--display);font-size:clamp(5.4rem,27vw,8.6rem);line-height:.86;color:var(--ink);letter-spacing:.01em;margin:4px 0 6px;text-shadow:0 10px 40px rgba(0,0,0,.35)}
+#cima .cab .de{font-size:1.2rem;color:var(--text)} #cima .cab .de b{color:var(--sol)}
+#cima svg.monte{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+#cima,#objs,#gana,#metas{scroll-margin-top:150px}
+#cimaYo .halo{transform-box:fill-box;transform-origin:center;animation:halo 2.6s ease-in-out infinite}
+@keyframes halo{50%{transform:scale(1.5);opacity:.15}}
+#cimaSacar{margin:-46px 14px 0;position:relative;z-index:2;padding:16px 18px;display:grid;gap:12px}
+#cimaSacar p{margin:0;font-size:1.1rem} #cimaSacar b{color:var(--sol)}
+.anio .btn{min-height:50px;border-radius:14px;border-color:rgba(255,240,226,.34);background:rgba(255,240,226,.12);color:var(--ink)}
+.anio .btn.primary{background:linear-gradient(180deg,#ffe0ae,#ffc572);border-color:transparent;color:#3b0a12;box-shadow:0 10px 24px -12px rgba(255,190,110,.8)}
+.anio .objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.anio .obj{--rx:0deg;--ry:0deg;text-align:left;padding:14px 14px 16px;display:grid;gap:2px;justify-items:start;color:var(--text);transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .25s var(--ease);touch-action:manipulation}
+.anio .obj .tit{font-size:1.05rem;color:var(--muted);font-weight:600}
+.anio .obj svg{width:100%;height:104px;margin:4px 0 6px;overflow:visible}
+.anio .obj .num{font-family:var(--display);font-size:2.1rem;line-height:1;color:var(--ink)}
+.anio .obj .meta{font-size:1rem;color:var(--muted)}
+.anio .obj .liq{transform:translateY(calc((1 - var(--p,0))*var(--alto)*1px));transition:transform 1.5s var(--ease)}
+.anio .obj .ola{animation:ola 3.4s linear infinite}
+@keyframes ola{to{transform:translateX(-40px)}}
+.anio .obj .arco{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p,0));transition:stroke-dashoffset 1.5s var(--ease)}
+.anio .obj .cuerpo{transform-box:fill-box;transform-origin:50% 100%}
+.anio .obj.toca .cuerpo{animation:toca .7s var(--ease)}
+@keyframes toca{25%{transform:rotate(-5deg) scale(1.05,.95)}55%{transform:rotate(4deg) scale(.97,1.05)}80%{transform:rotate(-1.5deg)}}
+#gana,#metas{padding:18px}
+#gana h2,#metas h2{font-size:1.7rem;letter-spacing:.04em}
+#ganaBars{display:flex;align-items:flex-end;gap:10px;height:190px;margin:14px 0 0}
+#ganaBars button{flex:1 1 0;max-width:92px;height:100%;border:0;background:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:5px;text-align:center;font-size:1rem;color:var(--muted)}
+#ganaBars .v{font-weight:700;color:var(--text)}
+#ganaBars .ba{display:block;height:calc(var(--p,0)*130px);min-height:4px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,rgba(255,236,218,.62),rgba(255,236,218,.22));transition:height 1.1s var(--ease);transition-delay:calc(var(--i)*90ms)}
+#ganaBars [aria-pressed="true"] .ba{background:linear-gradient(180deg,#ffe0ae,#e98a5a)} #ganaBars [aria-pressed="true"]{color:var(--ink);font-weight:700}
+#ganaTxt{margin:12px 0 0;font-size:1.1rem} #ganaTxt b{color:var(--sol)}
+#metasForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+#metasForm label{display:grid;gap:5px;font-size:1rem;font-weight:600;color:var(--text);align-content:end}
+#metasForm input{min-height:50px;width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,240,226,.4);background:rgba(30,6,12,.42);color:#fff4e4;padding:8px 12px;font-size:1.15rem}
+#metasForm .btn{grid-column:1/-1} #metas p{margin:6px 0 0;color:var(--muted);font-size:1.05rem}
+#metasAbrir{margin-top:12px;width:100%}
+.anio section{margin:0}
+@media (min-width:720px){.anio{padding:0 24px 24px}#cima{margin:0 -24px}#cima .cab{padding:92px 40px 0}#cima .esc{height:clamp(560px,82vw,700px)}#cimaSacar{margin:-70px 24px 0;grid-template-columns:1fr auto;align-items:center}.anio .objs{grid-template-columns:repeat(4,minmax(0,1fr))}#metasForm{grid-template-columns:repeat(3,minmax(0,1fr))}#ganaBars button{max-width:140px}}
+@media (prefers-reduced-motion:reduce){.gota,.anio *,.anio .ba{transition:none!important;animation:none!important}}
 @media (max-width:385px){ .pcard{padding-inline:10px} .pcard .phead{column-gap:6px} .pcard .phead .sw{font-size:.84rem;gap:4px} }
 </style>
 
@@ -881,6 +938,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <button type="button" data-page="fuerte" data-g="dinero" data-sindinero="1">Caja fuerte</button>
     <button type="button" data-page="gastos" data-g="dinero">Gastos</button>
     <button type="button" data-page="datos" data-g="dinero">Datos</button>
+    <button type="button" data-page="anio" data-g="dinero" data-dinero="1" data-anio>2027</button>
     <button type="button" data-page="tienda" data-g="dinero" data-pc="1">Tienda</button>
     <button type="button" data-page="carta" data-g="almacen">Carta</button>
     <button type="button" data-page="escandallos" data-g="almacen">Escandallos</button>
@@ -1166,6 +1224,15 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </div>
   </div>
 
+  <!-- DINERO · EL AÑO: la cima, los objetos del mes, las ganancias y las metas -->
+  <div id="v-anio" hidden><div class="anio" id="panelAnio">
+    <nav class="vidrio amenu" id="amenu" aria-label="Partes del año"><button type="button" data-air="cima" aria-pressed="true">Cima</button><button type="button" data-air="objs" aria-pressed="false">Mes</button><button type="button" data-air="gana" aria-pressed="false">Ganancias</button><button type="button" data-air="metas" aria-pressed="false">Metas</button></nav>
+    <section id="cima"></section>
+    <div class="objs" id="objs"></div>
+    <section class="vidrio" id="gana"><h2>Lo que os queda limpio</h2><div id="ganaBars"></div><p id="ganaTxt" aria-live="polite"></p></section>
+    <section class="vidrio" id="metas"><h2>Vuestras metas</h2><p>Con una o dos basta. Se comparten entre los dos aparatos.</p><div id="metasBox"></div></section>
+  </div></div>
+
   <!-- DINERO · SALDOS (con el nuevo dinero encendido; sustituye a «Caja fuerte») -->
   <div id="v-saldos" hidden>
     <section><div class="sec-h"><h2>Dónde está el dinero</h2></div><div class="kpis libro" id="salKpis"></div><p class="hint" id="salBonos" style="margin-top:10px" hidden></p><div id="salIni"></div></section>
@@ -1416,7 +1483,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 127</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 128</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -1548,12 +1615,12 @@ function parseMoney(v){
 }
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
-const VIEWS = ["pedidos","barra","tienda","caja","cierre","saldos","carta","gastos","datos","ajustes"];
-const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", ajustes:"Ajustes · toca un grupo para abrirlo"};
+const VIEWS = ["pedidos","barra","tienda","caja","cierre","saldos","carta","gastos","datos","anio","ajustes"];
+const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", anio:"Dinero · la cima, el mes y vuestras metas", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", ajustes:"Ajustes · toca un grupo para abrirlo"};
 // Cada apartado: qué pantalla enseña (v) y en qué botón de arriba vive (g)
 const PAGES = {
   pedidos:{v:"pedidos", g:"mostrador"}, tienda:{v:"tienda", g:"mostrador"}, barra:{v:"barra", g:"cafetera"},
-  caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, saldos:{v:"saldos", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"},
+  caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, saldos:{v:"saldos", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"}, anio:{v:"anio", g:"dinero"},
   carta:{v:"carta", g:"almacen"}, escandallos:{v:"ajustes", g:"almacen", aj:"suministros", sup:"esc"}, inventario:{v:"ajustes", g:"almacen", aj:"suministros", sup:"inv"}, compra:{v:"ajustes", g:"almacen", aj:"compra"},
   ajustes:{v:"ajustes", g:"ajustes", aj:"ajustes"}
 };
@@ -1627,6 +1694,7 @@ function setView(p){
   // (la carta sí: se abre desde «Editar carta y precios» de la Cafetera)
   if (ipadBarra() && p !== "carta" && ["mostrador","dinero","almacen"].includes(groupOf(p))) p = "barra";
   if (p === "cierre" && !dineroOn()) p = "caja";   // con el cierre de siempre, se cierra en Caja
+  if (p === "anio" && !dineroOn()) p = "caja";
   if (p === "saldos" && !dineroOn()) p = "fuerte";  // y la caja fuerte sigue donde estaba
   else if (p === "fuerte" && dineroOn()) p = "saldos";
   const P = PAGES[p], g = groupOf(p);
@@ -1635,6 +1703,7 @@ function setView(p){
     const abre = AJ_VIEJAS[location.hash.slice(1)];
     if (abre || page !== p){ document.querySelectorAll("details.ajg").forEach(d => { d.open = d.id === abre; }); $("#installHelp").hidden = true; scrollTo(0, 0); }
   }
+  if (p === "anio" && page !== p){ anioPrev = {}; metasOn = false; scrollTo(0, 0); }
   page = p; view = P.v;
   lsSet("vista2", p); lsSet("g-"+g, p);
   $("#v-setup").hidden = true;
@@ -1661,6 +1730,7 @@ function syncSubNav(){
     if (on && b.dataset.page === p) b.scrollIntoView({block:"nearest", inline:"nearest"});
   });
   $("#subNav").hidden = n < 2;
+  if ($("#subNav")._gota) $("#subNav")._gota();
 }
 const goView = v => { v = normPage(v) || "pedidos"; if (location.hash !== "#"+v) location.hash = v; else setView(v); };
 document.querySelectorAll("#subNav [data-page]").forEach(b => b.addEventListener("click", () => goView(b.dataset.page)));
@@ -6363,6 +6433,7 @@ function renderAll(){
   else if (view === "caja"){ renderClaude(); renderSafe(); renderCaja(); renderDebts(); renderFichas(); }
   else if (view === "cierre") renderCierre();
   else if (view === "saldos") renderSaldos();
+  else if (view === "anio") renderAnio();
   else if (view === "gastos"){ renderGastos(); renderPrices(); }
   else if (view === "datos"){ renderDatos(); renderBox(); renderDur(); renderSlow(); renderCombos(); }
   else renderAjustes();
@@ -6666,6 +6737,109 @@ $("#redoSetup").addEventListener("click", () => startSetup("full"));
   const v = Math.round(Number(e.target.value)); if (!(v >= 1 && v <= 6)){ e.target.value = jugCap()[id === "jugG" ? "g" : "p"]; toast("Pon un número de 1 a 6"); return; }
   setCfg({[id === "jugG" ? "jarraGrande" : "jarraPequena"]: v}, "Guardado");
 }));
+/* ---------- Panel del año ----------
+   La cima es lo recuperado de la inversión: lo que ya llevabais al poner la meta más cada «Sacar beneficios» con «inversión» en el concepto.
+   Los importes son metas vuestras (config.metas): aquí no hay ninguno escrito, porque este archivo es público. */
+const ANIO = Math.max(2027, new Date().getFullYear());
+document.querySelectorAll("[data-anio]").forEach(b => { b.textContent = ANIO; });
+const metas = () => (config && config.metas) || {};
+const sinMov = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+function invInfo(){
+  const m = metas(), total = cents(m.inv || 0), saca = fuerte.concat(dineroCol).filter(x => x.tipo === "beneficio" && (x.t||0) > (m.recT||0) && /inversi/i.test(x.concepto || ""));
+  const rec = cents(m.rec || 0) + saca.reduce((a,x) => a + cents(x.importe), 0);
+  return {total, rec, falta:Math.max(0, total - rec), p:total > 0 ? Math.min(1, rec/total) : 0};
+}
+const RUTA = "M34 292 C70 280 92 268 104 252 S96 226 122 214 S176 206 178 188 S150 168 172 154 S216 146 214 130 S204 112 222 100 S246 82 250 62";
+const OBJ = {
+  bebidas:`<svg viewBox="0 0 120 110" aria-hidden="true"><defs><clipPath id="cpV"><path d="M36 14 L84 14 L78 100 Q77 104 73 104 L47 104 Q43 104 42 100Z"/></clipPath></defs><g class="cuerpo"><path d="M36 14 L84 14 L78 100 Q77 104 73 104 L47 104 Q43 104 42 100Z" fill="rgba(255,240,226,.14)"/><g clip-path="url(#cpV)"><g class="liq" style="--alto:92"><path class="ola" d="M-10 16 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V130 H-10Z" fill="#c98552"/><path class="ola" style="animation-duration:5s" d="M-10 19 q10 6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V130 H-10Z" fill="#8a4a2c" opacity=".75"/></g></g><path d="M36 14 L84 14 L78 100 Q77 104 73 104 L47 104 Q43 104 42 100Z" fill="none" stroke="#fff0e0" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 24 L48 88" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/></g></svg>`,
+  cafe:`<svg viewBox="0 0 120 110" aria-hidden="true"><g class="cuerpo"><circle cx="60" cy="55" r="43" fill="none" stroke="rgba(255,240,226,.2)" stroke-width="11"/><circle class="arco" cx="60" cy="55" r="43" pathLength="1" fill="none" stroke="#ffc978" stroke-width="11" stroke-linecap="round" transform="rotate(-90 60 55)"/><g transform="rotate(35 60 55)"><ellipse cx="60" cy="55" rx="14" ry="20" fill="#fff0e0"/><path d="M60 36c-6 7 6 12 0 19s6 12 0 19" fill="none" stroke="#8a3a34" stroke-width="3" stroke-linecap="round"/></g></g></svg>`,
+  tienda:`<svg viewBox="0 0 120 110" aria-hidden="true"><defs><clipPath id="cpB"><path d="M36 26 L84 26 L88 98 Q88 104 82 104 L38 104 Q32 104 32 98Z"/></clipPath></defs><g class="cuerpo"><path d="M36 26 L84 26 L88 98 Q88 104 82 104 L38 104 Q32 104 32 98Z" fill="rgba(255,240,226,.14)"/><g clip-path="url(#cpB)"><g class="liq" style="--alto:80"><path d="M20 28 H100 V130 H20Z" fill="#e98a5a"/><path d="M20 28 H100" stroke="#ffd9a0" stroke-width="4"/></g></g><path d="M36 26 L84 26 L88 98 Q88 104 82 104 L38 104 Q32 104 32 98Z" fill="none" stroke="#fff0e0" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 26 L40 10 H80 L84 26" fill="rgba(255,240,226,.22)" stroke="#fff0e0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="60" cy="66" r="13" fill="#fff0e0"/><path d="M60 57c-3 3.5 3 6 0 9s3 6 0 9" transform="rotate(35 60 66)" fill="none" stroke="#8a3a34" stroke-width="2.5" stroke-linecap="round"/></g></svg>`,
+  dinero:`<svg viewBox="0 0 120 110" aria-hidden="true"><defs><clipPath id="cpD"><path d="M40 24 H80 Q92 34 92 50 V90 Q92 104 78 104 H42 Q28 104 28 90 V50 Q28 34 40 24Z"/></clipPath></defs><g class="cuerpo"><path d="M40 24 H80 Q92 34 92 50 V90 Q92 104 78 104 H42 Q28 104 28 90 V50 Q28 34 40 24Z" fill="rgba(255,240,226,.14)"/><g clip-path="url(#cpD)"><g class="liq" style="--alto:82">${[0,1,2,3,4,5,6].map(f => [0,1,2,3].map(k => `<ellipse cx="${34 + k*17 + (f % 2)*7}" cy="${32 + f*12}" rx="11" ry="6.5" fill="${(f + k) % 2 ? "#ffc978" : "#f0a955"}" stroke="#a8582a" stroke-width="1.2"/>`).join("")).join("")}</g></g><path d="M40 24 H80 Q92 34 92 50 V90 Q92 104 78 104 H42 Q28 104 28 90 V50 Q28 34 40 24Z" fill="none" stroke="#fff0e0" stroke-width="2.5"/><rect x="36" y="11" width="48" height="13" rx="5" fill="#fff0e0"/><path d="M37 50 V84" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/></g></svg>`,
+};
+const MONTE = `<svg class="monte" viewBox="0 -170 400 490" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="mC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c0810"/><stop offset=".3" stop-color="#641626"/><stop offset=".62" stop-color="#b9503f"/><stop offset=".78" stop-color="#e08a5c"/></linearGradient>
+  <linearGradient id="mA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e3340"/><stop offset="1" stop-color="#3a0c16"/></linearGradient>
+  <linearGradient id="mB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb583"/><stop offset=".45" stop-color="#b8503f"/><stop offset="1" stop-color="#4a101c"/></linearGradient>
+  <linearGradient id="mL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5434a" stop-opacity=".75"/><stop offset="1" stop-color="#6a1b2a" stop-opacity=".4"/></linearGradient>
+  <linearGradient id="mP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0c16" stop-opacity="0"/><stop offset="1" stop-color="#3a0c16"/></linearGradient>
+  <radialGradient id="mS"><stop offset="0" stop-color="#fff0cf"/><stop offset=".22" stop-color="#ffd18c"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient></defs>
+  <rect x="-300" y="-170" width="1000" height="490" fill="url(#mC)"/><circle cx="338" cy="150" r="92" fill="url(#mS)" opacity=".75"/><circle cx="338" cy="150" r="20" fill="#ffe6bb"/>
+  <path d="M0 214 L42 176 L78 200 L122 150 L166 196 L300 178 L344 146 L400 190 V320 H0Z" fill="url(#mL)"/>
+  <path d="M0 262 L56 224 L98 236 L148 168 L176 150 L206 104 L250 58 L250 320 H0Z" fill="url(#mA)"/>
+  <path d="M250 58 L276 96 L290 104 L322 164 L344 178 L400 238 V320 H214 L232 236 L222 190 L244 140 L238 100Z" fill="url(#mB)"/>
+  <path d="M250 58 L276 96 L268 108 L258 98 L250 116 L240 100 L228 110 L214 104 L222 92Z" fill="#fff0e0"/><path d="M250 58 L276 96 L268 108 L258 98 L250 116 L244 104Z" fill="#ffd9b8"/>
+  <path d="M244 140 L262 176 L250 214 M290 104 L300 150 L286 186 M148 168 L160 214 L140 246" fill="none" stroke="#2c0810" stroke-width="2" opacity=".22"/>
+  <rect y="230" width="400" height="90" fill="url(#mP)"/>
+  <path d="${RUTA}" fill="none" stroke="#fff0e0" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/>
+  <path id="cimaRuta" d="${RUTA}" fill="none" stroke="#ffc978" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M250 60 V30" stroke="#fff0e0" stroke-width="2.5" stroke-linecap="round"/><path d="M250 31 Q262 26 276 34 Q264 38 250 45Z" fill="#ffc978"/>
+  <g id="cimaYo" transform="translate(34,292)"><circle class="halo" r="13" fill="#ffc978" opacity=".4"/><circle r="9.5" fill="#fff4e4" stroke="#5e0f1c" stroke-width="2"/><g transform="rotate(35) scale(.92)"><ellipse rx="3.8" ry="5.4" fill="#5e0f1c"/><path d="M0 -5c-1.6 2 1.6 3.3 0 5s1.6 3 0 5" fill="none" stroke="#fff4e4" stroke-width="1.1"/></g></g></svg>`;
+let anioPrev = {}, anioMes = 0, metasOn = false, anioRaf = 0;
+const pctTxt = p => (Math.round(p*1000)/10).toLocaleString("es-ES", {maximumFractionDigits:1}) + " %";
+function saludoAnio(){
+  const h = new Date(), ini = new Date(ANIO, 0, 1), d = Math.ceil((ini - h)/864e5);
+  if (d > 0) return d === 1 ? `Mañana empieza ${ANIO}` : `Faltan ${d} días para ${ANIO}`;
+  return dayKey() <= `${ANIO}-01-06` ? `¡Feliz ${ANIO}!` : `Vuestro ${ANIO}`;
+}
+function renderAnio(){
+  const m = metas(), inv = invInfo(), s = saldos(), r = monthRange(0), ms = monthSales(r), res = resumenMes(0), colchon = cents(m.colchon || 500);
+  const beb = Object.entries(ms.productos).filter(([k,p]) => k !== "bono" && p.station === "barra" && !/reposter/i.test(p.group || "")).reduce((a,[,p]) => a + p.qty, 0), mes = r.label.split(" ")[0].toLowerCase();
+  const libre = s.total - colchon, puede = Math.max(0, Math.min(libre, s.casa || 0));
+  setHTML($("#cima"), `<div class="esc">${MONTE}<div class="cab"><h2>${esc(saludoAnio())}</h2>${inv.total ? `<p>${inv.falta ? "Inversión recuperada" : "¡Cima conquistada!"}</p><b id="cimaPct" data-k="cima" data-n="${inv.p*100}" data-f="pct">${pctTxt(inv.p)}</b><p class="de"><b>${eurC(inv.rec)}</b> de ${eurC(inv.total)}</p>` : `<p style="margin:8px 0 90px">Pon vuestra meta en «Metas» y empezad a subir.</p>`}</div></div>
+    ${inv.total ? `<div class="vidrio" id="cimaSacar"><p>${inv.falta ? `Os faltan <b>${eurC(inv.falta)}</b>. ` : "Todo lo invertido está de vuelta. "}${!inv.falta ? "" : puede > 0 ? `Ahora podéis sacar hasta <b>${eurC(Math.min(puede, inv.falta))}</b> y dejar ${eurC(colchon)} de colchón.` : libre > 0 ? "Lo que pasa del colchón no está en casa: mira Saldos." : `De momento no toca sacar: tenéis <b>${eurC(Math.max(0, -libre))}</b> menos que el colchón de ${eurC(colchon)}.`}</p>${inv.falta && puede > 0 ? `<button type="button" class="btn primary" id="cimaIr" data-imp="${Math.min(puede, inv.falta)/100}">Dar un paso arriba</button>` : ""}</div>` : ""}`);
+  const ob = (k, tit, v, meta, eu) => { const M = meta ? (eu ? cents(meta) : Number(meta)) : 0, p = M ? Math.max(0, Math.min(1, v/M)) : 0, f = x => eu ? eurC(x) : x.toLocaleString("es-ES");
+    return `<button type="button" class="vidrio obj" data-obj="${k}" data-k="${k}" data-p="${Math.round(p*1000)/1000}"><span class="tit">${tit}</span>${OBJ[k]}<span class="num" data-k="n-${k}" data-n="${v}" data-f="${eu ? "eur" : "int"}">${f(v)}</span><span class="meta">${M ? (k === "dinero" ? (v >= M ? `${f(v - M)} sobre el colchón` : `colchón: ${f(M)}`) : v >= M ? `¡Cumplida! Eran ${f(M)}` : `de ${f(M)}`) : "sin meta todavía"}</span></button>`; };
+  setHTML($("#objs"), ob("bebidas", `Bebidas de ${mes}`, beb, m.bebidas) + ob("cafe", `Cafetería en ${mes}`, res.cafe, m.cafe, true) + ob("tienda", `Tienda en ${mes}`, res.tienda, m.tienda, true) + ob("dinero", "Dinero total", s.total, colchon/100, true));
+  const l = []; for (let o = -5; o <= 0; o++){ const x = resumenMes(o); if (l.length || x.cafe || x.tienda || o === 0) l.push({o, ...x}); }
+  if (!l.some(x => x.o === anioMes)) anioMes = 0; const mx = Math.max(1, ...l.map(x => x.limpio)), sel = l.find(x => x.o === anioMes);
+  setHTML($("#ganaBars"), l.map((x, i) => `<button type="button" data-mes="${x.o}" aria-pressed="${x.o === anioMes}" aria-label="${esc(x.label)}: ${eurC(x.limpio)}"><span class="v">${Math.round(x.limpio/100).toLocaleString("es-ES")} €</span><i class="ba" data-k="m${monthRange(x.o).key}" data-p="${Math.round(Math.max(0, x.limpio)/mx*1000)/1000}" style="--i:${i}"></i><span>${esc(x.label.slice(0, 3))}</span></button>`).join(""));
+  setHTML($("#ganaTxt"), `<b>${esc(sel.label)}:</b> vendisteis ${eurC(sel.cafe + sel.tienda)} y os quedan limpios <b>${eurC(sel.limpio)}</b>.`);
+  if (!metasOn) setHTML($("#metasBox"), `<button type="button" class="btn" id="metasAbrir">${m.inv ? "Cambiar las metas" : "Poner vuestras metas"}</button>`);
+  animaAnio();
+}
+// Lo que cambia va de lo que había a lo que hay: al entrar, desde cero; al sacar dinero, desde donde estabais
+function animaAnio(){
+  const box = $("#panelAnio"), ps = [...box.querySelectorAll("[data-p]")], ns = [...box.querySelectorAll("[data-n]")], inv = invInfo().p, nuevo = {}, quieto = sinMov(), FM = {pct:v => pctTxt(v/100), eur:v => eurC(Math.round(v)), int:v => Math.round(v).toLocaleString("es-ES")};
+  ps.forEach(e => { const k = e.dataset.k, v = e.dataset.p; nuevo[k] = v; if (anioPrev[k] === v){ e.style.setProperty("--p", v); return; } e.style.setProperty("--p", quieto ? v : anioPrev[k] || 0); void e.getBoundingClientRect(); e.style.setProperty("--p", v); });
+  const cuenta = ns.map(e => ({e, f:FM[e.dataset.f], de:Number(anioPrev["N" + e.dataset.k]) || 0, a:Number(e.dataset.n)})); cuenta.forEach(c => { nuevo["N" + c.e.dataset.k] = c.a; });
+  const de = Number(anioPrev.ruta) || 0; nuevo.ruta = inv; anioPrev = nuevo;
+  const ruta = $("#cimaRuta"), yo = $("#cimaYo"), L = ruta.getTotalLength(), pinta = p => { const q = ruta.getPointAtLength(L*p); ruta.setAttribute("stroke-dasharray", `${(L*p).toFixed(1)} ${(L + 20).toFixed(1)}`); ruta.style.opacity = p > 0 ? 1 : 0; yo.setAttribute("transform", `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); };
+  cancelAnimationFrame(anioRaf);
+  const mueve = !quieto && (de !== inv || cuenta.some(c => c.de !== c.a)); if (!mueve){ pinta(inv); cuenta.forEach(c => { c.e.textContent = c.f(c.a); }); return; }
+  const t0 = performance.now(), paso = t => { const k = Math.min(1, (t - t0)/1700), e = 1 - (1 - k)**3; pinta(de + (inv - de)*e); cuenta.forEach(c => { c.e.textContent = c.f(k === 1 ? c.a : c.de + (c.a - c.de)*e); }); if (k < 1) anioRaf = requestAnimationFrame(paso); };
+  pinta(de); anioRaf = requestAnimationFrame(paso);
+}
+const METAS_F = [["inv","Invertido en total (€)"],["rec","Ya recuperado (€)"],["colchon","Colchón que no se toca (€)"],["bebidas","Bebidas al mes"],["cafe","Cafetería al mes (€)"],["tienda","Tienda al mes (€)"]];
+$("#panelAnio").addEventListener("click", async e => {
+  const o = e.target.closest("[data-obj]"), b = e.target.closest("[data-mes]"), ir = e.target.closest("#cimaIr"), sc = e.target.closest("[data-air]");
+  if (o){ o.classList.remove("toca"); void o.offsetWidth; o.classList.add("toca"); }
+  else if (b){ anioMes = Number(b.dataset.mes); renderAnio(); }
+  else if (sc){ const nav = sc.parentNode; nav.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === sc))); nav._gota(); $("#" + sc.dataset.air).scrollIntoView({behavior:sinMov() ? "auto" : "smooth", block:"start"}); }
+  else if (ir){ goView("saldos"); setTimeout(() => { $("#salAcc").value = "beneficio"; salSitio = "casa"; syncSalForm(); $("#salTxt").value = "Recuperar inversión"; $("#salAmt").value = ir.dataset.imp.replace(".", ","); $("#salAcc").scrollIntoView({block:"center"}); toast("Revisa el importe y toca «Apuntar»"); }, 60); }
+  else if (e.target.closest("#metasAbrir")){ metasOn = true; const m = metas(), rec = invInfo().rec/100;
+    setHTML($("#metasBox"), `<form id="metasForm">${METAS_F.map(([k, t]) => { const v = k === "rec" ? (m.inv ? rec : "") : k === "colchon" ? m.colchon || 500 : m[k] || ""; return `<label for="mt-${k}">${t}<input type="text" inputmode="decimal" id="mt-${k}" autocomplete="off" value="${String(v).replace(".", ",")}"></label>`; }).join("")}<button type="submit" class="btn primary" id="metasGuardar">Guardar las metas</button><button type="button" class="btn" id="metasNo">Cancelar</button></form>`); }
+  else if (e.target.closest("#metasNo")){ metasOn = false; renderAnio(); }
+});
+$("#panelAnio").addEventListener("submit", async e => {
+  e.preventDefault(); const m = {...metas()}, antes = invInfo().rec/100;
+  for (const [k, t] of METAS_F){ const x = $("#mt-" + k).value.trim(), v = x ? parseMoney(x) : 0; if (isNaN(v) || v < 0){ toast(`Revisa «${t}»`); $("#mt-" + k).focus(); return; } if (k === "rec"){ if (!m.recT || v !== antes){ m.rec = v; m.recT = Date.now(); } } else m[k] = v; }
+  if (!m.colchon) m.colchon = 500;
+  if (await setCfg({metas:m}, "Metas guardadas")){ metasOn = false; renderAnio(); }
+});
+// Los objetos se inclinan hacia el dedo o el ratón
+$("#objs").addEventListener("pointermove", e => { const o = e.target.closest(".obj"); if (!o || sinMov()) return; const r = o.getBoundingClientRect(); o.style.setProperty("--ry", ((e.clientX - r.left)/r.width - .5)*14 + "deg"); o.style.setProperty("--rx", (.5 - (e.clientY - r.top)/r.height)*12 + "deg"); });
+["pointerout","pointercancel","pointerup"].forEach(t => $("#objs").addEventListener(t, e => { const o = e.target.closest(".obj"); if (o && !(t === "pointerout" && o.contains(e.relatedTarget))){ o.style.setProperty("--rx", "0deg"); o.style.setProperty("--ry", "0deg"); } }));
+// Menús con gota: la marca va al botón que se señala y vuelve al abierto
+function ponGota(nav){
+  const g = document.createElement("i"); g.className = "gota"; g.setAttribute("aria-hidden", "true"); nav.prepend(g); nav.classList.add("con-gota");
+  const a = b => { if (!b || !b.offsetWidth){ g.style.width = "0"; return; } g.style.width = b.offsetWidth + "px"; g.style.height = b.offsetHeight + "px"; g.style.top = b.offsetTop + "px"; g.style.transform = `translateX(${b.offsetLeft}px)`; };
+  nav._gota = () => a(nav.querySelector('button[aria-pressed="true"]:not([hidden])'));
+  nav.addEventListener("pointerover", e => { const b = e.target.closest("button"); if (b) a(b); });
+  ["pointerleave","pointercancel"].forEach(t => nav.addEventListener(t, () => nav._gota()));
+  new ResizeObserver(() => nav._gota()).observe(nav); nav._gota();
+}
+ponGota($("#subNav")); ponGota($("#amenu")); if (document.fonts) document.fonts.ready.then(() => { $("#subNav")._gota(); $("#amenu")._gota(); });
+
 async function setCfg(patch, msg){
   if (!db) return;
   if (!gotConfig){ toast("Sin conexión todavía: los ajustes no se pueden cambiar"); return; }   // se guarda la configuración entera: con una vieja se pisaría la buena
