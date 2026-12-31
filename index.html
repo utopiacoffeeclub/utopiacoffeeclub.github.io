@@ -1416,7 +1416,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 126</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 127</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -2219,7 +2219,7 @@ function renderReady(){
     const lines = (o.items||[]).map((it,i) => itemLine(o, it, i)).join("");
     const some = deliveredSet(o).size > 0, hasBarItems = (o.items||[]).some(it => !mine(it));
     const rt = o.readyAt || o.createdAt;
-    return `<article class="ready ${mins(rt) >= READY_LATE && !aunNo(o) ? "late" : ""}">
+    return `<article class="ready ${mins(rt) >= READY_LATE && !aunNo(o) ? "late" : ""}"${o.recoger ? ` data-turno="${turnoDe(o)}"` : ""}>
       <div class="who"><span class="num">#${pad(o.num)}</span><span class="name">${esc(o.customer)}${o.pay === "pendiente" ? `<span class="unpaidtag">SIN COBRAR · ${eur(o.total)}</span>` : ""}${paraHora(o)}</span><span class="mins" data-t="${rt}" data-pre="listo ">listo ${minsTxt(rt)}</span></div>
       <ul class="lines">${lines}</ul>
       <div class="row"><button type="button" class="btn deliver" data-deliver="${o.id}">${some ? "Entregar el resto" : "Entregado"}</button>
@@ -6728,7 +6728,8 @@ function pintaMins(donde){
     const t = (el.dataset.pre || "") + minsTxt(Number(el.dataset.t)); if (el.textContent !== t) el.textContent = t;
     // En la cafetera y en «Esperando a la cafetera», el pedido que cumple 5 min se marca al momento, sin esperar a otro repintado
     const tk = el.closest(".btk, #pendList .pend"); if (tk) tk.classList.toggle("late", mins(Number(el.dataset.t)) >= 5);
-    const rd = el.closest("#readyList .ready"); if (rd) rd.classList.toggle("late", mins(Number(el.dataset.t)) >= READY_LATE);
+    // (lo que es para más tarde no se destaca hasta que llega su turno, como al pintarlo: aunNo)
+    const rd = el.closest("#readyList .ready"); if (rd) rd.classList.toggle("late", mins(Number(el.dataset.t)) >= READY_LATE && !(Number(rd.dataset.turno) > Date.now()));
   });
   pintaTarde();
 }

@@ -84,3 +84,9 @@ Formato:
 - Por qué esta: todas las líneas libres de pendientes llevan 🔒. Revisé las pantallas a 412, 360 y en oscuro; esto era lo único que se veía mal (salió con el cambio del 29/12).
 - Pruebas: `node tests/run.js` → 688 bien, 0 mal (2 nuevas en `tests/esperandoTarde360.test.js`).
 - Sin probar en el móvil: en el S26 real con el tamaño de letra del sistema subido (con letra grande podría volver a bajar).
+
+## 2026-12-31 · Mostrador: los pedidos «para más tarde» ya no se destacan antes de su hora
+- En Mostrador → Entregar → «Para entregar», un pedido con hora («Para las 12:00») ya no se pone destacado (borde grueso y tiempo en negrita) al pasar un minuto. Antes salía bien al abrir la pantalla, pero con el primer tic del reloj se marcaba como si la bebida se estuviera enfriando, aunque faltara una hora. Ahora se destaca solo cuando llega su turno (8 min antes de la hora) y lleva 3 min listo, como los demás. Solo cambia esa marca: no toca cobros, importes ni pasos.
+- Por qué esta: todas las líneas libres de pendientes llevan 🔒. Al revisar las pantallas vi que el reloj de «Para entregar» no miraba la hora de recogida, y un fallo va antes que una mejora. Dejo apuntadas para otro día dos cosas que vi: «· N tarde» en «Para entregar» y las casillas cortadas de Dinero → Datos a 360 px.
+- Pruebas: `node tests/run.js` → 690 bien, 0 mal (2 nuevas en `tests/listoLuego.test.js`; la primera falla sin el arreglo).
+- Sin probar en el móvil: un pedido real con hora de la página de clientes en el S26.
