@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Utopía Comandas</title>
-<script>try { if (localStorage.getItem("clasico") === "1") document.documentElement.classList.add("clasico"); } catch(e){}</script>
+<script>try { (() => { const r = document.documentElement, t = localStorage.getItem("tema") || (localStorage.getItem("clasico") === "1" ? "crema" : "atardecer"), claro = t === "crema" || t === "menta"; r.dataset.tema = t; r.classList.toggle("clasico", claro); if (claro) r.dataset.theme = "light"; })(); } catch(e){}</script>
 <meta name="theme-color" content="#f1e9db" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b0d10" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -945,30 +945,57 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
   --cocina:#efbfae; --cocina-soft:#63303a;
   --ready:#8fe0d6; --ready-ink:#0e2b2c; --ready-soft:#1f4a4b; --danger:#ffb09a; --danger-soft:#6e2822; --on-danger:#3b0a12;
   --gold:#ffc978; --gold-soft:#643d1f; --matcha:#c6de8a; --matcha-soft:#3f4728; --frio:#a9daee; --frio-soft:#264757; --cafe:#f0c19a; --cafe-soft:#63392b; --oro:#ffc978;
-  --vid:linear-gradient(160deg,#6b323c,#4a1a27); --dorado:linear-gradient(180deg,#ffe0ae,#ffc572);
+  --f1:#22060c; --vidA:#6b323c; --vidB:#4a1a27; --dorA:#ffe0ae; --dorB:#ffc572; --borde:#8a555a; --halo1:rgba(200,86,66,.36); --halo2:rgba(150,40,60,.42);
+  --vid:linear-gradient(160deg,var(--vidA),var(--vidB)); --dorado:linear-gradient(180deg,var(--dorA),var(--dorB));
   --sh1:inset 0 1px 0 rgba(255,255,255,.16),0 16px 30px -24px rgba(0,0,0,.85); --sh2:0 18px 40px -16px rgba(0,0,0,.8); color-scheme:dark;
 }
-html:not(.clasico){background:#22060c}
-:root:not(.clasico) body{background:none}
-:root:not(.clasico) body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 380px at 100% 46%,rgba(200,86,66,.36),transparent 70%),radial-gradient(70% 420px at 0 88%,rgba(150,40,60,.42),transparent 70%),linear-gradient(180deg,#3a0c16,#22060c)}
-:root:not(.clasico) :is(.ticket,.card,.kpi,.ajg,.pcard,.tp,.tcompra,.sug,.kpis.libro,.tabs button){background:var(--vid);border-color:#8a555a;box-shadow:var(--sh1)}
+html{background:var(--f1)}
+body{background:none}
+:root:not(.clasico) body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(70% 380px at 100% 46%,var(--halo1),transparent 70%),radial-gradient(70% 420px at 0 88%,var(--halo2),transparent 70%),linear-gradient(180deg,var(--bg),var(--f1))}
+:root:not(.clasico) :is(.ticket,.card,.kpi,.ajg,.pcard,.tp,.tcompra,.sug,.kpis.libro,.tabs button){background:var(--vid);border-color:var(--borde);box-shadow:var(--sh1)}
 :root:not(.clasico) :is(.ticket,.card,.ajg,.tp,.tcompra,.kpis.libro){border-radius:20px}
-:root:not(.clasico) #boxDias button{background:var(--vid);border-color:#8a555a}
+:root:not(.clasico) #boxDias button{background:var(--vid);border-color:var(--borde)}
 :root:not(.clasico) .kpis.libro .kpi,:root:not(.clasico) #tKpis .kpi{background:none;box-shadow:none}
 :root:not(.clasico) .kpis.libro:has(> .empty){background:none;box-shadow:none}
-:root:not(.clasico) .btn{border-color:#a5737a;background:rgba(255,240,226,.10)}
+:root:not(.clasico) .btn{border-color:var(--borde);background:rgba(255,240,226,.10)}
 :root:not(.clasico) .btn.ghost{background:none;border-color:transparent}
-:root:not(.clasico) :is(.btn.primary,.btn.go){background:var(--dorado);border-color:transparent;color:#3b0a12;box-shadow:0 12px 24px -14px rgba(255,190,110,.9)}
+:root:not(.clasico) :is(.btn.primary,.btn.go){background:var(--dorado);border-color:transparent;color:var(--accent-ink);box-shadow:0 12px 24px -14px rgba(0,0,0,.7)}
 :root:not(.clasico) .btn.go{box-shadow:none}
 :root:not(.clasico) .btn.deliver:not(.ghost){background:linear-gradient(180deg,#b6f0e8,#7fd6cb);border-color:transparent;color:#0e2b2c}
 :root:not(.clasico) .tp.new .btn.deliver{background:none;color:var(--ready);border-color:var(--ready)}
-:root:not(.clasico) .tabs button[aria-pressed="true"]{background:var(--dorado);border-color:transparent;color:#3b0a12}
-:root:not(.clasico) .prod{border-color:#8a555a;border-radius:16px;box-shadow:var(--sh1)}
+:root:not(.clasico) .tabs button[aria-pressed="true"]{background:var(--dorado);border-color:transparent;color:var(--accent-ink)}
+:root:not(.clasico) .prod{border-color:var(--borde);border-radius:16px;box-shadow:var(--sh1)}
 :root:not(.clasico) .prod .badge{background:var(--accent);color:var(--accent-ink)}
-:root:not(.clasico) .top{background:linear-gradient(180deg,#3a0c16 88%,#3a0c16f2)}
+:root:not(.clasico) .top{background:var(--bg)}
 :root:not(.clasico) .tp ul.lleva.todo{border-left-color:var(--ready)}
-:root:not(.clasico) .toast{background:var(--dorado);color:#3b0a12}
-:root:not(.clasico) .toast button{color:#3b0a12}
+:root:not(.clasico) .toast{background:var(--dorado);color:var(--accent-ink)}
+:root:not(.clasico) .toast button{color:var(--accent-ink)}
+/* ---------- Temas (Más → Ajustes → Aspecto): cada uno cambia solo estos colores ---------- */
+:root{--f1:var(--bg);--vidA:var(--surface);--vidB:var(--surface);--dorA:var(--accent);--dorB:var(--accent)}
+:root[data-tema="cafe"]:not(.clasico){--bg:#17100c;--surface:#2d211a;--line:#54433a;--rule:#63504a;--borde:#63504a;--muted:#d9c3b2;--accent:#e8b878;--accent-ink:#2a1608;--on-danger:#3b0a12;--accent-soft:#4a3527;--vidA:#43322a;--vidB:#261a14;--f1:#0c0806;--dorA:#f6d3a0;--dorB:#e0a860;--halo1:rgba(190,120,60,.28);--halo2:rgba(120,70,40,.34);--cocina-soft:#4a3527}
+:root[data-tema="matcha"]:not(.clasico){--bg:#10211a;--surface:#1e3a2e;--line:#3e6351;--rule:#4a7260;--borde:#4a7260;--muted:#c3dbc8;--accent:#cfe48a;--accent-ink:#16260c;--on-danger:#3b0a12;--accent-soft:#355844;--vidA:#2b4f3f;--vidB:#173126;--f1:#07130d;--dorA:#e6f3ae;--dorB:#b9d66e;--halo1:rgba(150,190,90,.28);--halo2:rgba(40,110,90,.38);--cocina-soft:#355844}
+:root[data-tema="hielo"]:not(.clasico){--bg:#0c1a2b;--surface:#1b314a;--line:#3d5a78;--rule:#4a6a8a;--borde:#4a6a8a;--muted:#bfd3e8;--accent:#9bd8ff;--accent-ink:#08233a;--on-danger:#3b0a12;--accent-soft:#2d4d6d;--vidA:#294766;--vidB:#152a40;--f1:#060e18;--dorA:#c8ebff;--dorB:#7cc4f2;--halo1:rgba(90,170,230,.28);--halo2:rgba(50,80,170,.36);--cocina-soft:#2d4d6d}
+:root[data-tema="box"]:not(.clasico){--bg:#101113;--surface:#232529;--line:#484b52;--rule:#575b63;--borde:#575b63;--muted:#cbced4;--accent:#e9f25c;--accent-ink:#1d1f05;--on-danger:#3b0a12;--accent-soft:#3f4247;--vidA:#363940;--vidB:#1e2024;--f1:#060607;--dorA:#f5fb9a;--dorB:#dbe83e;--halo1:rgba(220,235,60,.14);--halo2:rgba(120,125,140,.24);--cocina-soft:#3f4247}
+:root[data-tema="ciruela"]:not(.clasico){--bg:#21102f;--surface:#38214b;--line:#5f4475;--rule:#70538a;--borde:#70538a;--muted:#dcc8ea;--accent:#f3b6e6;--accent-ink:#34102f;--on-danger:#3b0a12;--accent-soft:#553570;--vidA:#4d3067;--vidB:#2c1840;--f1:#110719;--dorA:#ffd9f4;--dorB:#e99bd8;--halo1:rgba(220,110,190,.28);--halo2:rgba(100,60,190,.38);--cocina-soft:#553570}
+.clasico[data-tema]{--gold:#9a5d0c}
+.clasico[data-tema="menta"]{--bg:#e9efe0;--surface:#f6f9ef;--ink:#1f4a2c;--text:#16301e;--muted:#48664f;--line:#c6d3bc;--rule:#94ab8b;--accent:#1f5a35;--accent-ink:#f4f8ec;--accent-soft:#d5e3cb;--cocina:#48664f;--cocina-soft:#dde8d3;--sh1:0 1px 2px rgba(31,74,44,.06),0 6px 16px -10px rgba(31,74,44,.25);--sh2:0 2px 6px rgba(31,74,44,.08),0 18px 40px -18px rgba(31,74,44,.42)}
+/* el panel de metas acompaña al tema: cambia el cielo de la montaña, no los dibujos */
+:root:not(.clasico) .anio{background:radial-gradient(90% 420px at 100% 58%,var(--halo1),transparent 70%),radial-gradient(80% 380px at 0 84%,var(--halo2),transparent 70%),linear-gradient(180deg,var(--bg),var(--f1))}
+.monte{-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+[data-tema="cafe"] .monte{filter:hue-rotate(22deg) saturate(.5) brightness(.9)}[data-tema="matcha"] .monte{filter:hue-rotate(110deg) saturate(.6)}[data-tema="hielo"] .monte{filter:hue-rotate(222deg) saturate(.75)}[data-tema="box"] .monte{filter:saturate(.12) brightness(.85)}[data-tema="ciruela"] .monte{filter:hue-rotate(-48deg)}
+/* fondo de pantalla */
+.top{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}   /* la cabecera tapa el dibujo de lado a lado */
+#fondoPantalla{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.62;color:var(--accent)} #fondoPantalla[data-f="1"]{opacity:.34} #fondoPantalla[data-f="3"]{opacity:1}
+#fondoPantalla>svg,#fondoPantalla>img.foto{position:absolute;inset:0;width:100%;height:100%} #fondoPantalla>img.foto{object-fit:cover;filter:brightness(.5);opacity:.62} .clasico #fondoPantalla>img.foto{filter:contrast(.6) brightness(1.35);opacity:.3}
+#fondoPantalla>img.bim{position:absolute;right:-26px;bottom:-14px;width:min(74vw,430px);height:auto;opacity:.5} .clasico #fondoPantalla>img.bim{opacity:.3}
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin:8px 0 14px}
+.temas button{border:2px solid var(--line);background:none;border-radius:16px;padding:5px 5px 8px;font-weight:700;font-size:1rem;line-height:1.1;display:grid;gap:6px;color:var(--text);min-width:0}
+.temas button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)} .temas button[aria-pressed="true"] em::before{content:"✓ "}
+.temas em{font-style:normal} .temas i{display:block;height:74px;border-radius:11px;position:relative;overflow:hidden;background:linear-gradient(var(--a),var(--b))} 
+.temas i.t::before{content:"";position:absolute;left:10%;right:10%;top:16%;height:36%;border-radius:7px;background:var(--c);border:1px solid var(--d)} .temas i.t::after{content:"";position:absolute;left:10%;width:48%;bottom:14%;height:20%;border-radius:6px;background:var(--e)}
+.temas i.f{background:linear-gradient(var(--bg),var(--f1));color:var(--accent)} .temas i.f svg{position:absolute;inset:0;width:100%;height:100%} .temas i.f img{position:absolute;right:0;bottom:-4px;width:62px;height:auto} .temas i.f img.mini{inset:0;width:100%;height:100%;object-fit:cover}
+#aj-aspecto h4{font-family:var(--display);font-weight:400;font-size:1.25rem;letter-spacing:.05em;color:var(--ink);margin:6px 0 0}
+#fotoCaja{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px} #fotoCaja label{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
 @media (max-width:440px){.subnav{gap:0}.subnav button{padding:6px 9px}}
 @media (max-width:400px){.subnav button{padding:6px 6px;font-size:.9rem}.anio .amenu button{padding:6px 1px;font-size:.93rem}}
 /* dibujo que se llena, al lado del número grande */
@@ -982,6 +1009,7 @@ html:not(.clasico){background:#22060c}
 @media (prefers-reduced-motion:no-preference){:root:not(.clasico) main > div:not([hidden]){animation:aparece .28s var(--ease)}@keyframes aparece{from{opacity:.3}}}
 </style>
 
+<div id="fondoPantalla" aria-hidden="true"></div>
 <header class="top">
   <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" transform="rotate(35 12 12)" fill="currentColor"/><path d="M12 2.5c-3 3.5 3 6.5 0 10s3 6 0 9" transform="rotate(35 12 12)" stroke="var(--bg)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
     <div><span class="word">UTOPÍA</span> <span class="club">COFFEE CLUB</span><small id="sub">Pedidos · tomar, cobrar y entregar</small></div></div>
@@ -1571,14 +1599,20 @@ html:not(.clasico){background:#22060c}
     </div>
     <div data-ajp="ajustes" hidden>
       <section data-ambito="aparato"><div class="sec-h"><h2>Solo este aparato</h2></div>
+        <details class="ajg" id="aj-aspecto"><summary><span class="ajt"><h3>Aspecto</h3><small>Tema de colores y fondo de pantalla</small></span><span class="ajc" id="ajcAspecto"></span></summary><div class="ajf">
+          <h4>Tema</h4><div class="temas" id="temas"></div>
+          <h4>Fondo de pantalla</h4><div class="temas" id="fondos"></div>
+          <div id="fotoCaja"><label class="btn">Poner una foto mía<input type="file" id="fondoFoto" accept="image/*" hidden></label><button type="button" class="btn ghost" id="fotoQuita" hidden>Quitar mi foto</button></div>
+          <div id="fuerzaCaja"><h4>Cuánto se nota el fondo</h4><div class="seg" id="fuerza" style="margin:8px 0 12px"><button type="button" data-fuerza="1">Poco</button><button type="button" data-fuerza="2">Normal</button><button type="button" data-fuerza="3">Mucho</button></div></div>
+          <p class="hint">Solo cambia en este aparato. La foto no sale de él. Con mucho sol se leen mejor Crema y Menta.</p>
+        </div></details>
         <details class="ajg" id="aj-aparato"><summary><span class="ajt"><h3>Uso y versión</h3><small>Trabajo solo, vista limpia, instalar</small></span><span class="ajc" id="ajcUso"></span></summary><div class="ajf">
           <div class="ajr"><span class="ajt"><b>Para qué se usa</b><small id="roleTxt"></small></span><button type="button" class="btn" id="changeRole" aria-label="Para qué se usa: cambiar">Cambiar</button></div>
           <button type="button" class="ajr" id="soloToggle" aria-pressed="false"><span class="ajt"><b>Trabajo solo</b><small>Al cobrar se abre el pedido para hacerlo</small></span><span class="ajk" aria-hidden="true"></span></button>
-          <button type="button" class="ajr" id="clasicoToggle" aria-pressed="false"><span class="ajt"><b>Aspecto clásico</b><small>Fondo crema, como antes. Mejor si le da el sol a la pantalla</small></span><span class="ajk" aria-hidden="true"></span></button>
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 130</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 131</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
@@ -7030,8 +7064,48 @@ $("#retira").addEventListener("change", e => { const v = Math.round(Number(e.tar
 $("#entregaToggle").addEventListener("click", () => { const on = !entregaBarra(); setCfg({entregaBarra:on}, on ? "La cafetera da los pedidos por entregados" : "Los pedidos pasan a «Para entregar»"); });
 $("#autoToggle").addEventListener("click", () => { const on = !autoReady(); setCfg({autoListo:on}, on ? "Se avisa solo al tachar todo" : "Hay que pulsar Listo"); });
 $("#limpiaToggle").addEventListener("click", () => setLimpia(!limpiaOn()));
-const pintaAspecto = () => { const on = lsGet("clasico") === "1"; document.documentElement.classList.toggle("clasico", on); $("#clasicoToggle").setAttribute("aria-pressed", String(on)); document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => { m.content = on ? ["#f1e9db","#1b0d10"][i] : "#2c0810"; }); };
-$("#clasicoToggle").addEventListener("click", () => { lsSet("clasico", lsGet("clasico") === "1" ? "0" : "1"); pintaAspecto(); }); pintaAspecto();
+/* ---------- Aspecto: temas y fondos de pantalla (solo en este aparato) ---------- */
+// nombre, fondo de arriba, de abajo, tarjeta, borde, botón
+const TEMAS = {atardecer:["Atardecer","#3a0c16","#22060c","#6b323c","#8a555a","#ffc978"], crema:["Crema","#f1e9db","#f1e9db","#faf5ec","#dcc6bd","#5e0f1c"], cafe:["Café solo","#17100c","#0c0806","#43322a","#63504a","#e8b878"], matcha:["Matcha","#10211a","#07130d","#2b4f3f","#4a7260","#cfe48a"], hielo:["Hielo","#0c1a2b","#060e18","#294766","#4a6a8a","#9bd8ff"], box:["Box","#101113","#060607","#363940","#575b63","#e9f25c"], ciruela:["Ciruela","#21102f","#110719","#4d3067","#70538a","#f3b6e6"], menta:["Menta","#e9efe0","#e9efe0","#f6f9ef","#c6d3bc","#1f5a35"]};
+const patron = (id, w, dib) => `<svg aria-hidden="true"><defs><pattern id="${id}" width="${w}" height="${w}" patternUnits="userSpaceOnUse">${dib}</pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+const granoF = (x, y, r, k = 1) => `<g transform="translate(${x},${y}) rotate(${r}) scale(${k})"><ellipse rx="10" ry="14.5" fill="currentColor" fill-opacity=".2"/><path d="M0 -13c-4.5 5 4.5 9 0 13s4.5 8 0 13" fill="none" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round"/></g>`;
+const pesaF = (x, y, r) => `<g transform="translate(${x},${y}) rotate(${r})" fill="currentColor" fill-opacity=".19"><rect x="-34" y="-2.5" width="68" height="5" rx="2.5"/><rect x="-27" y="-15" width="8" height="30" rx="3"/><rect x="-17" y="-10" width="6" height="20" rx="2.5"/><rect x="19" y="-15" width="8" height="30" rx="3"/><rect x="11" y="-10" width="6" height="20" rx="2.5"/></g>`;
+const FONDOS = {liso:["Liso", () => ""],
+  montana:["Montaña", () => `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="currentColor"><circle cx="312" cy="420" r="92" fill-opacity=".10"/><circle cx="312" cy="420" r="34" fill-opacity=".30"/><path d="M0 590 L60 520 L110 560 L190 460 L250 540 L330 490 L400 560 V800 H0Z" fill-opacity=".10"/><path d="M0 660 L80 580 L140 622 L232 500 L300 610 L350 580 L400 630 V800 H0Z" fill-opacity=".13"/><path d="M232 500 L262 548 L244 560 L232 546 L216 562 L203 538Z" fill-opacity=".32"/><path d="M0 740 L90 670 L170 712 L270 640 L340 700 L400 670 V800 H0Z" fill-opacity=".15"/></g></svg>`],
+  granos:["Granos", u => patron("fg" + u, 120, granoF(28,30,35) + granoF(88,18,-20,.8) + granoF(70,76,80,.95) + granoF(18,96,-50,.75) + granoF(108,104,15,.85))],
+  olas:["Crema de café", u => patron("fo" + u, 120, [0,1,2,3].map(i => `<path d="M-30 ${15 + i*30} q15 -16 30 0 t30 0 t30 0 t30 0 t30 0 t30 0" fill="none" stroke="currentColor" stroke-opacity="${i % 2 ? .13 : .24}" stroke-width="${i % 2 ? 5 : 2.5}"/>`).join(""))],
+  estrellas:["Noche", () => `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="currentColor">${Array.from({length:90}, (_, i) => `<circle cx="${(i*137.5) % 400}" cy="${(i*89.3 + (i % 7)*31) % 800}" r="${[.9,1.3,2.1][i % 3]}" fill-opacity="${[.35,.5,.65][i % 3]}"/>`).join("")}<path d="M330 96a46 46 0 1 0 34 78a38 38 0 1 1 -34 -78Z" fill-opacity=".4"/></g></svg>`],
+  pesas:["Barras", u => patron("fp" + u, 130, pesaF(38,34,-28) + pesaF(98,98,24))],
+  bimbo:["Bimbo", () => `<img class="bim" src="stickers/gafas.png" alt="">`]};
+// La foto va en la base del propio navegador, aparte: en localStorage quitaría sitio a las ventas que esperan red
+const fotoBD = (modo, f) => new Promise((ok, mal) => { const r = indexedDB.open("utopia_fondo", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => mal(r.error); r.onsuccess = () => { const d = r.result, t = d.transaction("f", modo), q = f(t.objectStore("f")); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); mal(t.error); }; }; });
+let fotoUrl = "";
+const temaDe = () => { const t = lsGet("tema") || (lsGet("clasico") === "1" ? "crema" : "atardecer"); return TEMAS[t] ? t : "atardecer"; };
+const fondoDe = () => { const f = lsGet("fondo"); return f === "foto" ? (fotoUrl ? "foto" : "liso") : FONDOS[f] ? f : "liso"; };
+function pintaAspecto(){
+  const t = temaDe(), r = document.documentElement, claro = t === "crema" || t === "menta", f = fondoDe(), z = ["1","2","3"].includes(lsGet("fondoFuerza")) ? lsGet("fondoFuerza") : "2";
+  r.dataset.tema = t; r.classList.toggle("clasico", claro); if (claro) r.dataset.theme = "light"; else delete r.dataset.theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = TEMAS[t][1]; });
+  $("#fondoPantalla").dataset.f = z; setHTML($("#fondoPantalla"), f === "foto" ? `<img class="foto" src="${fotoUrl}" alt="">` : FONDOS[f][1]("0"));
+  setHTML($("#temas"), Object.entries(TEMAS).map(([k, [n, a, b, c, d, e]]) => `<button type="button" data-tema-b="${k}"><i class="t" style="--a:${a};--b:${b};--c:${c};--d:${d};--e:${e}"></i><em>${n}</em></button>`).join(""));
+  setHTML($("#fondos"), Object.entries(FONDOS).map(([k, [n, h]]) => `<button type="button" data-fondo-b="${k}"><i class="f">${h("m")}</i><em>${n}</em></button>`).join("") + (fotoUrl ? `<button type="button" data-fondo-b="foto"><i class="f"><img class="mini" src="${fotoUrl}" alt=""></i><em>Mi foto</em></button>` : ""));
+  document.querySelectorAll("[data-tema-b]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.temaB === t))); document.querySelectorAll("[data-fondo-b]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fondoB === f))); document.querySelectorAll("[data-fuerza]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fuerza === z)));
+  $("#fuerzaCaja").hidden = f === "liso"; $("#fotoQuita").hidden = !fotoUrl; $("#ajcAspecto").textContent = TEMAS[t][0];
+}
+$("#aj-aspecto").addEventListener("click", e => { const t = e.target.closest("[data-tema-b]"), f = e.target.closest("[data-fondo-b]"), z = e.target.closest("[data-fuerza]"); if (t) lsSet("tema", t.dataset.temaB); else if (f) lsSet("fondo", f.dataset.fondoB); else if (z) lsSet("fondoFuerza", z.dataset.fuerza); else return; pintaAspecto(); });
+const ponFoto = b => { if (fotoUrl) URL.revokeObjectURL(fotoUrl); fotoUrl = b ? URL.createObjectURL(b) : ""; };
+$("#fondoFoto").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  const u = URL.createObjectURL(file);
+  try {
+    const img = new Image(); await new Promise((ok, mal) => { img.onload = ok; img.onerror = mal; img.src = u; });
+    const k = Math.min(1, 1600/Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .8)); await fotoBD("readwrite", s => s.put(b, "foto")); ponFoto(b); lsSet("fondo", "foto"); pintaAspecto(); toast("Foto puesta de fondo");
+  } catch(err){ toast("No se ha podido usar esa foto. Prueba con otra."); } finally { URL.revokeObjectURL(u); }
+});
+$("#fotoQuita").addEventListener("click", async () => { try { await fotoBD("readwrite", s => s.delete("foto")); } catch(err){ toast("No se ha podido quitar la foto"); return; } ponFoto(null); if (lsGet("fondo") === "foto") lsSet("fondo", "liso"); pintaAspecto(); });
+pintaAspecto();
+if (window.indexedDB) fotoBD("readonly", s => s.get("foto")).then(b => { if (b){ ponFoto(b); pintaAspecto(); } }).catch(() => {});
 $("#limpiaBtn").addEventListener("click", () => setLimpia(!limpiaOn()));
 $("#soloToggle").addEventListener("click", () => { const on = !soloOn(); lsSet("solo", on ? "1" : "0"); if (!on){ soloId = null; renderSolo(); }
   $("#soloToggle").setAttribute("aria-pressed", String(on)); toast(on ? "Trabajo solo: al cobrar se abre el pedido para prepararlo" : "Trabajo solo desactivado"); });

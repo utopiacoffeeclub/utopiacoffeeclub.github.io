@@ -17,10 +17,6 @@ module.exports = {
     a.ok(y.porcobrar > y.nuevo && y.nuevo > y.listo, JSON.stringify(y)); a.ok(Math.abs(y.listo - 66) < 2, "en la cima");
   },
   "clientes: a 360 px no se sale nada": async (lib, a) => { const {page, close} = await abrir(lib, {width:360, carta:{productos:P, fidelidad:true}}); await page.evaluate(() => localStorage.setItem("utopia_sellos", JSON.stringify({van:6, cada:10}))); await page.reload(); await page.waitForSelector("#menu .grupo"); await page.click('[data-inc="p0"]'); a.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); await close(); },
-  "equipo: se puede volver al aspecto clásico y se recuerda en este aparato": async (lib, a) => {
-    const {page, errors, close} = await lib.open({hash:"ajustes"}); const fondo = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()); a.equal(await fondo(), "#3a0c16");
-    await page.$eval("#aj-aparato", d => { d.open = true; }); await page.click("#clasicoToggle"); a.equal(await fondo(), "#f1e9db"); a.equal(await page.evaluate(() => localStorage.getItem("clasico")), "1"); await page.click("#clasicoToggle"); a.equal(await fondo(), "#3a0c16"); a.deepEqual(errors, []); await close();
-  },
   "equipo: cada apartado dice para qué es y los nombres caben a 360 px": async (lib, a) => {
     const rows = lib.seedBase(); rows.find(r => r.col === "config").data.dinero = {inicio:Date.now() - 1e6, banco:0};
     const {page, errors, close} = await lib.open({rows, width:360, hash:"caja"}); a.ok(await page.isVisible("#paraQue"));

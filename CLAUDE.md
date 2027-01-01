@@ -31,4 +31,4 @@ App web instalable (PWA) de la cafetería takeaway Utopía Coffee Club (Valladol
 
 ## Ideas descartadas
 - Rediseño «Noche de barra» (oscuro espresso, Inter, carta en lista): se publicó el 24/11 y Mario lo retiró el mismo día porque le gusta más el aspecto de antes (crema, granate, Bebas). No cambiar el aspecto general sin preguntar.
-- El 1/1/2027 Mario pidió llevar a toda la app y a la página del cliente el aspecto «atardecer» del panel de metas (granate oscuro, cristal y dorado). El crema de antes sigue en Más → Ajustes → Uso y versión → «Aspecto clásico» (por aparato).
+- El 1/1/2027 Mario pidió llevar a toda la app y a la página del cliente el aspecto «atardecer» del panel de metas (granate oscuro, cristal y dorado). Desde la v131 hay ocho temas y fondos de pantalla en Más → Ajustes → Aspecto (por aparato, en `TEMAS` y `FONDOS`); el crema de antes es uno de ellos. Un color nuevo de la app tiene que salir de las variables de tema, no escrito a mano.
