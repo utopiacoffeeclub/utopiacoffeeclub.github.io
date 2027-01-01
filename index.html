@@ -6757,7 +6757,7 @@ $("#setupBox").addEventListener("click", async e => {
   if (r){ tmpRole = r.dataset.role; $("#setupBox").querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", String(b === r))); setupErr(""); return; }
   if (e.target.closest("#sBack")){ setupStep = Math.max(0, setupStep-1); renderSetup(); window.scrollTo(0,0); return; }
   if (e.target.closest("#sCancel")){ endSetup(); return; }
-  if (e.target.closest("#sSkip")){ lsSet("setupSkip", "1"); endSetup(); toast("Puedes terminar la configuración en Ajustes (⚙)"); return; }
+  if (e.target.closest("#sSkip")){ lsSet("setupSkip", "1"); endSetup(); toast("Puedes terminar la configuración en Más → Ajustes"); return; }
   const nx = e.target.closest("#sNext"); if (!nx) return;
   if (!db){ setupErr("Sin conexión con la base de datos."); return; }
   const steps = setupSteps(), cur = steps[setupStep];
