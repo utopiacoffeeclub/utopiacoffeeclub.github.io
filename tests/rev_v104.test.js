@@ -59,7 +59,7 @@ module.exports = {
   },
   "vender un bono con la red lenta y volver a tocar: se cobra una vez": async (lib, a) => {
     const rows = datos(lib, [{col:"clientes", id:"ana", data:{nombre:"Ana", ultimo:[], veces:1, t:n}}]); Object.assign(rows.find(r => r.col === "config").data, {bonoP:20, bonoN:10, bonoT:2.5});   // ya habéis vendido otro: los campos salen puestos
-    const {page, errors, close} = await lib.open({rows, hash:"caja"}); await abre(page, "#fiBusca"); await page.fill("#fiBusca", "Ana"); await page.click('[data-ficha="ana"]');
+    const {page, errors, close} = await lib.open({rows, hash:"caja"}); await page.evaluate(() => { location.hash = "clientes"; }); await page.waitForTimeout(150); await page.fill("#fiBusca", "Ana"); await page.click('[data-ficha="ana"]');
     await page.evaluate(() => { const s = window.utopiaSupabase, f = s.from; s.from = t => { const b = f(t), u = b.upsert; b.upsert = r => { u(r); const th = b.then; b.then = (k, x) => new Promise(z => setTimeout(z, 1500)).then(() => new Promise((si, no) => th(si, no))).then(k, x); return b; }; return b; };
       document.querySelector("#f-bonoNuevo").open = true; });
     const toca = () => page.evaluate(() => { document.activeElement.blur(); const b = () => document.querySelector('[data-bovende="efectivo"]'); b().click(); b().click(); });

@@ -48,7 +48,8 @@ module.exports = {
   },
   // En el iPad, si el aviso no cambia nada de la Cafetera (p. ej. un pedido ya entregado), la pantalla no se toca
   "en la Cafetera, un aviso que no le afecta no rehace ningún trozo de la pantalla": async (lib, assert) => {
-    const {page, errors, close} = await lib.open({role:"barra", width:820, rows:filas(lib)});
+    const hoy = filas(lib); hoy.filter(r => r.col === "orders").forEach(r => { r.data.day = lib.dayKey(); r.data.createdAt = Date.now() - 6e4; });   // de madrugada también hay pedidos de hoy
+    const {page, errors, close} = await lib.open({role:"barra", width:820, rows:hoy});
     assert.ok(await page.$$eval("#prodTiles .ptile", t => t.length) > 0, "no sale el resumen de producción");
     await page.evaluate(() => {
       window.__cambios = [];

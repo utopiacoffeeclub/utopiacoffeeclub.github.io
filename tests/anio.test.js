@@ -43,7 +43,7 @@ module.exports = {
   },
   "en un móvil estrecho y en oscuro cabe todo, y sin movimiento si el aparato lo pide": async (lib, a) => {
     const {page, errors, close} = await lib.open({rows:filas(lib), hash:"saldos", width:360, dark:true}); await page.emulateMedia({reducedMotion:"reduce", colorScheme:"dark"}); await page.click('#subNav [data-page="anio"]'); await page.waitForTimeout(150);
-    a.match(await txt(page, "#cimaPct"), /^45/); a.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); a.deepEqual(await page.$$eval("#panelAnio button", l => l.filter(b => b.offsetHeight < 44).length), 0);
+    a.match(await txt(page, "#cimaPct"), /^45/); a.deepEqual(await page.$$eval("#panelAnio > *", l => l.filter(e => e.getBoundingClientRect().right > innerWidth - 15).map(e => e.id)), [], "nada se sale del panel"); a.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); a.deepEqual(await page.$$eval("#panelAnio button", l => l.filter(b => b.offsetHeight < 44).length), 0);
     await page.click("#metasAbrir"); await page.screenshot({path:"capturas/anio-metas.png"}); a.deepEqual(errors, []); await close();
   },
   "el menú sigue al dedo y vuelve al apartado abierto": async (lib, a) => {
@@ -51,5 +51,25 @@ module.exports = {
     const pos = () => page.evaluate(() => { const g = document.querySelector("#subNav .gota").getBoundingClientRect(); return [...document.querySelectorAll("#subNav [data-page]:not([hidden])")].filter(b => Math.abs(b.getBoundingClientRect().left - g.left) < 3).map(b => b.dataset.page)[0]; });
     a.equal(await pos(), "gastos"); await page.hover('#subNav [data-page="saldos"]'); await page.waitForTimeout(500); a.equal(await pos(), "saldos"); await page.mouse.move(400, 700); await page.waitForTimeout(500); a.equal(await pos(), "gastos");
     await page.click('#subNav [data-page="anio"]'); await page.waitForTimeout(600); a.equal(await pos(), "anio"); await fin(page); await page.screenshot({path:"capturas/anio-ipad.png", fullPage:true}); a.deepEqual(errors, []); await close();
+  },
+  "campamentos: se ven en la montaña, dice cuál es el próximo y lo celebra una sola vez al llegar": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:filas(lib), hash:"anio"}); await fin(page);   // 900 de 2000: 45 %
+    a.deepEqual(await page.$$eval("#cima .campo", l => l.map(g => [g.textContent.trim(), g.classList.contains("ya")])), [["25", true], ["50", false], ["75", false]]);
+    a.match(await txt(page, "#cimaSacar .prox"), /Próximo campamento, el 50\s?%: a 100,00 €/); a.equal(await page.$(".fiesta"), null, "los que ya estaban no se celebran");
+    const sube = (id, importe) => page.evaluate(([id, importe]) => window.supabase.createClient().from("docs").upsert({col:"fuerte", id, data:{t:Date.now(), tipo:"beneficio", de:"casa", a:"fuera", importe, concepto:"Recuperar inversión"}}), [id, importe]);
+    await sube("b9", 120); await page.waitForSelector(".fiesta", {state:"attached", timeout:4000}); await page.waitForTimeout(900); await page.screenshot({path:"capturas/anio-fiesta.png"}); await page.waitForTimeout(5000); a.equal(await page.$(".fiesta"), null);
+    a.match(await txt(page, "#cimaSacar .prox"), /el 75\s?%: a 480,00 €/); await page.click('#subNav [data-page="gastos"]'); await page.click('#subNav [data-page="anio"]'); await page.waitForTimeout(2300); a.equal(await page.$(".fiesta"), null, "solo una vez"); a.deepEqual(errors, []); await close();
+  },
+  "récords: mejor día, más bebidas en un día y la bebida estrella, sin contar repostería": async (lib, a) => {
+    const {page, errors, close} = await lib.open({rows:filas(lib), hash:"anio"}); await fin(page); const t = await txt(page, "#records");
+    a.match(t, /Vuestro mejor día.*220,00 €/); a.match(t, /Más bebidas en un día.*90/); a.match(t, /La más pedida.*Latte/); a.match(t, /130/); a.doesNotMatch(t, /Galleta/); await page.$eval("#records", e => e.scrollIntoView()); await page.waitForTimeout(300); await page.screenshot({path:"capturas/anio-records.png"}); a.deepEqual(errors, []); await close();
+    const v = await lib.open({hash:"anio"}); await fin(v.page); a.equal(await v.page.isVisible("#records"), false, "sin ventas no sale"); await v.close();
+  },
+  "al cerrar la caja sale cómo ha ido el día, con su puesto, y lleva al panel": async (lib, a) => {
+    const c = (id, t, v) => ({col:"cierres", id, data:{openedAt:t, closedAt:t, fondo:150, contado:150, aCasa:0, ventas:v, pedidos:12, ventasBizum:0, ventasDebe:0, movs:[], horas:{}, productos:{}}});
+    const rows = lib.seedBase(); Object.assign(rows.find(r => r.col === "config").data, {dinero:{inicio:n - 30*D, banco:0}}); rows.push(c("d1", n - 9*D, 90), c("d2", n - 7*D, 60), c("d3", Date.now() - 1000, 80));
+    const {page, errors, close} = await lib.open({rows, hash:"cierre"}); const t = await txt(page, "#cierreCerrada .dia"); a.match(t, /80,00 €/); a.match(t, /12 pedidos/); a.match(t, /2\.º mejor día de 3/); await page.screenshot({path:"capturas/cierre-dia.png"});
+    await page.click("#cierreCerrada .dia [data-cgo]"); await page.waitForTimeout(300); a.equal(await page.isVisible("#panelAnio"), true); a.deepEqual(errors, []); await close();
+    const v = await lib.open({rows:rows.filter(r => r.id !== "d3"), hash:"cierre"}); a.equal(await v.page.$("#cierreCerrada .dia"), null, "otro día no sale"); await v.close();
   },
 };

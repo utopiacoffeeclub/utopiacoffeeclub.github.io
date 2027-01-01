@@ -10,7 +10,7 @@ const txt = s => s.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 const ve = async (page, s) => txt(await page.textContent(s));
 const doble = async (page, s) => { await page.click(s); await page.click(s); await page.waitForTimeout(500); };
 const espera = (page, t = 550) => page.waitForTimeout(t);
-const ficha = async page => { if (!(await page.isVisible("#fiBusca"))) await page.click("#f-clientes > summary"); await page.fill("#fiBusca", "Pechis"); await page.click('[data-ficha="pechis"]'); };
+const ficha = async page => { await page.evaluate(() => { location.hash = "clientes"; }); await page.waitForTimeout(150); await page.fill("#fiBusca", "Pechis"); await page.click('[data-ficha="pechis"]'); };
 const pon = async (page, nombre, ...ids) => { for (const id of ids) await page.click(`[data-add="${id}"]`); await page.fill("#cust", nombre); await espera(page, 100); };
 module.exports = {
   "sin red, una carga nueva se suma a lo que ya tenía y al volver no se pierde nada": async (lib, a) => {

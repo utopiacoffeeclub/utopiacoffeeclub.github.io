@@ -11,7 +11,7 @@ module.exports = {
     const {page, errors, close} = await lib.open();
     await page.click('.tabs [data-group="dinero"]'); await page.waitForTimeout(150);
     const subs = await page.$$eval("#subNav button:not([hidden])", b => b.map(x => x.textContent.trim()));
-    assert.deepEqual(subs, ["Caja","Cierre","Saldos","Gastos","Datos","2027"]);
+    assert.deepEqual(subs, ["Caja","Cierre","Saldos","Gastos","Ventas","2027"]);
     sinErrores(assert, errors); await close();
   },
   "con el nuevo dinero apagado, Dinero enseña Caja, Caja fuerte, Gastos y Datos": async (lib, assert) => {
@@ -19,7 +19,7 @@ module.exports = {
     const {page, errors, close} = await lib.open({rows});
     await page.click('.tabs [data-group="dinero"]'); await page.waitForTimeout(150);
     const subs = await page.$$eval("#subNav button:not([hidden])", b => b.map(x => x.textContent.trim()));
-    assert.deepEqual(subs, ["Caja","Caja fuerte","Gastos","Datos"]);
+    assert.deepEqual(subs, ["Caja","Caja fuerte","Gastos","Ventas"]);
     sinErrores(assert, errors); await close();
   },
   "el enlace antiguo #ajustes abre uno de los apartados que antes estaban en Ajustes": async (lib, assert) => {

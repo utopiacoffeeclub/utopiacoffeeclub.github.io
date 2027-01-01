@@ -2,7 +2,7 @@
 const {H, D, datos, turno, cierre, sal, todos, dos, ir} = require("./aud_dinero_base");
 const n = Date.now(), txt = s => s.replace(/\u00a0/g, " ").replace(/\s+/g, " ");
 const bono = (id, d) => ({col:"bonos", id, data:{t:n - D, usos:{}, ...d}});
-const vende = async (page, quien, euros, m) => { await ir(page, "caja"); await page.evaluate(() => { document.querySelector("#f-clientes").open = true; }); await page.fill("#fiBusca", quien); await page.waitForTimeout(150);
+const vende = async (page, quien, euros, m) => { await ir(page, "caja"); await page.evaluate(() => { location.hash = "clientes"; document.querySelector("#f-clientes").open = true; }); await page.fill("#fiBusca", quien); await page.waitForTimeout(150);
   await page.click(`[data-ficha="${quien.toLowerCase()}"]`); await page.evaluate(() => { document.querySelector("#f-saldoNuevo").open = true; }); await page.fill("#saE", euros); await dos(page, `[data-savende="${m}"]`); };
 module.exports = {
   "ventas de saldo en efectivo y Bizum, vueltas guardadas, gasto y anulación: todo cuadra hasta el informe": async (lib, a) => {

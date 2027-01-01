@@ -8,6 +8,6 @@ const sal = page => page.evaluate(() => { const s = __dinero.saldos(); return {c
 const todos = (page, col) => page.evaluate(c => JSON.parse(JSON.stringify([...__rows.values()].filter(r => r.col === c).map(r => ({id:r.id, ...r.data})))), col);
 const dos = async (page, s) => { await page.click(s); await page.waitForTimeout(60); await page.click(s); await page.waitForTimeout(450); };
 const ir = async (page, h) => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(350); };
-const abre = async (page, id) => { await page.evaluate(() => { document.querySelector("#f-closes").open = true; }); await page.click(`[data-corrige="${id}"]`); await page.waitForTimeout(100); };
+const abre = async (page, id) => { await page.evaluate(() => { location.hash = "cierre"; document.querySelector("#f-closes").open = true; }); await page.click(`[data-corrige="${id}"]`); await page.waitForTimeout(100); };
 const filas = page => page.evaluate(() => JSON.parse(JSON.stringify([...__rows.values()])));
 module.exports = {H, D, datos, cierre, turno, sal, todos, dos, ir, abre, filas};

@@ -7,7 +7,7 @@ const saldo = (cargas, usos = {}) => ({col:"bonos", id:"s1", data:{k:"pechis", n
 const dato = (page, k) => page.evaluate(k => window.__rows.get(k)?.data, k);
 const red = async (page, on) => { await page.context().setOffline(!on); await page.waitForTimeout(on ? 1500 : 100); };
 const doble = async (page, s) => { await page.click(s); await page.click(s); await page.waitForTimeout(500); };
-const ficha = async page => { await page.evaluate(() => { document.querySelector("#f-clientes").open = true; }); await page.fill("#fiBusca", "Pechis"); await page.click('[data-ficha="pechis"]'); };
+const ficha = async page => { await page.evaluate(() => { location.hash = "clientes"; document.querySelector("#f-clientes").open = true; }); await page.fill("#fiBusca", "Pechis"); await page.click('[data-ficha="pechis"]'); };
 const vende = async (page, quien) => { await page.click('[data-add="hot-latte"]'); await page.fill("#cust", quien); await page.click("#sendBtn"); await page.waitForTimeout(300); };
 const ajuste = (page, id) => page.$eval(id, e => { e.closest("details").open = true; });
 // Memoria del aparato con un tope (en letras), como cuando está llena; tope 0: bloqueada
@@ -65,11 +65,6 @@ module.exports = {
   "si la base rechaza el pase al abrir, pide entrar otra vez y no cierra la sesión de los demás": async (lib, a) => {
     const {page, errors, close} = await lib.open({init:[() => { window.__sale = 0; let s; Object.defineProperty(window, "supabase", {configurable:true, get:() => s, set(v){ s = {createClient:(...x) => { const c = v.createClient(...x), r = c.rpc; c.auth.signOut = async () => { window.__sale++; return {}; }; c.rpc = (f, y) => f === "es_equipo" ? Promise.resolve({data:null, error:{code:"PGRST301", message:"JWT expired"}}) : r(f, y); return c; }}; }}); }, null]});
     a.equal(await page.isVisible("#login"), true); a.equal(await page.evaluate(() => window.__sale), 0); a.doesNotMatch(await page.textContent("#loginErr"), /no está en el equipo/); a.deepEqual(errors, []); await close();
-  },
-  "desde Ajustes se llega a los bonos; en el iPad de la Cafetera, que no tiene Dinero, no sale": async (lib, a) => {
-    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"ajustes"}); await ajuste(page, "#irBonos"); await page.screenshot({path:"capturas/r4-ajustes.png", fullPage:true}); await page.click("#irBonos"); await page.waitForTimeout(500);
-    a.equal(await page.isVisible("#fiBusca"), true); a.deepEqual(errors, []); await close();
-    const L = await lib.open({rows:datos(lib), hash:"ajustes", role:"barra", width:820}); await ajuste(L.page, "#irBonos"); a.equal(await L.page.isVisible("#irBonos"), false); await L.close();
   },
   "los días que abrís y el aviso de retirar se cambian en Ajustes, sin repetir la configuración": async (lib, a) => {
     const {page, errors, close} = await lib.open({rows:datos(lib), hash:"ajustes"}); await ajuste(page, "#diasSem");

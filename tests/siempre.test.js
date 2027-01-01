@@ -13,7 +13,7 @@ module.exports = {
     assert.deepEqual(errors, []); await close();
   },
   "con el interruptor de Ajustes encendido vuelve a salir": async (lib, assert) => {
-    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"qr"});
+    const {page, errors, close} = await lib.open({rows:datos(lib), hash:"clientes"});
     assert.equal(await page.$eval("#siempreToggle", b => b.getAttribute("aria-pressed")), "false");
     await page.$$eval("details.ajg", l => l.forEach(d => { d.open = true; }));
     await page.click("#siempreToggle"); await page.waitForTimeout(300);

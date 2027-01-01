@@ -1,6 +1,7 @@
 // Ajustes: una sola pantalla con grupos plegables. No puede faltar ningún control y cada uno guarda donde guardaba
 const sinErrores = (assert, errors) => assert.deepEqual(errors, [], "errores de JavaScript en la página");
-const abrir = (page, id) => page.$eval(id, e => { const d = e.closest("details"); if (d && !d.open) d.querySelector("summary").click(); });
+// Los del QR y los de clientes tienen su propio apartado en «Más»
+const abrir = (page, id) => page.$eval(id, e => { const v = e.closest("#v-qr") ? "qr" : e.closest("#v-clientes") ? "clientes" : "ajustes"; if (location.hash !== "#" + v){ location.hash = v; dispatchEvent(new HashChangeEvent("hashchange")); } const d = e.closest("details"); if (d && !d.open) d.querySelector("summary").click(); });
 const conf = page => page.evaluate(() => window.__rows.get("config|app").data);
 const TODOS = [["#webToggle","pedidosWeb"],["#horaToggle","horaRecoger"],["#fidToggle","fidelidad"],["#siempreToggle","loDeSiempre"],["#cupsToggle","vasosCaja"],["#autoToggle","autoListo"],["#miseToggle","miseHoy"],["#notasToggle","notasDestacadas"],["#otrosToggle","otrosDias"],["#recuperarToggle","recuperarDonde"],["#dineroToggle","nuevoDinero"]];
 const APARATO = [["#soloToggle","solo"],["#limpiaToggle","limpia"]];
@@ -13,7 +14,7 @@ module.exports = {
   "están todos los controles, se llega a ellos con un toque y miden al menos 44 px": async (lib, assert) => {
     for (const role of ["caja","barra"]) for (const width of [360, 820]){
       const {page, errors, close} = await lib.open({hash:"ajustes", role, width});
-      for (const id of IDS){
+      for (const id of IDS.filter(x => role !== "barra" || !["#fidToggle","#siempreToggle","#fidCada"].includes(x))){   // en el iPad de la cafetera no salen los clientes
         await abrir(page, id);
         assert.ok(await page.isVisible(id), `${id} no se ve (${role})`);
         const b = await (await page.$(id)).boundingBox();
@@ -48,7 +49,7 @@ module.exports = {
       assert.equal(await page.$eval(id, e => !!e.closest('[data-ambito="aparato"]')), true);
     }
     assert.equal(JSON.stringify(await conf(page)), antes);
-    for (const [id] of TODOS) assert.equal(await page.$eval(id, e => !!e.closest('[data-ambito="todos"]')), true, id);
+    for (const [id] of TODOS) assert.equal(await page.$eval(id, e => !!e.closest('[data-ambito="aparato"]')), false, id);
     sinErrores(assert, errors); await close();
   },
   "los números, Bizum y los datos legales guardan; un número imposible vuelve al que había": async (lib, assert) => {
@@ -66,16 +67,16 @@ module.exports = {
   "lo que depende de un interruptor se desactiva al apagarlo": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"ajustes"});
     const off = id => page.$eval(id, e => e.disabled);
-    await abrir(page, "#webToggle"); await abrir(page, "#fidToggle");
+    await abrir(page, "#webToggle");
     assert.deepEqual([await off("#horaToggle"), await off("#franjaMax"), await off("#fidCada")], [false, false, false]);
     await page.click("#horaToggle"); await page.waitForTimeout(120); assert.deepEqual([await off("#horaToggle"), await off("#franjaMax")], [false, true]);
     await page.click("#horaToggle"); await page.waitForTimeout(120);
     await page.click("#webToggle"); await page.waitForTimeout(120); assert.deepEqual([await off("#horaToggle"), await off("#franjaMax")], [true, true]);
-    await page.click("#fidToggle"); await page.waitForTimeout(120); assert.equal(await off("#fidCada"), true);
+    await abrir(page, "#fidToggle"); await page.click("#fidToggle"); await page.waitForTimeout(120); assert.equal(await off("#fidCada"), true);
     sinErrores(assert, errors); await close();
   },
   "los enlaces antiguos abren su grupo y el engranaje enseña la lista entera plegada": async (lib, assert) => {
-    for (const [hash, grupos] of [["ajustes", []], ["qr", ["aj-qr"]], ["equipo", ["aj-aparato"]]]){
+    for (const [hash, grupos] of [["ajustes", []], ["equipo", ["aj-aparato"]]]){
       const {page, errors, close} = await lib.open({hash});
       assert.match(await page.textContent("#sub"), /^Ajustes · /); assert.deepEqual(await abiertos(page), grupos, "#" + hash);
       sinErrores(assert, errors); await close();
@@ -83,7 +84,7 @@ module.exports = {
     // Un aparato que se quedó en una subpestaña de antes
     const {page, errors, close} = await lib.open({init:[() => { localStorage.setItem("g-ajustes", "equipo"); localStorage.setItem("ajTab", "suministros"); }, null]});
     await page.click('.tabs [data-group="ajustes"]'); await page.waitForTimeout(150);
-    assert.deepEqual(await abiertos(page), []); assert.equal(await page.isVisible("#subNav"), false);
+    assert.deepEqual(await abiertos(page), []); assert.equal(await page.isVisible("#subNav"), true);
     const fin = await page.$$eval("#v-ajustes summary", l => { const v = l.filter(s => s.offsetParent); return v[v.length-1].getBoundingClientRect().bottom; });
     assert.ok(fin <= 780, `la lista entera cabe sin deslizar en el S26 (acaba en ${fin})`);
     await abrir(page, "#jugG"); await page.click('.tabs [data-group="mostrador"]'); await page.waitForTimeout(150);

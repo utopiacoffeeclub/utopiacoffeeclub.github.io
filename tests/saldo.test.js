@@ -26,7 +26,7 @@ module.exports = {
   },
   "dinero que ya habían dado: con la caja cerrada, sin tocar caja ni ventas, y se puede quitar": async (lib, a) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, [], false), hash:"caja"});
-    if (!(await page.isVisible("#fiBusca"))) await page.click("#f-clientes > summary"); await page.fill("#fiBusca", "Pechis"); await page.click('[data-ficha="pechis"]'); await page.click("#f-saldoNuevo summary");
+    await page.evaluate(() => { location.hash = "clientes"; }); await page.waitForTimeout(150); await page.fill("#fiBusca", "Pechis"); await page.click('[data-ficha="pechis"]'); await page.click("#f-saldoNuevo summary");
     a.equal(await page.$('[data-savende="efectivo"]'), null, "cobrar pide la caja abierta");
     await page.fill("#saE", "13,10"); await doble(page, '[data-savende="dado"]');
     a.equal((await todos(page, "orders")).length, 0); let [b] = await todos(page, "bonos"); a.deepEqual(Object.values(b.cargas), [1310]);

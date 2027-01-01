@@ -34,7 +34,7 @@ module.exports = {
     const mira = async que => { a.deepEqual(await saldos(m), [debe.cajon, debe.banco, debe.casa], que); };
     const qr = (id, nom, metodo, extra = {}) => B.pon("orders", id, {num:50 + Number(id.slice(1)), customer:nom, items:[{id:"hot-latte", name:"Hot latte", qty:2, price:2.2, station:"barra", note:""}], total:4.4, status:"porcobrar", metodo, createdAt:Date.now(), day:lib.dayKey(), ...extra});
     const laura = async () => { for (let i = 0; i < 12; i++){ const b = await l.$("[data-done]"); if (!b) break; await b.click(); await l.waitForTimeout(120); } };
-    const entrega = async () => { await ve("pedidos"); await m.click('#modeBar [data-mode="entregar"]'); for (let i = 0; i < 20; i++){ const b = await m.$("[data-deliver]"); if (!b) break; await b.click(); await m.waitForTimeout(150); } };
+    const entrega = async () => { await ve("pedidos"); await m.click('#modeBar [data-mode="entregar"]'); for (let i = 0; i < 20; i++){ const b = await m.$("#readyList [data-deliver]"); if (!b) break; await b.click(); await m.waitForTimeout(150); } };
     const anula = async r => { await ve("pedidos"); await m.click('#modeBar [data-mode="entregar"]'); await abre(m, "#doneList"); const i = id(r); a.ok(i, "no está " + r.nom); if (!(await m.$(`[data-fin="${i}"] [data-cancel]`))) await m.click(`[data-fin="${i}"] .pname`); await dos(m, `[data-fin="${i}"] [data-cancel]`); suma(r, -1); };
     const bebidas = ["hot-latte", "iced-latte", "cloud-cold-brew", "hot-matcha-coco", "batch", "cookie-bucle", "iced-matcha-coco"];
 
@@ -44,7 +44,7 @@ module.exports = {
     const pct = await venta("Cuatro", ["cloud-cold-brew", "batch"], {pct:10}); await venta("Cinco", ["hot-matcha-coco"], {eur:70, bizum:1}); await venta("Seis", ["batch"], {da:300, tip:1}); await venta("Casa siete", ["hot-latte"], {inv:1});
     await mira("primeros pedidos"); await laura(); await entrega(); await anula(mix); await mira("anular un repartido");
     // Bono: se vende en efectivo y se usa con extra (paga la diferencia)
-    await ve("caja"); await abre(m, "#fiBusca"); await m.fill("#fiBusca", "Ana"); await m.click('[data-ficha="ana"]'); await m.evaluate(() => { document.querySelector("#f-bonoNuevo").open = true; }); await dos(m, '[data-bovende="efectivo"]'); await m.waitForTimeout(300); suma({t:2000, b:0, d:0, tip:0}, 1);
+    await ve("clientes"); await m.fill("#fiBusca", "Ana"); await m.click('[data-ficha="ana"]'); await m.evaluate(() => { document.querySelector("#f-bonoNuevo").open = true; }); await dos(m, '[data-bovende="efectivo"]'); await m.waitForTimeout(300); suma({t:2000, b:0, d:0, tip:0}, 1);
     const bo = await venta("Ana", ["hot-latte", "hot-latte"], {avena:1, bono:440});   // 5,20: el bono cubre 2 × 2,20
     await mira("bono"); await qr("q1", "Quique", "bizum"); await qr("q2", "Quino", "efectivo"); await qr("q3", "Queta", "efectivo", {recoger:Date.now() + 40*6e4}); await m.waitForTimeout(300);
     await ve("pedidos"); await m.click('#modeBar [data-mode="cobrar"]'); await dos(m, '[data-webbizum="q1"]'); suma({t:440, b:440, d:0, tip:0}, 1);

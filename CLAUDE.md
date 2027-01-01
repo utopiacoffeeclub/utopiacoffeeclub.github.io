@@ -3,7 +3,7 @@
 App web instalable (PWA) de la cafetería takeaway Utopía Coffee Club (Valladolid). La usan Mario en el mostrador (Samsung S26) y Laura en la cafetera (iPad). Abren **sábados y domingos**. Todo en **castellano de España**: textos, mensajes y commits.
 
 ## Archivos
-- `index.html` — la app del equipo (todo en un archivo: estilos, HTML y JS). Pestañas: Mostrador, Cafetera, Dinero, Almacén y ⚙ Ajustes.
+- `index.html` — la app del equipo (todo en un archivo: estilos, HTML y JS). Pestañas: Mostrador, Cafetera, Dinero, Almacén y Más (QR, Clientes y Ajustes).
 - `pedir.html` — página de los clientes (pedidos de cafetería y tienda de Puchero). `privacidad.html` — política de datos.
 - `store.js` — adaptador de Supabase (imita `db.collection().doc()`); escrituras optimistas.
 - `sw.js` — service worker; `VERSION = "utopia-vNN"`.

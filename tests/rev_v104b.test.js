@@ -41,7 +41,7 @@ module.exports = {
     await page.evaluate(() => { __rows.get("bonos|b1").data.usos.otro = 3; }); await red(page, true); a.equal(await queda(page), 6); a.deepEqual(errors, []); await close();
   },
   "bono: venderlo por Bizum va al banco y no al cajón, también después de cerrar": async (lib, a) => {
-    const {page, errors, close} = await lib.open({rows:datos(lib, [{col:"clientes", id:"ana", data:{nombre:"Ana", ultimo:[], veces:1, t:n}}]), hash:"caja"}); await abre(page, "#fiBusca"); await page.fill("#fiBusca", "Ana"); await page.click('[data-ficha="ana"]'); await page.evaluate(() => { document.querySelector("#f-bonoNuevo").open = true; });
+    const {page, errors, close} = await lib.open({rows:datos(lib, [{col:"clientes", id:"ana", data:{nombre:"Ana", ultimo:[], veces:1, t:n}}]), hash:"caja"}); await page.evaluate(() => { location.hash = "clientes"; }); await page.waitForTimeout(150); await page.fill("#fiBusca", "Ana"); await page.click('[data-ficha="ana"]'); await page.evaluate(() => { document.querySelector("#f-bonoNuevo").open = true; });
     await dos(page, '[data-bovende="bizum"]'); const s = () => page.evaluate(() => { const s = __dinero.saldos(); return [s.cajon, s.banco]; }); a.deepEqual(await s(), [15000, 12000]);
     await page.evaluate(() => { location.hash = "cierre"; }); await page.waitForTimeout(400);
     await page.evaluate(() => { document.querySelector('[data-cm="express"]').click(); const i = document.querySelector("#closeTotal"); i.value = "150"; i.dispatchEvent(new Event("input", {bubbles:true})); const b = document.querySelector("#closeBtn"); b.click(); b.click(); }); await page.waitForTimeout(800);

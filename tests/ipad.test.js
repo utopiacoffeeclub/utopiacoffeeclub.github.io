@@ -2,9 +2,9 @@
 const sinErrores = (assert, errors) => assert.deepEqual(errors, [], "errores de JavaScript en la página");
 const visibles = page => page.$$eval(".tabs button", b => b.filter(x => x.offsetParent !== null).map(x => [...x.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim() || x.getAttribute("aria-label")));
 module.exports = {
-  "en el iPad de la cafetera arriba solo salen Cafetera, Tienda y Ajustes": async (lib, assert) => {
+  "en el iPad de la cafetera arriba solo salen Cafetera, Tienda y Más": async (lib, assert) => {
     const {page, errors, close} = await lib.open({role:"barra", width:820});
-    assert.deepEqual(await visibles(page), ["Cafetera","Tienda","Ajustes"]);
+    assert.deepEqual(await visibles(page), ["Cafetera","Tienda","Más"]);
     sinErrores(assert, errors); await close();
   },
   "en el iPad, Tienda abre los pedidos de tienda sin la barra de Cobrar y Entregar": async (lib, assert) => {
@@ -22,7 +22,7 @@ module.exports = {
   },
   "en el móvil del mostrador siguen las cinco pestañas": async (lib, assert) => {
     const {page, errors, close} = await lib.open({role:"caja"});
-    assert.deepEqual(await visibles(page), ["Mostrador","Cafetera","Dinero","Almacén","Ajustes"]);
+    assert.deepEqual(await visibles(page), ["Mostrador","Cafetera","Dinero","Almacén","Más"]);
     sinErrores(assert, errors); await close();
   },
   "en el iPad, «Editar carta y precios» abre la carta": async (lib, assert) => {

@@ -4,7 +4,7 @@ const datos = (lib, extra = []) => { const rows = lib.seedBase(); Object.assign(
   rows.push({col:"turno", id:"actual", data:{open:true, openedAt:n - 60e3, fondo:150, movs:[]}}, ...extra); return rows; };
 const todos = (page, c) => page.evaluate(c => [...window.__rows.values()].filter(r => r.col === c).map(r => ({id:r.id, ...r.data})), c);
 const txt = s => s.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-const ficha = async (page, q) => { await page.evaluate(() => { document.querySelector("#f-clientes").open = true; }); await page.fill("#fiBusca", q); await page.waitForTimeout(200); await page.click("#fiLista [data-ficha]"); await page.waitForTimeout(200); };
+const ficha = async (page, q) => { await page.evaluate(() => { location.hash = "clientes"; document.querySelector("#f-clientes").open = true; }); await page.fill("#fiBusca", q); await page.waitForTimeout(200); await page.click("#fiLista [data-ficha]"); await page.waitForTimeout(200); };
 const bono = (d = {}) => ({col:"bonos", id:"b1", data:{k:"ana", nombre:"Ana", total:10, precio:20, tope:2.5, t:n - 5*D, usos:{x:8}, ...d}});
 module.exports = {
   "la ficha dice cuánto viene, qué gasta por fechas, qué toma y qué debe": async (lib, a) => {

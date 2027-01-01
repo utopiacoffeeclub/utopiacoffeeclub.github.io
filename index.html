@@ -474,7 +474,7 @@ body.ipad-barra #modeBar,body.ipad-barra .sin-ipad{display:none!important}
 
 /* Ajustes: grupos plegables con una fila por ajuste */
 .ajgs{display:grid;gap:8px;align-items:start}
-.ajg{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0;scroll-margin:120px 0 12px}
+.ajg{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0;scroll-margin:125px 0 12px}
 .ajg > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:44px;border-radius:var(--r)}
 .ajg > summary::-webkit-details-marker{display:none}
 .ajg > summary::after{content:"";flex:none;width:9px;height:9px;margin:0 3px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
@@ -493,7 +493,7 @@ body.ipad-barra #modeBar,body.ipad-barra .sin-ipad{display:none!important}
 .ajr input{flex:none;min-height:44px}
 .ajr input[type=number]{width:76px;text-align:center}
 .ajr input[type=text]{width:140px}
-.ajr input[type=time]{width:112px;text-align:center}
+.ajr input[type=time]{width:112px;text-align:center;box-sizing:border-box;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:8px 10px}
 .ajr .btn{flex:none;min-height:44px;min-width:92px}
 /* Interruptor: posición, relleno y palabra (no depende solo del color) */
 .ajk{flex:none;position:relative;box-sizing:border-box;width:62px;height:32px;border:2px solid var(--muted);border-radius:999px;color:var(--muted);font-weight:700;font-size:.9rem;line-height:28px}
@@ -861,7 +861,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 #closesList [data-corrige]{grid-column:2!important;justify-self:end!important;min-height:44px;padding-inline:8px}
 .ajg{box-shadow:var(--sh1)}
 /* ---------- Panel del año: amanecer en granate, cristal y una cima que sube ---------- */
+.btk .dos{display:grid;grid-template-columns:3fr 2fr;gap:8px}.btk .dos .btn{min-height:58px;width:100%;margin:0;padding:8px}
 .subnav{position:relative}
+.ajg.abierto > .ajf{display:block}
 .gota{position:absolute;left:0;top:0;width:0;height:0;border-radius:999px;background:var(--accent-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 12px -8px rgba(94,15,28,.6);pointer-events:none;transition:transform .38s var(--ease),width .38s var(--ease)}
 .con-gota > button{position:relative;z-index:1}
 .con-gota > button[aria-pressed="true"]{background:none!important}
@@ -871,7 +873,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 .anio h2{color:var(--ink)}
 .anio .vidrio{background:linear-gradient(160deg,rgba(255,240,226,.20),rgba(255,240,226,.07));border:1px solid rgba(255,240,226,.26);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 18px 36px -22px rgba(0,0,0,.75);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
 .anio .amenu{position:relative;justify-self:center;display:flex;gap:2px;padding:5px;border-radius:999px;margin-top:14px;z-index:3;max-width:100%}
-.anio .amenu button{border:0;background:none;border-radius:999px;min-height:44px;padding:6px 15px;font-weight:700;font-size:1.05rem;white-space:nowrap;color:var(--text)}
+.anio .amenu button{border:0;background:none;border-radius:999px;min-height:44px;padding:6px 15px;font-weight:700;font-size:1.05rem;white-space:nowrap;color:var(--text)} @media (max-width:480px){.anio .amenu{justify-self:stretch}.anio .amenu button{flex:1 1 auto;padding:6px 4px;font-size:1rem}}
 .anio .amenu .gota{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 #cima{position:relative;display:grid;margin:0 -14px}
 #cima .esc{position:relative;height:clamp(430px,124vw,510px);margin-top:-84px;overflow:hidden}
@@ -881,7 +883,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 #cimaPct{display:block;font-family:var(--display);font-size:clamp(5.4rem,27vw,8.6rem);line-height:.86;color:var(--ink);letter-spacing:.01em;margin:4px 0 6px;text-shadow:0 10px 40px rgba(0,0,0,.35)}
 #cima .cab .de{font-size:1.2rem;color:var(--text)} #cima .cab .de b{color:var(--sol)}
 #cima svg.monte{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
-#cima,#objs,#gana,#metas{scroll-margin-top:150px}
+#cima,#objs,#gana,#records,#metas{scroll-margin-top:150px}
 #cimaYo .halo{transform-box:fill-box;transform-origin:center;animation:halo 2.6s ease-in-out infinite}
 @keyframes halo{50%{transform:scale(1.5);opacity:.15}}
 #cimaSacar{margin:-46px 14px 0;position:relative;z-index:2;padding:16px 18px;display:grid;gap:12px}
@@ -909,6 +911,16 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
 #ganaBars .ba{display:block;height:calc(var(--p,0)*130px);min-height:4px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,rgba(255,236,218,.62),rgba(255,236,218,.22));transition:height 1.1s var(--ease);transition-delay:calc(var(--i)*90ms)}
 #ganaBars [aria-pressed="true"] .ba{background:linear-gradient(180deg,#ffe0ae,#e98a5a)} #ganaBars [aria-pressed="true"]{color:var(--ink);font-weight:700}
 #ganaTxt{margin:12px 0 0;font-size:1.1rem} #ganaTxt b{color:var(--sol)}
+#records{padding:18px} #records h2{font-size:1.7rem;letter-spacing:.04em}
+#recBox{display:grid;gap:0;margin-top:8px} #recBox div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)} #recBox div:first-child{border-top:0}
+#recBox span{font-size:1.1rem;font-weight:600} #recBox small{font-size:1rem;color:var(--muted);grid-column:1} #recBox b{font-family:var(--display);font-size:1.9rem;line-height:1;color:var(--sol);font-weight:400;grid-row:1/span 2;grid-column:2;align-self:center}
+.campo circle{fill:#5e0f1c;stroke:#fff0e0;stroke-width:1.6;transition:fill .5s} .campo text{fill:#fff0e0;font:700 11px var(--body,sans-serif)} .campo.ya circle{fill:#ffc978}
+#cimaSacar .prox{font-size:1.05rem;color:var(--muted)}
+.fiesta{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.fiesta i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:cae 2.4s cubic-bezier(.3,.2,.6,1) both}
+@keyframes cae{to{transform:translate(var(--x),620px) rotate(var(--r));opacity:0}}
+.anio.dia{padding:16px;margin:0 0 14px;background:radial-gradient(90% 200px at 100% 0,rgba(255,176,110,.55),transparent 75%),linear-gradient(160deg,#641626,#2c0810)}
+.anio.dia .vidrio{padding:18px;display:grid;gap:8px} .anio.dia p{margin:0;font-size:1.15rem;color:var(--muted)} .anio.dia p b{color:var(--sol)} .anio.dia .gordo{font-family:var(--display);font-weight:400;font-size:4rem;line-height:.9;color:var(--ink)}
 #metasForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 #metasForm label{display:grid;gap:5px;font-size:1rem;font-weight:600;color:var(--text);align-content:end}
 #metasForm input{min-height:50px;width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,240,226,.4);background:rgba(30,6,12,.42);color:#fff4e4;padding:8px 12px;font-size:1.15rem}
@@ -929,7 +941,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <button type="button" class="big solo-ipad" data-group="tiendaB">Tienda<b id="shopBadge3" hidden></b></button>
     <button type="button" class="office" data-group="dinero">Dinero</button>
     <button type="button" class="office" data-group="almacen">Almacén<b id="lowBadge" hidden></b></button>
-    <button type="button" class="office gear" data-group="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button type="button" class="office gear" data-group="ajustes">Más</button>
   </nav>
   <nav class="subnav" id="subNav" aria-label="Apartados" hidden>
     <button type="button" data-page="caja" data-g="dinero">Caja</button>
@@ -937,13 +949,16 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <button type="button" data-page="saldos" data-g="dinero" data-dinero="1">Saldos</button>
     <button type="button" data-page="fuerte" data-g="dinero" data-sindinero="1">Caja fuerte</button>
     <button type="button" data-page="gastos" data-g="dinero">Gastos</button>
-    <button type="button" data-page="datos" data-g="dinero">Datos</button>
+    <button type="button" data-page="datos" data-g="dinero">Ventas</button>
     <button type="button" data-page="anio" data-g="dinero" data-dinero="1" data-anio>2027</button>
     <button type="button" data-page="tienda" data-g="dinero" data-pc="1">Tienda</button>
     <button type="button" data-page="carta" data-g="almacen">Carta</button>
-    <button type="button" data-page="escandallos" data-g="almacen">Escandallos</button>
+    <button type="button" data-page="escandallos" data-g="almacen">Costes</button>
     <button type="button" data-page="inventario" data-g="almacen">Inventario</button>
-    <button type="button" data-page="compra" data-g="almacen">Lista de la compra</button>
+    <button type="button" data-page="compra" data-g="almacen">Compra</button>
+    <button type="button" data-page="qr" data-g="ajustes">QR</button>
+    <button type="button" data-page="clientes" data-g="ajustes" data-noipad="1">Clientes</button>
+    <button type="button" data-page="ajustes" data-g="ajustes">Ajustes</button>
   </nav>
   <div class="notice" id="notice">Conectando…</div>
   <div class="banner off" id="outboxBanner" role="status" hidden></div>
@@ -1132,10 +1147,6 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       <div class="kpi" id="hoyPend"><b></b><span>sin cobrar</span></div>
       <div class="kpi" id="hoySafe"><b></b><span>en la caja fuerte</span></div>
     </div></section>
-    <section id="claudeSec" hidden><details class="fold" id="f-claude" open><summary class="sec-h"><h2>Sugerencias de la semana</h2><span class="count" id="claudeWhen"></span></summary><div class="foldbody">
-      <div class="sugs" id="claudeSugs"></div>
-      <p class="hint" style="margin-top:6px">Las prepara Claude una vez por semana con vuestras ventas, el stock, los costes y la previsión del tiempo. Toca «Visto» para quitarlas.</p>
-    </div></details></section>
     <section id="safeSec"><details class="fold" id="f-safe" open><summary class="sec-h"><h2>Caja fuerte</h2><span class="count" id="safeTot"></span></summary><div class="foldbody">
       <div id="safeBox"></div>
     </div></details></section>
@@ -1201,10 +1212,6 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </div>
 
     <section><details class="fold" id="f-cajasugs"><summary class="sec-h"><h2>Sugerencias de caja</h2><span class="count" id="cajaSugCount"></span></summary><div class="foldbody"><div class="sugs" id="cajaSugs"></div></div></details></section>
-    <section><details class="fold" id="f-clientes"><summary class="sec-h"><h2>Clientes y bonos</h2><span class="count" id="fiCount"></span></summary><div class="foldbody"><div class="ticket">
-      <div class="field"><label for="fiBusca">Busca un cliente</label><input type="text" id="fiBusca" autocomplete="off" maxlength="40" placeholder="Nombre"></div>
-      <div id="fiLista"></div></div></div></details></section>
-    <section><details class="fold" id="f-closes"><summary class="sec-h"><h2>Cierres anteriores</h2></summary><div class="foldbody"><div id="closesList"></div><div id="corBox"></div></div></details></section>
   </div>
 
   <!-- DINERO · CIERRE (con el nuevo dinero encendido: el contador de «Cerrar caja» se mueve aquí) -->
@@ -1222,14 +1229,73 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="field"><label for="cierreNota">Nota del cierre (opcional)</label><input type="text" id="cierreNota" maxlength="120" autocomplete="off" placeholder="Ej. Faltan 2 € de una vuelta mal dada"></div>
       </div></section>
     </div>
+    <div id="cierresAqui"><section><details class="fold" id="f-closes"><summary class="sec-h"><h2>Cierres anteriores</h2></summary><div class="foldbody"><div id="closesList"></div><div id="corBox"></div></div></details></section></div>
+  </div>
+
+  <!-- MÁS · QR: todo lo de pedir con el móvil -->
+  <div id="v-qr" hidden>
+    <section><div class="sec-h"><h2>Pedidos por QR</h2><span class="count" id="ajcQr"></span></div><div class="ajg abierto"><div class="ajf">
+          <button type="button" class="ajr" id="webToggle" aria-pressed="true"><span class="ajt"><b>Aceptar pedidos por QR</b><small>Los clientes piden desde su móvil</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr dep" id="horaToggle" aria-pressed="true"><span class="ajt"><b>Pueden pedir para una hora</b><small>Eligen a qué hora lo recogen</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr dep dep2"><label class="ajt" for="franjaMax"><b>Máximo cada 10 minutos</b><small>Pedidos para la misma hora</small></label><input type="number" id="franjaMax" min="1" max="20" step="1" inputmode="numeric"></div>
+          <div class="ajr dep dep2"><label class="ajt" for="horaAbre"><b>Abrís a las</b><small>Primera hora para recoger</small></label><input type="time" id="horaAbre" step="600"></div>
+          <div class="ajr dep dep2"><label class="ajt" for="horaCierre"><b>Cerráis a las</b><small>No se ofrecen horas desde aquí</small></label><input type="time" id="horaCierre" step="600"></div>
+          <div class="ajr"><span class="ajt"><b>Enlace para pedir</b><small id="shareUrl"></small></span><button type="button" class="btn" id="shareClient" aria-label="Enlace para pedir: compartir">Compartir</button></div>
+          <div class="ajr"><span class="ajt"><b>Enlace de la tienda</b><small>Café en grano y chocolate</small></span><button type="button" class="btn" id="shareShop" aria-label="Enlace de la tienda: compartir">Compartir</button></div>
+        </div></div></section>
+    <section><div class="sec-h"><h2>El QR, para imprimir</h2></div>
+      <div class="card" style="display:grid;gap:10px">
+        <p class="hint"><b>QR para pedir desde el móvil.</b> Lleva a la página de pedidos de los clientes.</p>
+                <div class="qrbox" style="margin-top:0"><img src="qr.png" alt="Código QR para pedir desde el móvil" width="132" height="132">
+          <p class="hint">Los clientes escanean, piden con su nombre y pagan en caja. Solo se puede pedir con la caja abierta. <a href="cartel-qr.pdf" target="_blank" rel="noopener">Cartel para imprimir</a> · <a href="pedir.html" target="_blank" rel="noopener">Ver la página del cliente</a></p></div>
+        <div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn" href="qr.png" download="Utopia-QR-pedidos.png">Descargar QR</a><a class="btn" href="cartel-qr.pdf" target="_blank" rel="noopener">Cartel A4 con el QR</a></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MÁS · CLIENTES: fichas, bonos, fidelidad y la gente del box -->
+  <div id="v-clientes" hidden>
+    <section><details class="fold" id="f-clientes" open><summary class="sec-h"><h2>Clientes y bonos</h2><span class="count" id="fiCount"></span></summary><div class="foldbody"><div class="ticket">
+      <div class="field"><label for="fiBusca">Busca un cliente</label><input type="text" id="fiBusca" autocomplete="off" maxlength="40" placeholder="Nombre"></div>
+      <div id="fiLista"></div></div></div></details></section>
+    <section><div class="sec-h"><h2>Fidelidad</h2></div><div class="ajg abierto"><div class="ajf">
+          <button type="button" class="ajr" id="fidToggle" aria-pressed="true"><span class="ajt"><b>Bebida gratis por fidelidad</b><small>Avisa cuando le toca al cliente</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <div class="ajr dep"><label class="ajt" for="fidCada"><b>Cada cuántas visitas</b><small>La bebida gratis</small></label><input type="number" id="fidCada" min="2" max="30" step="1" inputmode="numeric"></div>
+          <button type="button" class="ajr" id="siempreToggle" aria-pressed="false"><span class="ajt"><b>«Lo de siempre»</b><small>Sale al escribir el nombre del cliente</small></span><span class="ajk" aria-hidden="true"></span></button>
+        </div></div></section>
+    <section><details class="fold" id="f-box"><summary class="sec-h"><h2>Gente del box</h2><span class="count" id="boxCount"></span></summary><div class="foldbody">
+      <div class="kpis libro" id="boxKpis"></div>
+      <div class="tablewrap" style="margin-top:10px"><table class="t" id="boxTable"></table></div>
+      <div class="sugs" id="boxSugs" style="margin-top:10px"></div>
+      <div class="card wbimp" id="wbBox" hidden></div>
+      <div class="card" style="margin-top:10px;display:grid;gap:10px">
+        <div class="row"><label class="lbl" for="boxDay">Apuntar asistencia del día</label><input type="date" id="boxDay" style="width:auto"></div>
+        <div id="boxRows" style="display:grid;gap:8px"></div>
+        <div class="row"><button type="button" class="btn small" id="boxAdd">+ Clase</button><button type="button" class="btn small" id="boxCopy">Copiar clases de la semana pasada</button><button type="button" class="btn primary" id="boxSave" style="margin-left:auto">Guardar</button></div>
+        <p class="hint">Solo cuántas personas fueron a cada clase (lo ves en WodBuster). La app lo cruza con los pedidos que entran al acabar cada clase.</p>
+        <details class="wbhow" id="wbHow"><summary>Traerlo de WodBuster sin escribirlo a mano</summary>
+          <p class="hint">Se hace con un marcador en el navegador de tu móvil. Se prepara una vez y luego son dos toques. Solo trae los sábados y domingos de las dos últimas semanas.</p>
+          <ol class="wbsteps">
+            <li><b>Copia el código:</b> <button type="button" class="btn small" id="wbCopy">Copiar código</button></li>
+            <li>En Chrome, abre cualquier página y guárdala en marcadores (⋮ → ☆).</li>
+            <li>Abre Marcadores, edita ese marcador: de nombre pon <b>utopia</b> y en la dirección <b>pega el código</b> (borrando lo que había).</li>
+            <li><b>Cada semana:</b> entra en <b>utopia.wodbuster.com</b> con tu usuario, toca la barra de direcciones, escribe <b>utopia</b> y pulsa el marcador (el de la ☆). Luego «Enviar a la app de Utopía».</li>
+          </ol>
+          <p class="hint">En el ordenador es más fácil: arrastra este botón a la barra de marcadores → <a class="btn small" id="wbDrag" href="javascript:(function(){var s=document.createElement('script');s.src='https://utopiacoffeeclub.github.io/wb.js?t='+Date.now();s.onerror=function(){alert('No se ha podido cargar. Revisa la conexión.')};document.body.appendChild(s)})();">Asistencia Utopía</a></p>
+          <p class="hint">No se guarda tu contraseña en ningún sitio y solo sale de WodBuster el número de personas por clase, sin nombres.</p>
+        </details>
+        <div class="field"><label for="boxStaff">Dueños, coaches y nosotros (sus pedidos se cuentan aparte)</label><input type="text" id="boxStaff" autocomplete="off" placeholder="Nombres separados por comas"><small class="hint">O pon una A delante del nombre al apuntar el pedido («A Pepe» o «ALaura»): cuenta como equipo. Pegada al nombre solo funciona con los de esta lista.</small></div>
+      </div>
+    </div></details></section>
   </div>
 
   <!-- DINERO · EL AÑO: la cima, los objetos del mes, las ganancias y las metas -->
   <div id="v-anio" hidden><div class="anio" id="panelAnio">
-    <nav class="vidrio amenu" id="amenu" aria-label="Partes del año"><button type="button" data-air="cima" aria-pressed="true">Cima</button><button type="button" data-air="objs" aria-pressed="false">Mes</button><button type="button" data-air="gana" aria-pressed="false">Ganancias</button><button type="button" data-air="metas" aria-pressed="false">Metas</button></nav>
+    <nav class="vidrio amenu" id="amenu" aria-label="Partes del año"><button type="button" data-air="cima" aria-pressed="true">Cima</button><button type="button" data-air="objs" aria-pressed="false">Mes</button><button type="button" data-air="gana" aria-pressed="false">Ganancias</button><button type="button" data-air="records" aria-pressed="false">Récords</button><button type="button" data-air="metas" aria-pressed="false">Metas</button></nav>
     <section id="cima"></section>
     <div class="objs" id="objs"></div>
     <section class="vidrio" id="gana"><h2>Lo que os queda limpio</h2><div id="ganaBars"></div><p id="ganaTxt" aria-live="polite"></p></section>
+    <section class="vidrio" id="records" hidden><h2>Vuestros récords</h2><div id="recBox"></div></section>
     <section class="vidrio" id="metas"><h2>Vuestras metas</h2><p>Con una o dos basta. Se comparten entre los dos aparatos.</p><div id="metasBox"></div></section>
   </div></div>
 
@@ -1307,16 +1373,10 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     <section><details class="fold" id="f-origen"><summary class="sec-h"><h2>Origen del café y marcas</h2></summary><div class="foldbody"><div class="card" style="display:grid;gap:6px">
       <p class="hint">Lo que pongas aquí sale arriba en la carta A4. Cuando cambiéis el café de la tolva, cambia el origen y el proceso. Si dejas una fila vacía, no sale.</p>
       <div id="origenEdit"></div></div></div></details></section>
-    <section><div class="sec-h"><h2>Para imprimir y compartir</h2></div>
+    <section><div class="sec-h"><h2>Imprimir la carta</h2></div>
       <div class="card row" style="justify-content:space-between;gap:10px">
         <p class="hint" style="flex:1;min-width:220px"><b>Carta A4 para imprimir.</b> Sale con los nombres, precios y descripciones de arriba, así que siempre está al día. Quita un producto de la carta impresa con «En carta A4» sin borrarlo.</p>
         <button type="button" class="btn primary" data-printmenu>Ver e imprimir carta</button>
-      </div>
-      <div class="card" style="margin-top:10px;display:grid;gap:10px">
-        <p class="hint"><b>QR para pedir desde el móvil.</b> Lleva a la página de pedidos de los clientes.</p>
-                <div class="qrbox" style="margin-top:0"><img src="qr.png" alt="Código QR para pedir desde el móvil" width="132" height="132">
-          <p class="hint">Los clientes escanean, piden con su nombre y pagan en caja. Solo se puede pedir con la caja abierta. <a href="cartel-qr.pdf" target="_blank" rel="noopener">Cartel para imprimir</a> · <a href="pedir.html" target="_blank" rel="noopener">Ver la página del cliente</a></p></div>
-        <div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn" href="qr.png" download="Utopia-QR-pedidos.png">Descargar QR</a><a class="btn" href="cartel-qr.pdf" target="_blank" rel="noopener">Cartel A4 con el QR</a></div>
       </div>
     </section>
   </div>
@@ -1353,9 +1413,37 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="field"><label for="fImporte">Al mes (€)</label><input type="text" id="fImporte" inputmode="decimal" required placeholder="600"></div>
         <button class="btn" type="submit">Añadir fijo</button>
       </form></div></details></section>
-    <section><details class="fold" id="f-precios"><summary class="sec-h"><h2>Precios</h2><span class="count" id="priceCount"></span></summary><div class="foldbody"><div class="sugs" id="priceSugs" style="margin-bottom:10px"></div>
-      <div class="tablewrap"><table class="t" id="priceTable"></table></div>
-      <p class="hint" style="margin-top:8px">Coste = ingredientes según la receta y el precio de cada suministro. «Te queda» descuenta además la parte de gastos fijos que le toca a cada producto vendido. El sugerido solo salta si el ingrediente se lleva más del % que hayáis puesto en Almacén → Escandallos, o si no cubre los fijos.</p></div></details></section>
+  </div>
+
+  <!-- OFICINA · DATOS -->
+  <div id="v-datos" hidden>
+    <section id="claudeSec" hidden><details class="fold" id="f-claude" open><summary class="sec-h"><h2>Sugerencias de la semana</h2><span class="count" id="claudeWhen"></span></summary><div class="foldbody">
+      <div class="sugs" id="claudeSugs"></div>
+      <p class="hint" style="margin-top:6px">Las prepara Claude una vez por semana con vuestras ventas, el stock, los costes y la previsión del tiempo. Toca «Visto» para quitarlas.</p>
+    </div></details></section>
+    <section>
+      <div class="sec-h"><h2>Ventas</h2>
+        <div class="chips aside" id="periodChips">
+          <button type="button" class="chip" data-p="hoy">Hoy</button>
+          <button type="button" class="chip" data-p="7">7 días</button>
+          <button type="button" class="chip" data-p="30">30 días</button>
+          <button type="button" class="chip" data-p="mes">Este mes</button>
+        </div>
+      </div>
+      <div class="kpis libro" id="statKpis"></div>
+    </section>
+    <section class="card">
+      <div class="sec-h"><h2>Ventas por día</h2></div>
+      <div class="vchart"><div class="vbars" id="dayBars"></div></div>
+    </section>
+    <section class="two">
+      <div class="card"><div class="sec-h"><h2>Lo más vendido</h2></div><div class="hbars" id="topBars"></div></div>
+      <div class="card"><div class="sec-h"><h2>Horas punta</h2></div><div class="vchart"><div class="vbars" id="hourBars"></div></div>
+        <div class="sec-h" style="margin-top:14px"><h2>Por tipo</h2></div><div class="hbars" id="groupBars"></div>
+        <div class="sec-h" style="margin-top:14px"><h2>Espera por hora</h2></div><div class="hbars" id="waitBars"></div></div>
+    </section>
+    <section><details class="fold" id="f-combos"><summary class="sec-h"><h2>Combos que podríais probar</h2></summary><div class="foldbody"><p class="hint" style="margin-bottom:10px">Solo son ideas: no están en la carta. Si os convence alguno, añadidlo en Almacén → Carta como fuera de carta.</p><div class="sugs" id="comboSugs"></div></div></details></section>
+    <section><details class="fold" id="f-lentos"><summary class="sec-h"><h2>Se venden poco</h2></summary><div class="foldbody"><div class="sugs" id="slowSugs"></div></div></details></section>
     <section>
       <div class="sec-h"><h2>Informe para el dueño</h2></div>
       <div class="card row" style="justify-content:space-between">
@@ -1372,64 +1460,11 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
     </section>
   </div>
 
-  <!-- OFICINA · DATOS -->
-  <div id="v-datos" hidden>
-    <section>
-      <div class="sec-h"><h2>Ventas</h2>
-        <div class="chips aside" id="periodChips">
-          <button type="button" class="chip" data-p="hoy">Hoy</button>
-          <button type="button" class="chip" data-p="7">7 días</button>
-          <button type="button" class="chip" data-p="30">30 días</button>
-          <button type="button" class="chip" data-p="mes">Este mes</button>
-        </div>
-      </div>
-      <div class="kpis libro" id="statKpis"></div>
-    </section>
-    <section><details class="fold" id="f-box" open><summary class="sec-h"><h2>Gente del box</h2><span class="count" id="boxCount"></span></summary><div class="foldbody">
-      <div class="kpis libro" id="boxKpis"></div>
-      <div class="tablewrap" style="margin-top:10px"><table class="t" id="boxTable"></table></div>
-      <div class="sugs" id="boxSugs" style="margin-top:10px"></div>
-      <div class="card wbimp" id="wbBox" hidden></div>
-      <div class="card" style="margin-top:10px;display:grid;gap:10px">
-        <div class="row"><label class="lbl" for="boxDay">Apuntar asistencia del día</label><input type="date" id="boxDay" style="width:auto"></div>
-        <div id="boxRows" style="display:grid;gap:8px"></div>
-        <div class="row"><button type="button" class="btn small" id="boxAdd">+ Clase</button><button type="button" class="btn small" id="boxCopy">Copiar clases de la semana pasada</button><button type="button" class="btn primary" id="boxSave" style="margin-left:auto">Guardar</button></div>
-        <p class="hint">Solo cuántas personas fueron a cada clase (lo ves en WodBuster). La app lo cruza con los pedidos que entran al acabar cada clase.</p>
-        <details class="wbhow" id="wbHow"><summary>Traerlo de WodBuster sin escribirlo a mano</summary>
-          <p class="hint">Se hace con un marcador en el navegador de tu móvil. Se prepara una vez y luego son dos toques. Solo trae los sábados y domingos de las dos últimas semanas.</p>
-          <ol class="wbsteps">
-            <li><b>Copia el código:</b> <button type="button" class="btn small" id="wbCopy">Copiar código</button></li>
-            <li>En Chrome, abre cualquier página y guárdala en marcadores (⋮ → ☆).</li>
-            <li>Abre Marcadores, edita ese marcador: de nombre pon <b>utopia</b> y en la dirección <b>pega el código</b> (borrando lo que había).</li>
-            <li><b>Cada semana:</b> entra en <b>utopia.wodbuster.com</b> con tu usuario, toca la barra de direcciones, escribe <b>utopia</b> y pulsa el marcador (el de la ☆). Luego «Enviar a la app de Utopía».</li>
-          </ol>
-          <p class="hint">En el ordenador es más fácil: arrastra este botón a la barra de marcadores → <a class="btn small" id="wbDrag" href="javascript:(function(){var s=document.createElement('script');s.src='https://utopiacoffeeclub.github.io/wb.js?t='+Date.now();s.onerror=function(){alert('No se ha podido cargar. Revisa la conexión.')};document.body.appendChild(s)})();">Asistencia Utopía</a></p>
-          <p class="hint">No se guarda tu contraseña en ningún sitio y solo sale de WodBuster el número de personas por clase, sin nombres.</p>
-        </details>
-        <div class="field"><label for="boxStaff">Dueños, coaches y nosotros (sus pedidos se cuentan aparte)</label><input type="text" id="boxStaff" autocomplete="off" placeholder="Nombres separados por comas"><small class="hint">O pon una A delante del nombre al apuntar el pedido («A Pepe» o «ALaura»): cuenta como equipo. Pegada al nombre solo funciona con los de esta lista.</small></div>
-      </div>
-    </div></details></section>
-    <section class="card">
-      <div class="sec-h"><h2>Ventas por día</h2></div>
-      <div class="vchart"><div class="vbars" id="dayBars"></div></div>
-    </section>
-    <section class="two">
-      <div class="card"><div class="sec-h"><h2>Lo más vendido</h2></div><div class="hbars" id="topBars"></div></div>
-      <div class="card"><div class="sec-h"><h2>Horas punta</h2></div><div class="vchart"><div class="vbars" id="hourBars"></div></div>
-        <div class="sec-h" style="margin-top:14px"><h2>Por tipo</h2></div><div class="hbars" id="groupBars"></div>
-        <div class="sec-h" style="margin-top:14px"><h2>Espera por hora</h2></div><div class="hbars" id="waitBars"></div></div>
-    </section>
-    <section><details class="fold" id="f-compras" open><summary class="sec-h"><h2>Compras sugeridas</h2><span class="count" id="supplyCount"></span></summary><div class="foldbody"><p class="hint" style="margin-bottom:10px">Calculado con lo que vendéis cada día y las recetas. Cuenta el stock en Almacén → Inventario para saber cuántos días te quedan.</p><div class="sugs" id="supplySugs"></div></div></details></section>
-    <section><details class="fold" id="f-dura"><summary class="sec-h"><h2>Cuánto os dura cada suministro</h2></summary><div class="foldbody"><div class="tablewrap"><table class="t" id="durTable"></table></div></div></details></section>
-    <section><details class="fold" id="f-combos"><summary class="sec-h"><h2>Combos que podríais probar</h2></summary><div class="foldbody"><p class="hint" style="margin-bottom:10px">Solo son ideas: no están en la carta. Si os convence alguno, añadidlo en Almacén → Carta como fuera de carta.</p><div class="sugs" id="comboSugs"></div></div></details></section>
-    <section><details class="fold" id="f-lentos"><summary class="sec-h"><h2>Se venden poco</h2></summary><div class="foldbody"><div class="sugs" id="slowSugs"></div></div></details></section>
-  </div>
-
   <!-- OFICINA · AJUSTES -->
   <div id="v-ajustes" hidden>
     <div data-ajp="suministros" hidden>
       <div data-supp="esc">
-      <section><div class="sec-h"><h2>Escandallos</h2></div>
+      <section><div class="sec-h"><h2>Lo que cuesta cada ingrediente</h2></div>
         <p class="hint" style="margin-bottom:10px">Pon lo que pagasteis y cuánto traía. El coste por gramo (o ml, o unidad) sale solo y va directo a las recetas de la carta.</p>
         <div class="tablewrap"><table class="t esc" id="escTable"></table></div></section>
       <section><details class="fold" id="f-adde" open><summary class="sec-h"><h2>Añadir suministro o ingrediente</h2></summary><div class="foldbody">
@@ -1441,7 +1476,7 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="field"><label for="eMin">Avisar si quedan menos de</label><input type="text" id="eMin" data-k="minimo" inputmode="decimal" placeholder="200"></div>
         <button class="btn primary" type="submit">Añadir</button>
       </form>
-      <p class="hint" style="margin-top:6px">Al añadirlo sale en Escandallos, en Inventario y en la receta de cada producto (Almacén → Carta → Editar), listo para poner cuánto lleva.</p></div></details></section>
+      <p class="hint" style="margin-top:6px">Al añadirlo sale en Costes, en Inventario y en la receta de cada producto (Almacén → Carta → Editar), listo para poner cuánto lleva.</p></div></details></section>
 
       <section><details class="fold" id="f-costebebida" open><summary class="sec-h"><h2>Coste por bebida</h2><span class="count" id="costCount"></span></summary><div class="foldbody">
         <div class="field" style="max-width:320px;margin-bottom:10px"><label for="costeObj">Máximo que se puede llevar el ingrediente (% del precio)</label><input type="number" id="costeObj" min="10" max="90" step="1" inputmode="numeric" placeholder="50"></div>
@@ -1449,6 +1484,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="tablewrap"><table class="t" id="costTable"></table></div>
         <p class="hint" style="margin-top:8px">Coste por bebida = lo que os cuesta a vosotros: cantidad de cada ingrediente de la receta × su coste por gramo, ml o unidad. Si sube algún suministro, la app compara con el coste que tenía la bebida cuando pusisteis el precio y os sugiere subir solo lo que ha subido el coste: <b>precio nuevo = precio actual + (coste nuevo − coste anterior)</b>, redondeado a los 10 céntimos de arriba, para seguir ganando los mismos euros por bebida. Como segunda opción, el precio que mantiene el mismo % de coste (precio × coste nuevo ÷ coste anterior). En rojo, las bebidas cuyo ingrediente pasa del % que pongáis arriba.</p>
       </div></details></section>
+    <section><details class="fold" id="f-precios"><summary class="sec-h"><h2>Precios</h2><span class="count" id="priceCount"></span></summary><div class="foldbody"><div class="sugs" id="priceSugs" style="margin-bottom:10px"></div>
+      <div class="tablewrap"><table class="t" id="priceTable"></table></div>
+      <p class="hint" style="margin-top:8px">Coste = ingredientes según la receta y el precio de cada suministro. «Te queda» descuenta además la parte de gastos fijos que le toca a cada producto vendido. El sugerido solo salta si el ingrediente se lleva más del % que hayáis puesto en Almacén → Costes, o si no cubre los fijos.</p></div></details></section>
       </div>
       <div data-supp="inv" hidden>
       <p class="hint" style="margin:14px 0 4px">Cuando compres, pulsa <b>Compré</b>: suma al stock y apunta el gasto. Toca <b>Editar</b> para el tamaño y precio del paquete o para contar lo que hay.</p>
@@ -1462,7 +1500,8 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
         <div class="field"><label for="iMin">Avisar si quedan menos de</label><input type="text" id="iMin" data-k="minimo" inputmode="decimal" placeholder="200"></div>
         <button class="btn primary" type="submit">Añadir</button>
       </form>
-      <p class="hint" style="margin-top:6px">Al añadirlo sale en Escandallos, en Inventario y en la receta de cada producto (Almacén → Carta → Editar), listo para poner cuánto lleva.</p></div></details></section>
+      <p class="hint" style="margin-top:6px">Al añadirlo sale en Costes, en Inventario y en la receta de cada producto (Almacén → Carta → Editar), listo para poner cuánto lleva.</p></div></details></section>
+    <section><details class="fold" id="f-dura"><summary class="sec-h"><h2>Cuánto os dura cada suministro</h2></summary><div class="foldbody"><div class="tablewrap"><table class="t" id="durTable"></table></div></div></details></section>
       </div>
     </div>
     <div data-ajp="compra" hidden><section>
@@ -1474,7 +1513,9 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
       </div>
       <div id="shopList"></div>
       <p class="hint" style="margin-top:8px">Calculado con lo que gastáis cada día (recetas y extras × ventas de los últimos 14 días, o de los últimos días abiertos), lo que os queda según el último conteo y el mínimo de cada suministro: <b>a comprar = gasto diario × días + mínimo − lo que queda</b>, redondeado a paquetes enteros. Un fin de semana son 2 días. Marca lo que vayas comprando (se queda marcado aunque cierres la app) y cambia los paquetes si te llevas otros; «Apuntar» lo suma al stock y lo añade a gastos.</p>
-    </section></div>
+    </section>
+    <section><details class="fold" id="f-compras" open><summary class="sec-h"><h2>Compras sugeridas</h2><span class="count" id="supplyCount"></span></summary><div class="foldbody"><p class="hint" style="margin-bottom:10px">Calculado con lo que vendéis cada día y las recetas. Cuenta el stock en Almacén → Inventario para saber cuántos días te quedan.</p><div class="sugs" id="supplySugs"></div></div></details></section>
+    </div>
     <div data-ajp="ajustes" hidden>
       <section data-ambito="aparato"><div class="sec-h"><h2>Solo este aparato</h2></div>
         <details class="ajg" id="aj-aparato"><summary><span class="ajt"><h3>Uso y versión</h3><small>Trabajo solo, vista limpia, instalar</small></span><span class="ajc" id="ajcUso"></span></summary><div class="ajf">
@@ -1483,26 +1524,10 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <button type="button" class="ajr" id="limpiaToggle" aria-pressed="false"><span class="ajt"><b>Vista limpia de la Cafetera</b><small>Solo los pedidos, sin consejos ni agotados</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><span class="ajt"><b>Instalar la app</b><small>Para abrirla desde la pantalla de inicio</small></span><button type="button" class="btn" id="installBtn2" aria-label="Instalar la app: instalar">Instalar</button></div>
           <div class="ajhelp" id="installHelp" hidden></div>
-          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 128</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
+          <div class="ajr"><span class="ajt"><b>Actualizar la app</b><small id="appVer">Versión 129</small></span><button type="button" class="btn" id="forceUpdate" aria-label="Actualizar la app">Actualizar</button></div>
         </div></details>
       </section>
       <section data-ambito="todos"><div class="sec-h"><h2>Para todos los aparatos</h2></div><div class="ajgs">
-        <details class="ajg" id="aj-qr"><summary><span class="ajt"><h3>Pedidos por QR</h3><small>Activar, hora, compartir enlaces</small></span><span class="ajc" id="ajcQr"></span></summary><div class="ajf">
-          <button type="button" class="ajr" id="webToggle" aria-pressed="true"><span class="ajt"><b>Aceptar pedidos por QR</b><small>Los clientes piden desde su móvil</small></span><span class="ajk" aria-hidden="true"></span></button>
-          <button type="button" class="ajr dep" id="horaToggle" aria-pressed="true"><span class="ajt"><b>Pueden pedir para una hora</b><small>Eligen a qué hora lo recogen</small></span><span class="ajk" aria-hidden="true"></span></button>
-          <div class="ajr dep dep2"><label class="ajt" for="franjaMax"><b>Máximo cada 10 minutos</b><small>Pedidos para la misma hora</small></label><input type="number" id="franjaMax" min="1" max="20" step="1" inputmode="numeric"></div>
-          <div class="ajr dep dep2"><label class="ajt" for="horaAbre"><b>Abrís a las</b><small>Primera hora para recoger</small></label><input type="time" id="horaAbre" step="600"></div>
-          <div class="ajr dep dep2"><label class="ajt" for="horaCierre"><b>Cerráis a las</b><small>No se ofrecen horas desde aquí</small></label><input type="time" id="horaCierre" step="600"></div>
-          <div class="ajr"><span class="ajt"><b>Enlace para pedir</b><small id="shareUrl"></small></span><button type="button" class="btn" id="shareClient" aria-label="Enlace para pedir: compartir">Compartir</button></div>
-          <div class="ajr"><span class="ajt"><b>Enlace de la tienda</b><small>Café en grano y chocolate</small></span><button type="button" class="btn" id="shareShop" aria-label="Enlace de la tienda: compartir">Compartir</button></div>
-        </div></details>
-        <details class="ajg" id="aj-clientes"><summary><span class="ajt"><h3>Bizum, clientes y bonos</h3><small>Número, bonos, fidelidad, «lo de siempre»</small></span></summary><div class="ajf">
-          <div class="ajr"><label class="ajt" for="bizumIn"><b>Número de Bizum</b><small>Vacío: sin Bizum</small></label><input type="text" id="bizumIn" inputmode="tel" autocomplete="off" placeholder="600 00 00 00"></div>
-          <div class="ajr sin-ipad"><span class="ajt"><b>Bonos y saldo de clientes</b><small>Venderlos y ver qué les queda</small></span><button type="button" class="btn" id="irBonos" aria-label="Bonos y saldo de clientes: abrir">Abrir</button></div>
-          <button type="button" class="ajr" id="fidToggle" aria-pressed="true"><span class="ajt"><b>Bebida gratis por fidelidad</b><small>Avisa cuando le toca al cliente</small></span><span class="ajk" aria-hidden="true"></span></button>
-          <div class="ajr dep"><label class="ajt" for="fidCada"><b>Cada cuántas visitas</b><small>La bebida gratis</small></label><input type="number" id="fidCada" min="2" max="30" step="1" inputmode="numeric"></div>
-          <button type="button" class="ajr" id="siempreToggle" aria-pressed="false"><span class="ajt"><b>«Lo de siempre»</b><small>Sale al escribir el nombre del cliente</small></span><span class="ajk" aria-hidden="true"></span></button>
-        </div></details>
         <details class="ajg" id="aj-mostrador"><summary><span class="ajt"><h3>Mostrador</h3><small>Vasos, otros días, anulados, extras</small></span></summary><div class="ajf">
           <button type="button" class="ajr" id="cupsToggle" aria-pressed="true"><span class="ajt"><b>Preparo los vasos mientras cobro</b><small>Con hielo, leche fría y nombre</small></span><span class="ajk" aria-hidden="true"></span></button>
           <button type="button" class="ajr" id="otrosToggle" aria-pressed="true"><span class="ajt"><b>Separar los pedidos de otros días</b><small>Van aparte de los de hoy</small></span><span class="ajk" aria-hidden="true"></span></button>
@@ -1510,13 +1535,15 @@ body.limpia #v-barra > section:has(#prodPanel),body.limpia #v-barra > #miseSec,b
           <div class="ajr"><span class="ajt"><b>Extras de las bebidas</b><small>Se cambian en Almacén → Carta</small></span><button type="button" class="btn" id="irExtras" aria-label="Extras de las bebidas: abrir">Abrir</button></div>
         </div></details>
         <details class="ajg" id="aj-cafetera"><summary><span class="ajt"><h3>Cafetera</h3><small>Avisos, notas, jarras, para tener listo</small></span></summary><div class="ajf">
-          <button type="button" class="ajr" id="autoToggle" aria-pressed="true"><span class="ajt"><b>Avisar al tachar la última bebida</b><small>Si no, hay que pulsar «Listo»</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="entregaToggle" aria-pressed="true"><span class="ajt"><b>La cafetera entrega</b><small>Al acabar, el pedido queda entregado. Si no, pasa a «Para entregar»</small></span><span class="ajk" aria-hidden="true"></span></button>
+          <button type="button" class="ajr" id="autoToggle" aria-pressed="true"><span class="ajt"><b>Terminar al tachar la última bebida</b><small>Si no, hay que pulsar el botón</small></span><span class="ajk" aria-hidden="true"></span></button>
           <button type="button" class="ajr" id="notasToggle" aria-pressed="true"><span class="ajt"><b>Notas destacadas</b><small>Las notas del pedido, bien visibles</small></span><span class="ajk" aria-hidden="true"></span></button>
           <button type="button" class="ajr" id="miseToggle" aria-pressed="false"><span class="ajt"><b>«Para tener listo hoy»</b><small>Lo que conviene dejar preparado</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><label class="ajt" for="jugG"><b>Jarra grande</b><small>Cafés que salen</small></label><input type="number" id="jugG" min="1" max="6" step="1" inputmode="numeric"></div>
           <div class="ajr"><label class="ajt" for="jugP"><b>Jarra pequeña</b><small>Cafés que salen</small></label><input type="number" id="jugP" min="1" max="6" step="1" inputmode="numeric"></div>
         </div></details>
-        <details class="ajg" id="aj-dinero"><summary><span class="ajt"><h3>Dinero</h3><small>Nuevo cierre, días que abrís, facturas</small></span></summary><div class="ajf">
+        <details class="ajg" id="aj-dinero"><summary><span class="ajt"><h3>Dinero</h3><small>Bizum, nuevo cierre, días que abrís</small></span></summary><div class="ajf">
+          <div class="ajr"><label class="ajt" for="bizumIn"><b>Número de Bizum</b><small>Vacío: sin Bizum</small></label><input type="text" id="bizumIn" inputmode="tel" autocomplete="off" placeholder="600 00 00 00"></div>
           <button type="button" class="ajr" id="dineroToggle" aria-pressed="true"><span class="ajt"><b>Nuevo cierre y gestión del dinero</b><small>Cierre paso a paso y Saldos; si no, como antes</small></span><span class="ajk" aria-hidden="true"></span></button>
           <div class="ajr"><label class="ajt" for="diasSem"><b>Días que abrís a la semana</b><small>Para calcular cuánto hay que vender</small></label><input type="number" id="diasSem" min="1" max="7" step="1" inputmode="numeric"></div>
           <div class="ajr"><label class="ajt" for="retira"><b>Avisar para retirar dinero (€)</b><small>Cuando sobre esto en el cajón</small></label><input type="number" id="retira" min="1" max="5000" step="1" inputmode="numeric"></div>
@@ -1615,14 +1642,14 @@ function parseMoney(v){
 }
 
 const GROUP_ORDER = ["Matcha","Cafés","Repostería"];
-const VIEWS = ["pedidos","barra","tienda","caja","cierre","saldos","carta","gastos","datos","anio","ajustes"];
-const SUBS = {tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas y números", anio:"Dinero · la cima, el mes y vuestras metas", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", ajustes:"Ajustes · toca un grupo para abrirlo"};
+const VIEWS = ["pedidos","barra","tienda","caja","cierre","saldos","carta","gastos","datos","anio","qr","clientes","ajustes"];
+const SUBS = {qr:"Más · pedir con el móvil", clientes:"Más · fichas, bonos y gente del box", tienda:"Tienda · pedidos de café en grano y chocolate", pedidos:"Mostrador · cobrar, servir y entregar", barra:"Cafetera · cafés y matcha", caja:"Dinero · caja del turno", cierre:"Dinero · cierre de caja paso a paso", saldos:"Dinero · cajón, casa y banco", fuerte:"Dinero · caja fuerte", gastos:"Dinero · gastos y beneficio", datos:"Dinero · ventas, consejos e informes", anio:"Dinero · la cima, el mes y vuestras metas", carta:"Almacén · carta y recetas", escandallos:"Almacén · lo que cuesta cada ingrediente", inventario:"Almacén · lo que queda", compra:"Almacén · lista de la compra", ajustes:"Ajustes · toca un grupo para abrirlo"};
 // Cada apartado: qué pantalla enseña (v) y en qué botón de arriba vive (g)
 const PAGES = {
   pedidos:{v:"pedidos", g:"mostrador"}, tienda:{v:"tienda", g:"mostrador"}, barra:{v:"barra", g:"cafetera"},
   caja:{v:"caja", g:"dinero"}, cierre:{v:"cierre", g:"dinero"}, saldos:{v:"saldos", g:"dinero"}, fuerte:{v:"caja", g:"dinero"}, gastos:{v:"gastos", g:"dinero"}, datos:{v:"datos", g:"dinero"}, anio:{v:"anio", g:"dinero"},
   carta:{v:"carta", g:"almacen"}, escandallos:{v:"ajustes", g:"almacen", aj:"suministros", sup:"esc"}, inventario:{v:"ajustes", g:"almacen", aj:"suministros", sup:"inv"}, compra:{v:"ajustes", g:"almacen", aj:"compra"},
-  ajustes:{v:"ajustes", g:"ajustes", aj:"ajustes"}
+  qr:{v:"qr", g:"ajustes"}, clientes:{v:"clientes", g:"ajustes"}, ajustes:{v:"ajustes", g:"ajustes", aj:"ajustes"}
 };
 const GROUP_HOME = {tiendaB:"tienda", mostrador:"pedidos", cafetera:"barra", dinero:"caja", almacen:"carta", ajustes:"ajustes"};
 const DENOMS = [50,20,10,5,2,1,0.5,0.2,0.1,0.05,0.02,0.01];
@@ -1666,7 +1693,7 @@ const ACTIVE = o => o.status !== "anulado" && o.status !== "porcobrar";
 
 /* ---------- vistas ---------- */
 // Direcciones de antes: #qr y #equipo eran dos subpestañas; ahora son grupos de la pantalla de Ajustes
-const AJ_VIEJAS = {qr:"aj-qr", equipo:"aj-aparato"};
+const AJ_VIEJAS = {equipo:"aj-aparato"};
 function normPage(p){
   if (PAGES[p]) return p;
   if (AJ_VIEJAS[p]) return "ajustes";
@@ -1693,6 +1720,7 @@ function setView(p){
   // En el iPad de la cafetera, Mostrador, Dinero y Almacén no salen: se va a la Cafetera
   // (la carta sí: se abre desde «Editar carta y precios» de la Cafetera)
   if (ipadBarra() && p !== "carta" && ["mostrador","dinero","almacen"].includes(groupOf(p))) p = "barra";
+  if (p === "clientes" && ipadBarra()) p = "barra";
   if (p === "cierre" && !dineroOn()) p = "caja";   // con el cierre de siempre, se cierra en Caja
   if (p === "anio" && !dineroOn()) p = "caja";
   if (p === "saldos" && !dineroOn()) p = "fuerte";  // y la caja fuerte sigue donde estaba
@@ -1724,7 +1752,7 @@ function syncSubNav(){
   const p = page, g = groupOf(p);
   let n = 0;
   document.querySelectorAll("#subNav [data-page]").forEach(b => {
-    const on = b.dataset.g === g && (!b.dataset.pc || pcOffice()) && (!b.dataset.dinero || dineroOn()) && (!b.dataset.sindinero || !dineroOn()) && !(ipadBarra() && g === "almacen");
+    const on = b.dataset.g === g && (!b.dataset.pc || pcOffice()) && (!b.dataset.dinero || dineroOn()) && (!b.dataset.sindinero || !dineroOn()) && !(ipadBarra() && (g === "almacen" || b.dataset.noipad));
     b.hidden = !on; if (on) n++;
     b.setAttribute("aria-pressed", String(b.dataset.page === p));
     if (on && b.dataset.page === p) b.scrollIntoView({block:"nearest", inline:"nearest"});
@@ -2264,7 +2292,7 @@ function itemLine(o, it, i){
   if (mine(it)) return `<li class="${done ? "dlv" : ""}"><span class="q">${it.qty}×</span>${name}
     ${done ? `<button type="button" class="tag ok" data-ungive="${o.id}" data-i="${i}" title="Tocar si no se entregó">✓ Entregado</button>`
            : `<button type="button" class="btn small primary" data-give="${o.id}" data-i="${i}">Entregar</button>`}</li>`;
-  return `<li class="${done ? "dlv" : ""}"><span class="q">${it.qty}×</span>${name}<span class="tag bar">${o.status === "nuevo" ? "En cafetera" : "De cafetera"}</span></li>`;
+  return `<li class="${done ? "dlv" : ""}"><span class="q">${it.qty}×</span>${name}<span class="tag ${done ? "ok" : "bar"}">${done ? "✓ Entregado" : o.status === "nuevo" ? "En cafetera" : "De cafetera"}</span></li>`;
 }
 function backToCobrarIfDone(msg = "Todo entregado"){
   setTimeout(() => { if (view === "pedidos" && pedMode === "entregar" && pendingForMe().total === 0){ setMode("cobrar"); toast(msg); } }, 600);
@@ -2275,7 +2303,7 @@ async function giveItem(oid, i, on){
   const ch = {entregados:[...set].sort((a,b) => a-b)};
   const hasBarItems = (o.items||[]).some(it => !mine(it));
   const allMine = (o.items||[]).every((it,j) => !mine(it) || set.has(j));
-  if (on && !hasBarItems && allMine){ ch.status = "entregado"; ch.deliveredAt = Date.now(); }
+  if (on && allMine && (!hasBarItems || (o.status === "listo" && (o.items||[]).every((it,j) => set.has(j))))){ ch.status = "entregado"; ch.deliveredAt = Date.now(); }
   const it = (o.items||[])[i];
   await upd(oid, ch, on ? `${it ? it.name : "Producto"} entregado` : "Marcado como no entregado");
   if (on) backToCobrarIfDone();
@@ -3000,7 +3028,7 @@ function renderPending(){
     return `<div class="pend wrap ${mins(turnoDe(o)) >= 5 ? "late" : ""}">
       <span class="num">#${pad(o.num)}</span><span class="pname">${esc(o.customer)}${o.pay === "pendiente" ? `<span class="unpaidtag">SIN COBRAR · ${eur(o.total)}</span>` : ""}</span>
       ${paraHora(o)}${minsDe(o)}
-      ${soloOn() ? `<button type="button" class="btn primary small" data-soloopen="${o.id}">Preparar</button>` : ""}
+      ${soloOn() ? `<button type="button" class="btn primary small" data-soloopen="${o.id}">Preparar</button>` : `<button type="button" class="btn small" data-deliver="${o.id}">Entregado</button>`}
       <button type="button" class="btn ghost danger" data-cancel="${o.id}">Anular</button>
       <ul class="lines inorder">${(o.items||[]).map((it,i) => itemLine(o, it, i)).join("")}</ul>
       ${cups && bar.length ? `<ul class="cups">${bar.map(i => `<li><b>Vaso para ${esc(i.name)}</b> <span>${esc(cupPrep(i))}</span></li>`).join("")}</ul>
@@ -3141,7 +3169,7 @@ $("#fiLista").addEventListener("click", e => {
 });
 $("#venderBono").addEventListener("click", () => {
   const nom = useNumber ? "" : $("#cust").value.trim(), k = slug(nom);
-  $("#f-clientes").open = true; $("#fiBusca").value = nom; fiAbre = k || null; goView("caja");
+  $("#f-clientes").open = true; $("#fiBusca").value = nom; fiAbre = k || null; goView("clientes");
   setTimeout(() => { $("#fiLista")._h = null; renderFichas(); if (k && $("#f-saldoNuevo")) $("#f-saldoNuevo").open = true; $("#f-clientes").scrollIntoView({behavior:"smooth", block:"start"}); if (!k) $("#fiBusca").focus({preventScroll:true}); }, 150);
 });
 $("#fiBusca").addEventListener("input", () => { fiAbre = null; renderFichas(); });
@@ -3176,7 +3204,7 @@ function exGasta(x){
   const pide = extrasPide(x), ej = i && pide.find(m => gastoExtra(x, m).some(([, q]) => q > 0));
   const enReceta = l.filter(y => y.id !== x.ins && !CUP_KEYS.includes(y.id) && pide.some(m => Number(m.receta?.[y.id]) > 0));
   const c = ej ? Math.round(costeExtra(x, ej)*100) : 0, sinPrecio = i && [i, l.find(y => y.id === x.por)].find(y => y && !costUnit(y));
-  const nota = !i ? "" : !ej ? (x.por ? "Ninguna bebida lleva eso en su receta." : "Pon cuánto gasta.") : sinPrecio ? `Ya cuenta en el inventario. Falta el precio de ${esc(sinPrecio.nombre)} en Escandallos.`
+  const nota = !i ? "" : !ej ? (x.por ? "Ninguna bebida lleva eso en su receta." : "Pon cuánto gasta.") : sinPrecio ? `Ya cuenta en el inventario. Falta el precio de ${esc(sinPrecio.nombre)} en Costes.`
     : `En ${esc(ej.name)} os cuesta ${eurC(Math.abs(c))} ${c < 0 ? "menos" : "más"} y cobráis ${eurC(cents(x.p))}: ${cents(x.p) >= c ? `ganáis ${eurC(cents(x.p) - c)}` : `<span class="up">perdéis ${eurC(c - cents(x.p))}</span>`}.`;
   const fuera = ej ? pide.filter(m => !gastoExtra(x, m).length).map(m => esc(m.name)) : [];
   return `<div class="exgas"><select data-exg="ins" data-exid="${id}" aria-label="Qué gasta ${esc(x.n)}">${op("", "No gasta nada", !i)}${l.map(y => op(y.id, "Gasta " + y.nombre, y === i)).join("")}</select>${i ? `
@@ -3631,14 +3659,14 @@ $("#v-pedidos").addEventListener("click", async e => {
   if (d){ d.disabled = true; const o = orders.find(x => x.id === d.dataset.deliver);
     // Si se entrega sin cobrar, el aviso lo recuerda (el pedido sigue en «Sin cobrar», no cambia el cobro)
     const falta = o && o.pay === "pendiente" ? ` · queda sin cobrar ${eur(o.total)}` : "";
-    upd(d.dataset.deliver, {status:"entregado", deliveredAt:Date.now()}, falta && "Entregado" + falta).then(() => backToCobrarIfDone("Todo entregado" + falta)); }
+    upd(d.dataset.deliver, {status:"entregado", deliveredAt:Date.now(), ...(o && !o.readyAt ? {readyAt:Date.now()} : {})}, falta && "Entregado" + falta).then(() => backToCobrarIfDone("Todo entregado" + falta)); }
   else if (un){ upd(un.dataset.undo, {status:"listo", deliveredAt:null}, "Vuelve a Para entregar"); }
   else if (e.target.closest("[data-cups]")){ const b = e.target.closest("[data-cups]"); const o = orders.find(x => x.id === b.dataset.cups); if (o) upd(o.id, {vasos: !o.vasos}, o.vasos ? "" : "La barra ve que el vaso está listo"); }
   else if (bk){ upd(bk.dataset.back, {status:"nuevo", readyAt:null}, "Devuelto a la cafetera"); }
   else if (!cn && e.target.closest("[data-fin]") && !e.target.closest("button,form")){ const id = e.target.closest("[data-fin]").dataset.fin; finNom = null; finOpen = finOpen === id ? null : id; renderFinished(); }
   else if (cn){ confirmTap(cn, "c"+cn.dataset.cancel, "¿Anular? Toca otra vez", async () => {
     const o = orders.find(x => x.id === cn.dataset.cancel);
-    if (saldoGastado(o)){ toast(`${o.customer} ya ha gastado parte de ese saldo: no se puede anular. Corrígelo en su ficha (Dinero → Caja → Clientes y bonos)`, 5000); return; }
+    if (saldoGastado(o)){ toast(`${o.customer} ya ha gastado parte de ese saldo: no se puede anular. Corrígelo en su ficha (Más → Clientes)`, 5000); return; }
     const sb = o && o.bonoId && bonos.find(b => b.id === o.bonoId && b.saldo), msg = `Pedido anulado${sb ? ` · vuelven ${eurC(o.bonoN)} a su saldo` : ""}${o && !(sb && !cents(o.total)) && o.pay !== "pendiente" && o.pay !== "debe" && !o.invitacion ? " · devuelve " + (o.pay === "mixto" ? `${eurC(cents(o.total) - bizC(o))} en efectivo y ${eurC(bizC(o))} por Bizum` : eurC(cents(o.total) - saldoC(o))) : ""}`;
     // Mismo camino que el resto de cambios: sin cobertura se guarda en el móvil y se envía al volver
     const dev = devolverDe(o);
@@ -3821,7 +3849,9 @@ function renderBarra(){
       ${bar.map(it => { const k = o.id+":"+it.i, add = barAdds(it, o); return `<button type="button" class="bitem ${ticks.has(k)?"done":""}" data-tick="${k}" aria-pressed="${ticks.has(k)}">
         <span class="q ${it.qty > 1 ? "mas" : ""}">${it.qty}×</span><span class="t"><span>${esc(it.name)}</span>${it.note ? (notasOn() ? `<span class="bnote">${notaHtml(it.note, it.extras)}</span>` : `<span class="note">${esc(it.note)}</span>`) : ""}${add ? `<span class="add">${add}</span>` : ""}</span></button>`; }).join("")}
       ${food.length ? `<div class="foodnote">Lo sirve el mostrador: ${food.map(f => f.qty + "× " + esc(f.name) + (deliveredSet(o).has(f.i) ? " ✓" : "")).join(", ")}</div>` : ""}
-      <button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>
+      ${!entregaBarra() ? `<button type="button" class="btn go" data-done="${o.id}">Listo · avisar al mostrador</button>`
+        : porAvisar(o) ? `<div class="dos"><button type="button" class="btn go" data-done="${o.id}">${aunNo(o) ? "Listo · espera su hora" : "Listo · avisar al cliente"}</button><button type="button" class="btn" data-done="${o.id}" data-dar="1">Entregado</button></div>`
+        : `<div class="dos"><button type="button" class="btn go" data-done="${o.id}" data-dar="1">Entregado</button><button type="button" class="btn" data-done="${o.id}">Lo da el mostrador</button></div>`}
     </article>`;
   }), list);
   // Toda la carta, por grupos (bebidas de barra, las que sirve caja y la bollería)
@@ -3856,20 +3886,28 @@ const guardaTicks = () => lsSet("ticks", JSON.stringify([...ticks]));
 const ponTick = k => { ticks.has(k) ? ticks.delete(k) : ticks.add(k); guardaTicks(); };
 // «Listo» con un toque sin querer: unos segundos para devolverlo, con lo que ya estaba tachado
 let dzT, dzO = null;
-function avisaListo(o){
-  dzO = {id:o.id, ticks:[...ticks].filter(k => k.startsWith(o.id + ":"))};
+// La cafetera entrega (Ajustes → Cafetera): al acabar, el pedido queda entregado. Al mostrador solo pasa la bollería que falte por dar
+const entregaBarra = () => !(config && config.entregaBarra === false);
+// Los del QR miran el móvil y los de más tarde aún no están: primero «Listo», que avisa
+const porAvisar = o => aunNo(o) || (o.origen === "web" && !!o.token);
+function avisaListo(o, dar){
+  dzO = {id:o.id, entregados:o.entregados || [], ticks:[...ticks].filter(k => k.startsWith(o.id + ":"))};
   // Si iba tachando y queda algo, puede que se le haya pasado: se dice, con su nota
   const falta = dzO.ticks.length ? (o.items||[]).filter((it, i) => it.station !== "cocina" && !ticks.has(o.id + ":" + i)) : [];
-  const b = $("#deshaz"); b.innerHTML = `<span>Avisado: #${pad(o.num)} ${esc(o.customer)}${falta.length ? `<br>Sin tachar: ${falta.map(it => esc(it.name) + (it.note ? ` (${esc(it.note)})` : "")).join(", ")}` : ""}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
+  const ya = deliveredSet(o), now = Date.now(); let ch = {status:"listo", readyAt:now}, queda = [];
+  if (dar){ (o.items||[]).forEach((it, i) => { if (!mine(it)) ya.add(i); }); queda = (o.items||[]).filter((it, i) => !ya.has(i));
+    ch = queda.length ? {...ch, entregados:[...ya].sort((a,b) => a-b)} : {status:"entregado", readyAt:now, deliveredAt:now}; }
+  dzO.st = ch.status;
+  const b = $("#deshaz"); b.innerHTML = `<span>${dar ? "Entregado" : "Avisado"}: #${pad(o.num)} ${esc(o.customer)}${falta.length ? `<br>Sin tachar: ${falta.map(it => esc(it.name) + (it.note ? ` (${esc(it.note)})` : "")).join(", ")}` : ""}${queda.length ? `<br>Al mostrador le queda: ${queda.map(it => it.qty + "× " + esc(it.name)).join(", ")}` : ""}</span><button type="button" class="btn">Deshacer</button>`; b.hidden = false;
   clearTimeout(dzT); dzT = setTimeout(() => { b.hidden = true; }, 10000);
-  return upd(o.id, {status:"listo", readyAt:Date.now()}, "", "nuevo");
+  return upd(o.id, ch, "", "nuevo");
 }
 $("#deshaz").addEventListener("click", e => {
   if (!e.target.closest("button") || !dzO) return;
   const d = dzO, o = orders.find(x => x.id === d.id); dzO = null; $("#deshaz").hidden = true;
-  if (!o || o.status !== "listo"){ toast("Ya no se puede: el mostrador lo ha entregado o anulado"); return; }
+  if (!o || o.status !== d.st){ toast("Ya no se puede: el mostrador lo ha entregado o anulado"); return; }
   deshecho.add(d.id); d.ticks.forEach(k => ticks.add(k)); guardaTicks();
-  upd(d.id, {status:"nuevo", readyAt:null}, `${o.customer} vuelve a la cafetera`, "listo");
+  upd(d.id, {status:"nuevo", readyAt:null, deliveredAt:null, entregados:d.entregados}, `${o.customer} vuelve a la cafetera`, d.st);
 });
 const autoReady = () => !(config && config.autoListo === false);
 $("#barGrid").addEventListener("click", e => {
@@ -3884,14 +3922,15 @@ $("#barGrid").addEventListener("click", e => {
     if (o && autoReady()){
       const all = (o.items||[]).every((it,i) => it.station === "cocina" || ticks.has(oid+":"+i));
       clearTimeout(autoT[oid]);
-      if (all){ toast("Todo hecho: aviso a caja en 2 s"); autoT[oid] = setTimeout(() => {
+      const dar = entregaBarra() && !porAvisar(o);
+      if (all){ toast(dar ? "Todo hecho: se entrega en 2 s" : "Todo hecho: aviso en 2 s"); autoT[oid] = setTimeout(() => {
         const still = (o.items||[]).every((it,i) => it.station === "cocina" || ticks.has(oid+":"+i));
         const cur = orders.find(x => x.id === oid);
-        if (still && cur && cur.status === "nuevo" && db) avisaListo(cur);
+        if (still && cur && cur.status === "nuevo" && db) avisaListo(cur, dar);
       }, 2000); }
     }
   }
-  else if (d && db){ const o = orders.find(x => x.id === d.dataset.done); if (!o || o.status !== "nuevo") return; d.disabled = true; d.closest(".btk")._h = null; clearTimeout(autoT[o.id]); avisaListo(o); }
+  else if (d && db){ const o = orders.find(x => x.id === d.dataset.done); if (!o || o.status !== "nuevo") return; d.disabled = true; d.closest(".btk")._h = null; clearTimeout(autoT[o.id]); avisaListo(o, !!d.dataset.dar); }
 });
 async function setAvail(id, on){
   const m = menu.find(x => x.id === id); if (!m || !db) return;
@@ -3983,6 +4022,7 @@ function syncCierre(){
   else { const t = $("#f-close .ticket"); ["closeMode","expressBox","denomHint","denoms","sacarLive","arqueo","closeBtn"].forEach(id => t.appendChild(n(id))); }
   $("#sacarLive").hidden = on;
   $("#f-close").closest("section").hidden = on;
+  (on ? $("#cierresAqui") : $("#v-caja")).appendChild($("#f-closes").closest("section"));
   syncSubNav();
   if (!on && page === "cierre") goView("caja");
   if (!on && page === "saldos") goView("fuerte");
@@ -4113,6 +4153,7 @@ function pintaVieja(){
   document.querySelectorAll("[data-vieja]").forEach(b => { b.hidden = !h; setHTML(b, h); });
 }
 function renderCierre(){
+  renderCloses();
   const open = !!(shift && shift.open);
   if (open){ renderRepaso(); pintaVieja(); }
   $("#cierreSec").hidden = !open; $("#cierreCerrada").hidden = open || !gotShift;
@@ -4128,6 +4169,7 @@ function renderCierre(){
       ${piezas ? `<div class="reparto">${colHTML("cajon", "En el cajón", q, true)}${colHTML("casa", "A casa", sumaPiezas(haveFrom(c.desglose), q, -1), true)}</div>` : ""}
       ${avisosFondoHTML(falta, cajonPiezas() || q, piezas, c, Math.max(0, fc - v) - falta)}</div></section>`;
   }
+  h = diaCerrado() + h;
   if (c) h += `<section><a class="btn primary" id="resumenWa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(resumenTxt(c))}">Enviar el resumen por WhatsApp</a></section>`;
   $("#cierreCerrada").innerHTML = h;
 }
@@ -4720,6 +4762,9 @@ function renderCaja(){
   }
   $("#movGastoBox").hidden = movType !== "salida";
   renderCajaSugs();
+  renderCloses();
+}
+function renderCloses(){
   const list = closes.slice().sort((a,b) => (b.closedAt||0)-(a.closedAt||0)).slice(0, 15);
   $("#closesList").innerHTML = list.length ? list.map(c => {
     const d = cents(c.diferencia);
@@ -5062,7 +5107,7 @@ function renderGastos(){
   }
   if (ms.ventas > 0){
     const top = Object.entries(ms.productos).filter(([k]) => k !== "bono").map(x => x[1]).sort((a,b) => b.c-a.c)[0];
-    if (top) out.push(sug("", `${esc(top.name)} es lo que más factura`, `${top.qty} vendidos, ${eurC(top.c)} este mes. Que nunca falte: revisa su stock en Datos.`));
+    if (top) out.push(sug("", `${esc(top.name)} es lo que más factura`, `${top.qty} vendidos, ${eurC(top.c)} este mes. Que nunca falte: revisa su stock en Almacén → Compra.`));
   }
   $("#profitSugs").innerHTML = out.join("") || `<div class="empty">Cuando haya ventas y gastos este mes verás sugerencias aquí.</div>`;
   // Lista de gastos
@@ -5814,7 +5859,7 @@ function renderSupply(){
   if (noRecipe.length) out.push(sug("warn", "Productos sin receta", `${noRecipe.map(m => esc(m.name)).join(", ")}. Añade su receta en Almacén → Carta para que cuenten en las compras.`));
   const nBuy = out.filter(h => /class="sug (warn|alert)"/.test(h)).length;
   $("#supplyCount").textContent = nBuy ? `${nBuy} por comprar` : "";
-  $("#supplySugs").innerHTML = out.join("") || `<div class="empty">Añade suministros (Almacén → Escandallos) y recetas (Almacén → Carta) para ver aquí qué comprar.</div>`;
+  $("#supplySugs").innerHTML = out.join("") || `<div class="empty">Añade suministros (Almacén → Costes) y recetas (Almacén → Carta) para ver aquí qué comprar.</div>`;
 }
 
 /* ---------- ajustes ---------- */
@@ -6194,7 +6239,7 @@ function renderPrices(){
   const rows = priceRows(), fpu = fixedPerUnit();
   const withCost = rows.filter(r => r.cost !== null);
   const out = [];
-  if (!withCost.length) out.push(sug("", "Pon el precio de tus suministros", "En Almacén → Escandallos indica cuánto trae cada paquete y lo que cuesta. Con eso calculo el coste de cada bebida y qué precio le conviene."));
+  if (!withCost.length) out.push(sug("", "Pon el precio de tus suministros", "En Almacén → Costes indica cuánto trae cada paquete y lo que cuesta. Con eso calculo el coste de cada bebida y qué precio le conviene."));
   else {
     const raise = withCost.filter(r => r.raise);
     if (raise.length) out.push(sug("warn", `${raise.length} ${raise.length === 1 ? "producto se queda corto" : "productos se quedan cortos"} de precio`, raise.map(r => `${esc(r.m.name)}: de ${eur(r.price)} a ${eur(r.sugg)}`).join(" · ")));
@@ -6430,13 +6475,15 @@ function renderAll(){
   if (view === "pedidos"){ renderWeb(); renderWebCharging(); renderReady(); renderMenuGrid(); renderCart(); renderPending(); }
   else if (view === "barra") renderBarra();
   else if (view === "tienda") renderTienda();
-  else if (view === "caja"){ renderClaude(); renderSafe(); renderCaja(); renderDebts(); renderFichas(); }
+  else if (view === "caja"){ renderSafe(); renderCaja(); renderDebts(); }
   else if (view === "cierre") renderCierre();
   else if (view === "saldos") renderSaldos();
   else if (view === "anio") renderAnio();
-  else if (view === "gastos"){ renderGastos(); renderPrices(); }
-  else if (view === "datos"){ renderDatos(); renderBox(); renderDur(); renderSlow(); renderCombos(); }
-  else renderAjustes();
+  else if (view === "gastos") renderGastos();
+  else if (view === "clientes"){ renderFichas(); renderBox(); }
+  else if (view === "qr"){}
+  else if (view === "datos"){ renderClaude(); renderDatos(); renderSlow(); renderCombos(); }
+  else { renderAjustes(); if (page === "escandallos") renderPrices(); else if (page === "inventario") renderDur(); else if (page === "compra") renderSupply(); }
   if (view === "tienda"){ updateModeBadge(); renderWeb(); }
   updateBanner();
   renderLowBadge();
@@ -6459,7 +6506,7 @@ function updateBanner(){
   $("#cupsToggle").setAttribute("aria-pressed", String(vasosCaja()));
   $("#soloToggle").setAttribute("aria-pressed", String(soloOn()));
   $("#limpiaToggle").setAttribute("aria-pressed", String(limpiaOn()));
-  $("#autoToggle").setAttribute("aria-pressed", String(autoReady()));
+  $("#entregaToggle").setAttribute("aria-pressed", String(entregaBarra())); $("#autoToggle").setAttribute("aria-pressed", String(autoReady()));
   if (document.activeElement !== $("#jugG")) $("#jugG").value = jugCap().g;
   const sea = (config && config.temporada) || "todo";
   document.querySelectorAll("#seasonSeg [data-season]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.season === sea)));
@@ -6543,7 +6590,7 @@ function renderSetup(){
   let body = "";
   if (cur === 0){
     body = `<div class="card"><h2>¿Para qué es este dispositivo?</h2>
-      <p class="hint">Así se abre directo en la pantalla que necesitas. Lo puedes cambiar en Ajustes (⚙) → Uso y versión.</p>
+      <p class="hint">Así se abre directo en la pantalla que necesitas. Lo puedes cambiar en Más → Ajustes → Uso y versión.</p>
       <div class="role">
         <button type="button" data-role="caja" aria-pressed="${tmpRole === "caja"}"><b>Mostrador</b><span>El móvil: tomar pedidos, cobrar y entregar</span></button>
         <button type="button" data-role="barra" aria-pressed="${tmpRole === "barra"}"><b>Cafetera</b><span>El iPad: ver y preparar cafés y matcha</span></button>
@@ -6585,7 +6632,7 @@ function renderSetup(){
           <div class="field"><label for="sk-${i.id}">Un paquete trae</label><input type="text" inputmode="decimal" id="sk-${i.id}" value="${fmtIn(i.paquete)}"></div>
           <div class="field"><label for="sp2-${i.id}">Precio paquete (€)</label><input type="text" inputmode="decimal" id="sp2-${i.id}" value="${fmtIn(i.precioPaquete)}"></div>
           <div class="field"><label for="sm-${i.id}">Avisar con menos de</label><input type="text" inputmode="decimal" id="sm-${i.id}" value="${fmtIn(i.minimo)}"></div>
-        </div></div>`).join("") : `<div class="empty">Sin suministros. Puedes añadirlos en Almacén → Escandallos.</div>`}</div></div>`;
+        </div></div>`).join("") : `<div class="empty">Sin suministros. Puedes añadirlos en Almacén → Costes.</div>`}</div></div>`;
   } else if (cur === 4){
     body = `<div class="card"><h2>Gastos fijos al mes</h2>
       <p class="hint">Lo que pagáis cada mes, vendáis o no. Sirve para calcular el beneficio y cuánto hay que vender al día. Deja vacío lo que no tengáis.</p>
@@ -6774,6 +6821,35 @@ const MONTE = `<svg class="monte" viewBox="0 -170 400 490" preserveAspectRatio="
   <path id="cimaRuta" d="${RUTA}" fill="none" stroke="#ffc978" stroke-width="4.5" stroke-linecap="round"/>
   <path d="M250 60 V30" stroke="#fff0e0" stroke-width="2.5" stroke-linecap="round"/><path d="M250 31 Q262 26 276 34 Q264 38 250 45Z" fill="#ffc978"/>
   <g id="cimaYo" transform="translate(34,292)"><circle class="halo" r="13" fill="#ffc978" opacity=".4"/><circle r="9.5" fill="#fff4e4" stroke="#5e0f1c" stroke-width="2"/><g transform="rotate(35) scale(.92)"><ellipse rx="3.8" ry="5.4" fill="#5e0f1c"/><path d="M0 -5c-1.6 2 1.6 3.3 0 5s1.6 3 0 5" fill="none" stroke="#fff4e4" stroke-width="1.1"/></g></g></svg>`;
+const esBebida = (k, p) => k !== "bono" && p.station === "barra" && !/reposter/i.test(p.group || "");
+// Récords: salen de todos los cierres guardados y de la caja abierta
+function records27(){
+  const recs = records(0), m = merge(recs), beb = {}; let total = 0;
+  recs.forEach(r => Object.entries(r.productos).forEach(([k,p]) => { if (esBebida(k, p)){ beb[r.day] = (beb[r.day]||0) + p.qty; total += p.qty; } }));
+  const dias = Object.entries(m.days).filter(([,d]) => d.ventas > 0).sort((a,b) => b[1].ventas - a[1].ventas), mb = Object.entries(beb).sort((a,b) => b[1]-a[1])[0];
+  const est = Object.entries(m.productos).filter(([k,p]) => esBebida(k, p)).sort((a,b) => b[1].qty - a[1].qty)[0];
+  return {dias, mejor:dias[0], mb, total, est:est && est[1]};
+}
+const diaMes = k => new Date(k + "T12:00").toLocaleDateString("es-ES", {weekday:"long", day:"numeric", month:"long"});
+// Al cerrar la caja: cómo ha ido el día y en qué puesto queda
+function diaCerrado(){
+  const c = lastClose(); if (!c || !dineroOn() || dayKey(c.closedAt) !== dayKey()) return "";
+  const {dias} = records27(), i = dias.findIndex(([k]) => k === dayKey()); if (i < 0) return "";
+  const d = dias[i][1], puesto = dias.length < 3 ? "" : i === 0 ? "Vuestro mejor día hasta ahora" : i < 10 ? `Vuestro ${i + 1}.º mejor día de ${dias.length}` : "";
+  return `<section class="anio dia" aria-label="Resumen del día"><div class="vidrio"><p>Hoy habéis vendido</p><b class="gordo">${eurC(d.ventas)}</b><p>${d.n} ${d.n === 1 ? "pedido" : "pedidos"}${puesto ? ` · <b>${puesto}</b>` : ""}</p><button type="button" class="btn primary" data-cgo="anio">Ver cómo va ${ANIO}</button></div></section>`;
+}
+// Campamentos de la subida. Cada aparato celebra una vez los que se alcanzan desde ahora
+const CAMPOS = [25, 50, 75, 100], alDia = {};   // alDia: lo leído ya de la base, no de la copia guardada en el aparato
+function campamento(p){
+  if (!alDia.fuerte || !alDia.dinero) return;
+  const ya = CAMPOS.filter(c => p*100 >= c - 1e-9).pop() || 0, v = lsGet("campoAnio"); if (v === null || Number(v) > ya){ lsSet("campoAnio", ya); return; }
+  if (ya > Number(v)){ lsSet("campoAnio", ya); fiesta(); toast(ya === 100 ? "¡Cima conquistada!" : `¡Campamento del ${ya} %!`); }
+}
+function fiesta(){
+  if (sinMov()) return; const b = document.createElement("div"); b.className = "fiesta"; b.setAttribute("aria-hidden", "true"); const col = ["#ffc978","#fff4e4","#e98a5a","#ffe0ae","#b8503f"];
+  b.innerHTML = Array.from({length:54}, (_, i) => `<i style="left:${(i*37) % 100}%;background:${col[i % 5]};--x:${((i*53) % 120) - 60}px;--r:${(i*97) % 720}deg;animation-delay:${(i*29) % 700}ms;animation-duration:${1900 + (i*71) % 1200}ms"></i>`).join("");
+  $("#cima").appendChild(b); setTimeout(() => b.remove(), 4200);
+}
 let anioPrev = {}, anioMes = 0, metasOn = false, anioRaf = 0;
 const pctTxt = p => (Math.round(p*1000)/10).toLocaleString("es-ES", {maximumFractionDigits:1}) + " %";
 function saludoAnio(){
@@ -6783,10 +6859,10 @@ function saludoAnio(){
 }
 function renderAnio(){
   const m = metas(), inv = invInfo(), s = saldos(), r = monthRange(0), ms = monthSales(r), res = resumenMes(0), colchon = cents(m.colchon || 500);
-  const beb = Object.entries(ms.productos).filter(([k,p]) => k !== "bono" && p.station === "barra" && !/reposter/i.test(p.group || "")).reduce((a,[,p]) => a + p.qty, 0), mes = r.label.split(" ")[0].toLowerCase();
-  const libre = s.total - colchon, puede = Math.max(0, Math.min(libre, s.casa || 0));
+  const beb = Object.entries(ms.productos).filter(([k,p]) => esBebida(k, p)).reduce((a,[,p]) => a + p.qty, 0), mes = r.label.split(" ")[0].toLowerCase();
+  const prox = inv.total && CAMPOS.find(c => inv.p*100 < c - 1e-9), libre = s.total - colchon, puede = Math.max(0, Math.min(libre, s.casa || 0));
   setHTML($("#cima"), `<div class="esc">${MONTE}<div class="cab"><h2>${esc(saludoAnio())}</h2>${inv.total ? `<p>${inv.falta ? "Inversión recuperada" : "¡Cima conquistada!"}</p><b id="cimaPct" data-k="cima" data-n="${inv.p*100}" data-f="pct">${pctTxt(inv.p)}</b><p class="de"><b>${eurC(inv.rec)}</b> de ${eurC(inv.total)}</p>` : `<p style="margin:8px 0 90px">Pon vuestra meta en «Metas» y empezad a subir.</p>`}</div></div>
-    ${inv.total ? `<div class="vidrio" id="cimaSacar"><p>${inv.falta ? `Os faltan <b>${eurC(inv.falta)}</b>. ` : "Todo lo invertido está de vuelta. "}${!inv.falta ? "" : puede > 0 ? `Ahora podéis sacar hasta <b>${eurC(Math.min(puede, inv.falta))}</b> y dejar ${eurC(colchon)} de colchón.` : libre > 0 ? "Lo que pasa del colchón no está en casa: mira Saldos." : `De momento no toca sacar: tenéis <b>${eurC(Math.max(0, -libre))}</b> menos que el colchón de ${eurC(colchon)}.`}</p>${inv.falta && puede > 0 ? `<button type="button" class="btn primary" id="cimaIr" data-imp="${Math.min(puede, inv.falta)/100}">Dar un paso arriba</button>` : ""}</div>` : ""}`);
+    ${inv.total ? `<div class="vidrio" id="cimaSacar"><p>${inv.falta ? `Os faltan <b>${eurC(inv.falta)}</b>. ` : "Todo lo invertido está de vuelta. "}${!inv.falta ? "" : puede > 0 ? `Ahora podéis sacar hasta <b>${eurC(Math.min(puede, inv.falta))}</b> y dejar ${eurC(colchon)} de colchón.` : libre > 0 ? "Lo que pasa del colchón no está en casa: mira Saldos." : `De momento no toca sacar: tenéis <b>${eurC(Math.max(0, -libre))}</b> menos que el colchón de ${eurC(colchon)}.`}</p>${prox && prox < 100 ? `<p class="prox">Próximo campamento, el ${prox} %: a ${eurC(Math.ceil(inv.total*prox/100) - inv.rec)}.</p>` : ""}${inv.falta && puede > 0 ? `<button type="button" class="btn primary" id="cimaIr" data-imp="${Math.min(puede, inv.falta)/100}">Dar un paso arriba</button>` : ""}</div>` : ""}`);
   const ob = (k, tit, v, meta, eu) => { const M = meta ? (eu ? cents(meta) : Number(meta)) : 0, p = M ? Math.max(0, Math.min(1, v/M)) : 0, f = x => eu ? eurC(x) : x.toLocaleString("es-ES");
     return `<button type="button" class="vidrio obj" data-obj="${k}" data-k="${k}" data-p="${Math.round(p*1000)/1000}"><span class="tit">${tit}</span>${OBJ[k]}<span class="num" data-k="n-${k}" data-n="${v}" data-f="${eu ? "eur" : "int"}">${f(v)}</span><span class="meta">${M ? (k === "dinero" ? (v >= M ? `${f(v - M)} sobre el colchón` : `colchón: ${f(M)}`) : v >= M ? `¡Cumplida! Eran ${f(M)}` : `de ${f(M)}`) : "sin meta todavía"}</span></button>`; };
   setHTML($("#objs"), ob("bebidas", `Bebidas de ${mes}`, beb, m.bebidas) + ob("cafe", `Cafetería en ${mes}`, res.cafe, m.cafe, true) + ob("tienda", `Tienda en ${mes}`, res.tienda, m.tienda, true) + ob("dinero", "Dinero total", s.total, colchon/100, true));
@@ -6794,17 +6870,20 @@ function renderAnio(){
   if (!l.some(x => x.o === anioMes)) anioMes = 0; const mx = Math.max(1, ...l.map(x => x.limpio)), sel = l.find(x => x.o === anioMes);
   setHTML($("#ganaBars"), l.map((x, i) => `<button type="button" data-mes="${x.o}" aria-pressed="${x.o === anioMes}" aria-label="${esc(x.label)}: ${eurC(x.limpio)}"><span class="v">${Math.round(x.limpio/100).toLocaleString("es-ES")} €</span><i class="ba" data-k="m${monthRange(x.o).key}" data-p="${Math.round(Math.max(0, x.limpio)/mx*1000)/1000}" style="--i:${i}"></i><span>${esc(x.label.slice(0, 3))}</span></button>`).join(""));
   setHTML($("#ganaTxt"), `<b>${esc(sel.label)}:</b> vendisteis ${eurC(sel.cafe + sel.tienda)} y os quedan limpios <b>${eurC(sel.limpio)}</b>.`);
+  const R = records27(); $("#records").hidden = !R.mejor;
+  if (R.mejor) setHTML($("#recBox"), [["Vuestro mejor día", diaMes(R.mejor[0]), eurC(R.mejor[1].ventas)], R.mb && ["Más bebidas en un día", diaMes(R.mb[0]), R.mb[1]], R.est && ["La más pedida", R.est.name, R.est.qty], R.total && ["Bebidas servidas", "desde que usáis la app", R.total.toLocaleString("es-ES")]].filter(Boolean).map(([t, d, v]) => `<div><span>${t}</span><small>${esc(d)}</small><b>${v}</b></div>`).join(""));
   if (!metasOn) setHTML($("#metasBox"), `<button type="button" class="btn" id="metasAbrir">${m.inv ? "Cambiar las metas" : "Poner vuestras metas"}</button>`);
   animaAnio();
 }
 // Lo que cambia va de lo que había a lo que hay: al entrar, desde cero; al sacar dinero, desde donde estabais
 function animaAnio(){
-  const box = $("#panelAnio"), ps = [...box.querySelectorAll("[data-p]")], ns = [...box.querySelectorAll("[data-n]")], inv = invInfo().p, nuevo = {}, quieto = sinMov(), FM = {pct:v => pctTxt(v/100), eur:v => eurC(Math.round(v)), int:v => Math.round(v).toLocaleString("es-ES")};
+  const box = $("#panelAnio"), ps = [...box.querySelectorAll("[data-p]")], ns = [...box.querySelectorAll("[data-n]")], inv0 = invInfo(), inv = inv0.p, nuevo = {}, quieto = sinMov(), FM = {pct:v => pctTxt(v/100), eur:v => eurC(Math.round(v)), int:v => Math.round(v).toLocaleString("es-ES")};
   ps.forEach(e => { const k = e.dataset.k, v = e.dataset.p; nuevo[k] = v; if (anioPrev[k] === v){ e.style.setProperty("--p", v); return; } e.style.setProperty("--p", quieto ? v : anioPrev[k] || 0); void e.getBoundingClientRect(); e.style.setProperty("--p", v); });
   const cuenta = ns.map(e => ({e, f:FM[e.dataset.f], de:Number(anioPrev["N" + e.dataset.k]) || 0, a:Number(e.dataset.n)})); cuenta.forEach(c => { nuevo["N" + c.e.dataset.k] = c.a; });
   const de = Number(anioPrev.ruta) || 0; nuevo.ruta = inv; anioPrev = nuevo;
-  const ruta = $("#cimaRuta"), yo = $("#cimaYo"), L = ruta.getTotalLength(), pinta = p => { const q = ruta.getPointAtLength(L*p); ruta.setAttribute("stroke-dasharray", `${(L*p).toFixed(1)} ${(L + 20).toFixed(1)}`); ruta.style.opacity = p > 0 ? 1 : 0; yo.setAttribute("transform", `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); };
-  cancelAnimationFrame(anioRaf);
+  const ruta = $("#cimaRuta"), yo = $("#cimaYo"), L = ruta.getTotalLength(), pinta = p => { box.querySelectorAll(".campo").forEach(g => g.classList.toggle("ya", p*100 >= Number(g.dataset.c) - 1e-9)); const q = ruta.getPointAtLength(L*p); ruta.setAttribute("stroke-dasharray", `${(L*p).toFixed(1)} ${(L + 20).toFixed(1)}`); ruta.style.opacity = p > 0 ? 1 : 0; yo.setAttribute("transform", `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); };
+  if (inv0.total && !box.querySelector(".campo")) yo.insertAdjacentHTML("beforebegin", CAMPOS.slice(0, 3).map(c => { const q = ruta.getPointAtLength(L*c/100); return `<g class="campo" data-c="${c}" transform="translate(${q.x.toFixed(1)},${q.y.toFixed(1)})"><circle r="5"/><text x="11" y="4">${c}</text></g>`; }).join(""));
+  cancelAnimationFrame(anioRaf); if (inv0.total) campamento(inv);
   const mueve = !quieto && (de !== inv || cuenta.some(c => c.de !== c.a)); if (!mueve){ pinta(inv); cuenta.forEach(c => { c.e.textContent = c.f(c.a); }); return; }
   const t0 = performance.now(), paso = t => { const k = Math.min(1, (t - t0)/1700), e = 1 - (1 - k)**3; pinta(de + (inv - de)*e); cuenta.forEach(c => { c.e.textContent = c.f(k === 1 ? c.a : c.de + (c.a - c.de)*e); }); if (k < 1) anioRaf = requestAnimationFrame(paso); };
   pinta(de); anioRaf = requestAnimationFrame(paso);
@@ -6877,6 +6956,7 @@ $("#siempreToggle").addEventListener("click", async () => { const on = !siempreO
 $("#fidCada").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 2 && v <= 30) setCfg({fidelidadCada:v}, `Gratis cada ${v} visitas`); else { e.target.value = fidCada(); toast("Pon un número de 2 a 30"); } });
 $("#diasSem").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 7) setCfg({diasSemana:v}, `Abrís ${v} ${v === 1 ? "día" : "días"} a la semana`); else { e.target.value = cfg("diasSemana", 6); toast("Pon un número de 1 a 7"); } });
 $("#retira").addEventListener("change", e => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 5000) setCfg({retiradaUmbral:v}, `Avisa cuando sobren ${eur(v)}`); else { e.target.value = cfg("retiradaUmbral", 200); toast("Pon un número de 1 a 5000"); } });
+$("#entregaToggle").addEventListener("click", () => { const on = !entregaBarra(); setCfg({entregaBarra:on}, on ? "La cafetera da los pedidos por entregados" : "Los pedidos pasan a «Para entregar»"); });
 $("#autoToggle").addEventListener("click", () => { const on = !autoReady(); setCfg({autoListo:on}, on ? "Se avisa solo al tachar todo" : "Hay que pulsar Listo"); });
 $("#limpiaToggle").addEventListener("click", () => setLimpia(!limpiaOn()));
 $("#limpiaBtn").addEventListener("click", () => setLimpia(!limpiaOn()));
@@ -6886,7 +6966,6 @@ $("#cupsToggle").addEventListener("click", () => { const on = !vasosCaja(); setC
 // Al abrir un grupo de abajo, que su contenido quede a la vista
 document.querySelectorAll("details.ajg > summary").forEach(x => x.addEventListener("click", () => setTimeout(() => { if (x.parentNode.open) x.parentNode.scrollIntoView({block:"nearest"}); }, 30)));
 $("#irExtras").addEventListener("click", () => { goView("carta"); setTimeout(() => { const d = $("#f-extras"); d.open = true; d.scrollIntoView({block:"start"}); }, 150); });
-$("#irBonos").addEventListener("click", () => { goView("caja"); setTimeout(() => { $("#f-clientes").open = true; $("#f-clientes").scrollIntoView({block:"start"}); }, 150); });
 // Cerrar sesión la cierra en todos los aparatos: un toque suelto no vale. El segundo sigue hasta store.js, que es quien la cierra
 let saliendo = false;
 $("#logoutBtn").addEventListener("click", e => {
@@ -7054,14 +7133,14 @@ async function boot(){
     softRender();
   }, err => setNotice("No se pudo cargar la caja.", true));
   db.collection("cierres").orderBy("closedAt", "desc").limit(400).onSnapshot(snap => { closes = snap.docs.map(d => ({id:d.id, ...d.data()})); softRender(); }, err => {});
-  db.collection("gastos").orderBy("fecha", "desc").limit(800).onSnapshot(snap => { crudo.gastos = snap.docs.map(d => ({id:d.id, ...d.data()})); gastos = capa("gastos"); if (view === "gastos") renderGastos(); if (view === "caja") renderSafe(); if (view === "saldos") renderSaldos(); }, err => {});
+  db.collection("gastos").orderBy("fecha", "desc").limit(800).onSnapshot(snap => { crudo.gastos = snap.docs.map(d => ({id:d.id, ...d.data()})); gastos = capa("gastos"); if (view === "gastos") renderGastos(); if (view === "caja") renderSafe(); if (view === "saldos") renderSaldos(); if (view === "anio") renderAnio(); }, err => {});
   db.collection("fijos").onSnapshot(snap => { fijos = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === "gastos") renderGastos(); }, err => {});
   db.collection("insumos").onSnapshot(snap => { crudo.insumos = snap.docs.map(d => ({id:d.id, ...d.data()})); insumos = capa("insumos"); softRender(); }, err => {});
   setTimeout(flushOutbox, 3000);
-  db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "datos") renderBox(); }, err => {});
+  db.collection("asistencia").onSnapshot(snap => { asistencia = snap.docs.map(d => ({id:d.id, ...d.data()})); if (boxDraftDay && !document.activeElement?.dataset?.bx) loadBoxDraft(boxDraftDay); if (view === "clientes") renderBox(); }, err => {});
   db.collection("claude").onSnapshot(snap => { const d = snap.docs.find(x => x.id === "semana"); claudeDoc = d ? d.data() : null; renderClaude(); }, err => {});
-  db.collection("dinero").onSnapshot(snap => { crudo.dinero = snap.docs.map(d => ({id:d.id, ...d.data()})); dineroCol = capa("dinero"); pintaDevs(); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "saldos") renderSaldos(); }, err => {});
-  db.collection("fuerte").onSnapshot(snap => { crudo.fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); fuerte = capa("fuerte"); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "cierre") renderCierre(); if (view === "saldos") renderSaldos(); }, err => {});   // con la caja cerrada se repinta Caja: el fondo al abrir depende de fuerte y dinero
+  db.collection("dinero").onSnapshot(snap => { crudo.dinero = snap.docs.map(d => ({id:d.id, ...d.data()})); dineroCol = capa("dinero"); if (!snap.metadata.fromCache) alDia.dinero = true; pintaDevs(); if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "saldos") renderSaldos(); if (view === "anio") renderAnio(); }, err => {});
+  db.collection("fuerte").onSnapshot(snap => { crudo.fuerte = snap.docs.map(d => ({id:d.id, ...d.data()})); fuerte = capa("fuerte"); if (!snap.metadata.fromCache) alDia.fuerte = true; if (view === "caja"){ renderSafe(); if (!(shift && shift.open)) renderCaja(); } if (view === "cierre") renderCierre(); if (view === "saldos") renderSaldos(); if (view === "anio") renderAnio(); }, err => {});   // con la caja cerrada se repinta Caja: el fondo al abrir depende de fuerte y dinero
   db.collection("tienda_pedidos").onSnapshot(snap => {
     crudo.tienda_pedidos = snap.docs.map(d => ({id:d.id, ...d.data()})); tPedidos = capa("tienda_pedidos");
     const ids = new Set(tPedidos.filter(o => o.status === "nuevo").map(o => o.id));
@@ -7075,8 +7154,8 @@ async function boot(){
     if (view === "tienda" && document.activeElement !== $("#tPick")) renderTienda();
   }, err => {});
   db.collection("deudas").onSnapshot(snap => { crudo.deudas = snap.docs.map(d => ({id:d.id, ...d.data()})); deudas = capa("deudas"); renderDebts(); renderHoy(); if (view === "pedidos"){ renderCart(); renderUnpaid(); } if (view === "cierre") renderCierre(); }, err => {});
-  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "caja") renderFichas(); if (view === "saldos") renderSaldos(); }, err => {});
-  db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "caja") renderFichas(); }, err => {});
+  db.collection("bonos").onSnapshot(snap => { crudo.bonos = snap.docs.map(d => ({id:d.id, ...d.data()})); bonos = capa("bonos"); if (view === "pedidos") renderCart(); if (view === "clientes") renderFichas(); if (view === "saldos") renderSaldos(); }, err => {});
+  db.collection("clientes").orderBy("t", "desc").limit(300).onSnapshot(snap => { clientes = snap.docs.map(d => ({id:d.id, ...d.data()})); renderCustList(); renderRegular(); if (view === "clientes") renderFichas(); }, err => {});
 }
 // Lo que necesita el script de actualizaciones: avisar y saber si estáis a mitad de algo
 // Lo tecleado sin guardar se mira en el propio campo: las casillas de AL_MOMENTO guardan solas (o solo buscan) y no cuentan. Al meter otra que guarde sola, va aquí

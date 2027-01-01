@@ -10,7 +10,7 @@ function datos(lib, conf = {}, extra = [cierre("c1", 3)]){
 const doc = (page, id) => page.evaluate(id => JSON.parse(JSON.stringify(__rows.get("cierres|" + id).data)), id);
 const saldo = (page, k) => page.evaluate(k => __dinero.saldos()[k], k);
 async function abre(page, id){
-  await page.evaluate(() => { document.querySelector("#f-closes").open = true; });
+  await page.evaluate(() => { location.hash = "cierre"; document.querySelector("#f-closes").open = true; });
   await page.click(`[data-corrige="${id}"]`, {timeout:3000}); await page.waitForTimeout(100);
 }
 async function guarda(page){ await page.click("#corGuardar"); await page.click("#corGuardar"); await page.waitForTimeout(400); }
@@ -158,7 +158,7 @@ module.exports = {
   },
   "con el interruptor apagado no sale «Corregir»": async (lib, assert) => {
     const {page, errors, close} = await lib.open({rows:datos(lib, {nuevoDinero:false}), hash:"caja"});
-    await page.evaluate(() => { document.querySelector("#f-closes").open = true; });
+    await page.evaluate(() => { location.hash = "cierre"; document.querySelector("#f-closes").open = true; });
     assert.equal(await page.$$eval("[data-corrige]", l => l.length), 0);
     assert.deepEqual(errors, []); await close();
   },

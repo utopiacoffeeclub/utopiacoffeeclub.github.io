@@ -9,7 +9,8 @@ function seedBase(){
   const rows = [];
   const sql = fs.readFileSync(path.join(ROOT, "supabase/seed.sql"), "utf8");
   for (const m of sql.matchAll(/\('([^']+)', '([^']+)', '((?:[^']|'')*)'::jsonb\)/g)) rows.push({col:m[1], id:m[2], data:JSON.parse(m[3].replace(/''/g, "'"))});
-  const cfg = rows.find(r => r.col === "config"); cfg.data.setupDone = true; cfg.data.fondoHabitual = 150; cfg.data.bizum = "600111222";
+  const cfg = rows.find(r => r.col === "config"); cfg.data.setupDone = true; cfg.data.fondoHabitual = 150; cfg.data.entregaBarra = false;   // las pruebas de siempre van con «avisar al mostrador»; lo nuevo, en entregaBarra.test.js
+  cfg.data.bizum = "600111222";
   return rows;
 }
 // Día AAAA-MM-DD en Madrid, como dayKey() de la app (no en UTC: a las 00:30 sería «ayer»)
