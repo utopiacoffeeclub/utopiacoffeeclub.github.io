@@ -11,7 +11,7 @@ module.exports = {
     const {page, errors, close} = await lib.open();
     await page.click('.tabs [data-group="dinero"]'); await page.waitForTimeout(150);
     const subs = await page.$$eval("#subNav button:not([hidden])", b => b.map(x => x.textContent.trim()));
-    assert.deepEqual(subs, ["Caja","Cierre","Saldos","Gastos","Ventas","2027"]);
+    assert.deepEqual(subs, ["Caja","Cierre","Cuánto hay","Gastos","Ventas","Metas"]);
     sinErrores(assert, errors); await close();
   },
   "con el nuevo dinero apagado, Dinero enseña Caja, Caja fuerte, Gastos y Datos": async (lib, assert) => {
@@ -24,12 +24,12 @@ module.exports = {
   },
   "el enlace antiguo #ajustes abre uno de los apartados que antes estaban en Ajustes": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"ajustes"});
-    assert.match(await page.$eval("#sub", e => e.textContent), /^(Ajustes|Almacén) · /);
+    assert.match(await page.$eval("#sub", e => e.textContent), /^(Más|Productos) · /);
     sinErrores(assert, errors); await close();
   },
   "en un aparato nuevo #ajustes abre la pantalla de Ajustes": async (lib, assert) => {
     const {page, errors, close} = await lib.open({hash:"ajustes"});
-    assert.equal(await page.$eval("#sub", e => e.textContent), "Ajustes · toca un grupo para abrirlo");
+    assert.equal(await page.$eval("#sub", e => e.textContent), "Más · Ajustes");
     sinErrores(assert, errors); await close();
   },
   "a 360 px de ancho nada se sale por la derecha en ninguna sección": async (lib, assert) => {

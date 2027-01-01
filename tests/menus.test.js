@@ -13,7 +13,7 @@ module.exports = {
   "«Más» lleva a QR, Clientes y Ajustes; los nombres son sencillos": async (lib, a) => {
     const {page, errors, close} = await lib.open({}); const subs = async g => { await page.click(`.tabs [data-group="${g}"]`); await page.waitForTimeout(200); return page.$$eval("#subNav button:not([hidden])", l => l.map(b => b.textContent.trim())); };
     a.deepEqual(await subs("ajustes"), ["QR","Clientes","Ajustes"]); await page.click('#subNav [data-page="qr"]'); await page.waitForTimeout(300); await page.screenshot({path:"capturas/menu-qr.png"}); await page.click('#subNav [data-page="clientes"]'); await page.waitForTimeout(300); await page.screenshot({path:"capturas/menu-clientes.png"});
-    a.deepEqual(await subs("almacen"), ["Carta","Costes","Inventario","Compra"]); a.deepEqual(await subs("dinero"), ["Caja","Cierre","Saldos","Gastos","Ventas","2027"]); a.deepEqual(errors, []); await close();
+    a.deepEqual(await subs("almacen"), ["Carta","Precios","Inventario","Comprar"]); a.deepEqual(await subs("dinero"), ["Caja","Cierre","Cuánto hay","Gastos","Ventas","Metas"]); a.deepEqual(errors, []); await close();
   },
   "los enlaces antiguos siguen llevando a su sitio": async (lib, a) => {
     for (const [h, s] of [["qr","#webToggle"],["datos","#statKpis"],["equipo","#changeRole"]]){ const {page, close} = await lib.open({hash:h}); a.equal(await page.isVisible(s), true, h); await close(); }

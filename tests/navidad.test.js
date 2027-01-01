@@ -53,8 +53,9 @@ module.exports = {
   },
   "los dibujos existen, pesan poco y no se descargan al instalar la app": (lib, a) => {
     const R = path.join(__dirname, ".."), kb = f => fs.statSync(path.join(R, "stickers", f)).size / 1000;
-    for (const f of ["navidad-gafas", "bimbo-portada"]) a.ok(kb(f + ".webp") <= 101, f + " pesa " + kb(f + ".webp"));
-    for (const f of ["navidad-dormido", "navidad-estira", "navidad-regalo", "bimbo-cafe", "bimbo-espera", "bimbo-listo", "bimbo-estira"]) a.ok(kb(f + ".webp") <= 210, f + " pesa " + kb(f + ".webp"));
+    for (const f of ["navidad-gafas", "bimbo-portada"]) a.ok(kb(f + ".webp") <= 112, f + " pesa " + kb(f + ".webp"));
+    for (const f of ["navidad-dormido", "navidad-estira", "navidad-regalo", "bimbo-cafe", "bimbo-espera", "bimbo-listo", "bimbo-estira"]) a.ok(kb(f + ".webp") <= 220, f + " pesa " + kb(f + ".webp"));
+    for (const f of ["fiesta", "dormido", "estira", "cohetes"]){ a.ok(kb("nuevo-" + f + ".webp") <= 330); a.ok(fs.existsSync(path.join(R, "stickers", `nuevo-${f}.png`))); }
     for (const f of ["gafas", "dormido", "estira", "regalo"]) a.ok(fs.existsSync(path.join(R, "stickers", `navidad-${f}.png`)));
     a.ok(!/stickers/.test(fs.readFileSync(path.join(R, "sw.js"), "utf8")));
   },

@@ -3,7 +3,7 @@
 App web instalable (PWA) de la cafetería takeaway Utopía Coffee Club (Valladolid). La usan Mario en el mostrador (Samsung S26) y Laura en la cafetera (iPad). Abren **sábados y domingos**. Todo en **castellano de España**: textos, mensajes y commits.
 
 ## Archivos
-- `index.html` — la app del equipo (todo en un archivo: estilos, HTML y JS). Pestañas: Mostrador, Cafetera, Dinero, Almacén y Más (QR, Clientes y Ajustes).
+- `index.html` — la app del equipo (todo en un archivo: estilos, HTML y JS). Pestañas: Mostrador, Cafetera, Dinero (Caja, Cierre, Cuánto hay, Gastos, Ventas y Metas), Productos (Carta, Precios, Inventario y Comprar) y Más (QR, Clientes y Ajustes).
 - `pedir.html` — página de los clientes (pedidos de cafetería y tienda de Puchero). `privacidad.html` — política de datos.
 - `store.js` — adaptador de Supabase (imita `db.collection().doc()`); escrituras optimistas.
 - `sw.js` — service worker; `VERSION = "utopia-vNN"`.
@@ -31,3 +31,4 @@ App web instalable (PWA) de la cafetería takeaway Utopía Coffee Club (Valladol
 
 ## Ideas descartadas
 - Rediseño «Noche de barra» (oscuro espresso, Inter, carta en lista): se publicó el 24/11 y Mario lo retiró el mismo día porque le gusta más el aspecto de antes (crema, granate, Bebas). No cambiar el aspecto general sin preguntar.
+- El 1/1/2027 Mario pidió llevar a toda la app y a la página del cliente el aspecto «atardecer» del panel de metas (granate oscuro, cristal y dorado). El crema de antes sigue en Más → Ajustes → Uso y versión → «Aspecto clásico» (por aparato).

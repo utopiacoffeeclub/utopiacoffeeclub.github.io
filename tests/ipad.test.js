@@ -22,7 +22,7 @@ module.exports = {
   },
   "en el móvil del mostrador siguen las cinco pestañas": async (lib, assert) => {
     const {page, errors, close} = await lib.open({role:"caja"});
-    assert.deepEqual(await visibles(page), ["Mostrador","Cafetera","Dinero","Almacén","Más"]);
+    assert.deepEqual(await visibles(page), ["Mostrador","Cafetera","Dinero","Productos","Más"]);
     sinErrores(assert, errors); await close();
   },
   "en el iPad, «Editar carta y precios» abre la carta": async (lib, assert) => {

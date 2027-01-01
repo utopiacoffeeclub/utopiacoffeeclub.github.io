@@ -78,7 +78,7 @@ module.exports = {
   "los enlaces antiguos abren su grupo y el engranaje enseña la lista entera plegada": async (lib, assert) => {
     for (const [hash, grupos] of [["ajustes", []], ["equipo", ["aj-aparato"]]]){
       const {page, errors, close} = await lib.open({hash});
-      assert.match(await page.textContent("#sub"), /^Ajustes · /); assert.deepEqual(await abiertos(page), grupos, "#" + hash);
+      assert.match(await page.textContent("#sub"), /· Ajustes$/); assert.deepEqual(await abiertos(page), grupos, "#" + hash);
       sinErrores(assert, errors); await close();
     }
     // Un aparato que se quedó en una subpestaña de antes

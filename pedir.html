@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pide en Utopía</title>
 <meta name="description" content="Pide desde tu móvil en Utopía Coffee Club: cafetería y tienda de café en grano y chocolate de Puchero.">
-<meta name="theme-color" content="#f1e9db">
+<meta name="theme-color" content="#2c0810">
 <link rel="preconnect" href="https://inswxtucoxksnsacepfa.supabase.co" crossorigin>
 <link rel="preload" href="config.js" as="script">
 <link rel="preload" href="rpc.js" as="script">
@@ -27,16 +27,18 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 
 /* Página del cliente: estilo de las cartas de Utopía (papel crema, granate, Bebas + Barlow Condensed) */
 :root{
-  --bg:#f1e9db; --surface:#faf5ec; --ink:#5e0f1c; --text:#3b0a12; --muted:#8a4a52; --line:#dcc6bd;
-  --ok:#066d77; --ok-soft:#d9ebe9; --warn:#a8680f; --warn-soft:#f4e4c6; --danger:#c2360f;
+  --bg:#3a0c16; --surface:#54202c; --ink:#fff4e4; --text:#fbeedd; --muted:#ecc9ba; --line:rgba(255,236,218,.24);
+  --ok:#8fe0d6; --ok-soft:#1c4546; --warn:#ffc978; --warn-soft:#5a3416; --danger:#ffb39c; --sol:#ffc978; --tinta:#3b0a12;
+  --vidrio:linear-gradient(160deg,rgba(255,240,226,.19),rgba(255,240,226,.07)); --filo:inset 0 0 0 1px rgba(255,240,226,.24),inset 0 1px 0 rgba(255,255,255,.28),0 18px 36px -24px rgba(0,0,0,.8);
+  --dorado:linear-gradient(180deg,#ffe0ae,#ffc572);
   --display:"Bebas Neue","Oswald","Arial Narrow",Impact,sans-serif;
   --body:"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
   --r:12px; --r-s:8px; --r-l:18px; --ease:cubic-bezier(.2,.7,.2,1); --oro:#b88a3e;
   --sh1:0 1px 2px rgba(94,15,28,.05),0 6px 16px -10px rgba(94,15,28,.22); --sh2:0 2px 6px rgba(94,15,28,.08),0 18px 40px -18px rgba(94,15,28,.42);
-  --campo:#b08a86;   /* borde de los campos: se distingue bien del papel */
+  --campo:#c79a90;   /* borde de los campos: se distingue bien del papel */
   --reloj:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
-  --flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e0f1c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
-  color-scheme:light;
+  --flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4e4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  color-scheme:dark;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:inherit}
@@ -73,7 +75,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--ink);opacity:.55}
 .para{font-family:var(--display);font-weight:400;font-size:1.7rem;letter-spacing:.05em;color:var(--ink);text-align:center;margin:0 0 8px}
 .espera[hidden],.sellos[hidden]{display:none}
 #repetir button{margin:12px 0 0;min-height:48px;border:1px solid var(--ink);border-radius:var(--r);color:var(--ink);font-weight:600;font-size:1.05rem;text-decoration:none}
-#hora{width:100%;border:1px solid var(--campo);background:#fff var(--flecha) right 14px center/14px no-repeat;color:var(--text);border-radius:var(--r);padding:13px 40px 13px 14px;font-size:1.15rem;font-family:inherit;-webkit-appearance:none;appearance:none}
+#hora{width:100%;border:1px solid var(--campo);background:#43111d var(--flecha) right 14px center/14px no-repeat;color:var(--text);border-radius:var(--r);padding:13px 40px 13px 14px;font-size:1.15rem;font-family:inherit;-webkit-appearance:none;appearance:none}
 /* Línea de carta impresa: nombre, puntos y precio. El precio no salta al añadir porque va pegado al control */
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;min-height:56px;padding:6px 0}
 .item .n{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:1.2rem;line-height:1.2;letter-spacing:.02em;min-width:0}
@@ -112,7 +114,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--ink);opacity:.55}
 .card>div>label{display:block;margin-bottom:-6px}
 #horaBox label{margin-bottom:8px}
 label{font-size:1rem;font-weight:600;color:var(--ink)}
-input[type=text]{width:100%;border:1px solid var(--campo);background:#fff;border-radius:var(--r);padding:13px 14px;font-size:1.2rem;min-width:0}
+input[type=text]{width:100%;border:1px solid var(--campo);background:#43111d;border-radius:var(--r);padding:13px 14px;font-size:1.2rem;min-width:0}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:1;font-weight:400}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline-width:2px;outline-offset:0;border-color:var(--ink)}
 .total{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:2.2rem;line-height:1;color:var(--ink);letter-spacing:.04em;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);padding-top:16px}
@@ -185,7 +187,7 @@ body.shop #secCafe, body.shop #bar{display:none!important}
 body:not(.shop) #secShop, body:not(.shop) #shopBar{display:none!important}
 .shophead{text-align:center;display:grid;justify-items:center;gap:6px;margin-top:20px}
 .shophead .pill{justify-self:center}
-.shophead img{height:24px;width:auto;mix-blend-mode:multiply}
+.shophead img{height:24px;width:auto;filter:brightness(0) invert(1)}
 .shophead p{margin:0;color:var(--text);text-wrap:balance;line-height:1.3}
 .cats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin-top:8px}
 .cats button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 18px;font-weight:600;font-size:1.05rem;letter-spacing:.02em}
@@ -239,7 +241,7 @@ body:not(.shop) #secShop, body:not(.shop) #shopBar{display:none!important}
 .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .line .n{font-weight:700;overflow-wrap:anywhere}
 .line .p{color:var(--muted);font-size:.95rem}
-input[type=tel],input[type=email],textarea{width:100%;border:1px solid var(--campo);background:#fff;border-radius:var(--r);padding:13px 14px;font-size:1.2rem;min-width:0;font-family:inherit;color:inherit}
+input[type=tel],input[type=email],textarea{width:100%;border:1px solid var(--campo);background:#43111d;border-radius:var(--r);padding:13px 14px;font-size:1.2rem;min-width:0;font-family:inherit;color:inherit}
 textarea{font-size:1.05rem;resize:vertical;min-height:64px}
 .consent{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;text-transform:none;letter-spacing:0;font-weight:500;font-size:1rem;color:var(--text)}
 .consent input{width:24px;height:24px;margin:0;accent-color:var(--ink)}
@@ -253,15 +255,62 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
 .mine b{font-family:var(--display);font-weight:400;font-size:1.4rem;letter-spacing:.05em;color:var(--ink)}
 .mine.ready b{color:var(--ok)}
 .mine ul{margin:2px 0 0;padding-left:18px;color:var(--muted);font-size:.95rem}
+/* ---------- Atardecer en la montaña, como el panel del equipo ---------- */
+html{background:#22060c}
+body{background:transparent;position:relative;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(90% 420px at 100% 55%,rgba(200,86,66,.34),transparent 70%),radial-gradient(80% 380px at 0 84%,rgba(150,40,60,.40),transparent 70%),linear-gradient(180deg,#3a0c16,#22060c)}
+.paisaje{position:absolute;left:0;right:0;top:0;height:400px;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.paisaje svg{display:block;width:100%;height:100%}
+.intro{justify-content:center;column-gap:10px;margin-top:6px;font-size:1.15rem;text-shadow:0 1px 8px rgba(44,8,16,.7)}
+.intro .feliz{display:block;font-family:var(--display);font-size:2.3rem;line-height:.95;letter-spacing:.04em;color:var(--sol)}
+.intro .pill{color:var(--ink)} .intro .bimbo{max-width:none;margin:0 -6px 0 -14px}
+.tabs{position:relative;background:var(--vidrio),rgba(58,12,22,.5);box-shadow:var(--filo);max-width:380px;padding:5px;isolation:isolate}
+.tabs button{position:relative;z-index:1;transition:color .25s}
+.tabs button[aria-selected="true"]{background:none;color:var(--tinta)}
+.tabs::before{content:"";position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc(50% - 7px);border-radius:999px;background:var(--dorado);box-shadow:0 8px 20px -10px rgba(255,190,110,.9);transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
+body.shop .tabs::before{transform:translateX(calc(100% + 4px))}
+.card,.grupo,.sellos,.big,.mine.wait{background:var(--vidrio);box-shadow:var(--filo)}
+.grupo{border-radius:22px;padding:14px 16px 6px;margin-top:16px;scroll-margin-top:60px}
+.grupo h2{margin:0 0 4px} .grupo h2::after{opacity:.25}
+.grupo .item+.item{border-top:1px solid var(--line)}
+.item .n i{border-color:transparent}
+.item .p{color:var(--sol);font-weight:700}
+.fr .nm::after{content:"frío";margin-left:8px;padding:1px 8px;border-radius:999px;background:#1d4250;color:#bfe6f5;font-size:.9rem;font-weight:600;letter-spacing:.02em;white-space:nowrap;display:inline-block}
+.pasos{background:rgba(62,14,26,.93);border-radius:16px;padding:10px 12px 8px;top:6px;box-shadow:var(--filo);z-index:5} .pasos li{transition:border-color .4s,color .4s} .pasos li.on{border-color:var(--sol)} .pasos [aria-current]{color:var(--sol)}
+.cats{background:rgba(62,14,26,.93);border-radius:18px;top:6px;padding:10px 8px;box-shadow:var(--filo)}
+.step button.add,.item:not(.has) .step button.add{background:var(--dorado);border-color:transparent;color:var(--tinta)}
+.step .salta{animation:salta .45s var(--ease)}
+@keyframes salta{40%{transform:scale(1.45)}}
+.btn{background:var(--dorado);color:var(--tinta);box-shadow:0 12px 26px -14px rgba(255,190,110,.9)} .btn.ghost{background:none;color:var(--text);box-shadow:none}
+.bar{background:linear-gradient(160deg,#7a2a35,#54131f);color:var(--ink);box-shadow:var(--filo),0 18px 40px -12px rgba(0,0,0,.8)} .bar button{background:var(--dorado);color:var(--tinta)}
+.total span:last-child:not(:first-child){color:var(--sol)}
+.sellos{display:grid;grid-template-columns:74px minmax(0,1fr);gap:4px 14px;align-items:center;text-align:left;padding:14px 16px;border-radius:22px} .sellos[hidden]{display:none}
+.sellos div{justify-content:flex-start;margin:0;align-self:end} .sellos b{align-self:start;font-size:1.1rem} .sellos svg{grid-row:1/3;width:74px;height:auto;overflow:visible}
+.sello.on{background:var(--sol);border-color:var(--sol);color:var(--tinta)} .sello:last-child{box-shadow:none;border-color:var(--sol);color:var(--sol)} .sello{color:var(--muted);width:20px;height:20px} .sellos div{gap:4px}
+.liq{transform:translateY(calc((1 - var(--p,0))*82px));transition:transform 1.5s var(--ease)} .ola{animation:ola 3.4s linear infinite} @keyframes ola{to{transform:translateX(40px)}}
+.toca{animation:toca .7s var(--ease)} @keyframes toca{25%{transform:rotate(-5deg) scale(1.04)}60%{transform:rotate(4deg)}}
+/* El pedido sube a la cima */
+.sube{position:relative;border-radius:26px;overflow:hidden;height:230px;box-shadow:var(--filo)} .sube svg{display:block;width:100%;height:100%}
+.sube .ca circle{fill:#5e0f1c;stroke:#fff0e0;stroke-width:1.6;transition:fill .6s} .sube .ca.on circle{fill:#ffc978} .sube .halo{animation:halo 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center} @keyframes halo{50%{transform:scale(1.35);opacity:.2}}
+.track{margin-top:-4px} .track i{display:none} .track span.on{color:var(--sol)}
+.status .num{color:var(--sol)}
+.big{border-radius:26px} .big.ready{background:linear-gradient(160deg,#2b6a68,#1c4546);box-shadow:inset 0 0 0 1.5px var(--ok),0 18px 40px -18px rgba(0,0,0,.8)} .big.pay{background:var(--vidrio)} .big .bimbo{max-width:80%}
+.prod{background:var(--vidrio);box-shadow:var(--filo);border:0;border-radius:22px;padding:14px;margin-top:12px} .prod .pr{color:var(--sol)} .prod .pr i{color:var(--ink)} .prod .pr i.has{color:var(--tinta)} .prod,.psheet .top img{transition:transform .2s var(--ease)} .prod:active{transform:scale(.985)}
+.psheet{background:linear-gradient(180deg,#641626,#2c0810)}
+.chips button[aria-pressed="true"],.cats button[aria-pressed="true"],.opt .chips button[aria-pressed="true"]{background:var(--dorado);border-color:transparent;color:var(--tinta)} .opt .chips button[aria-pressed="true"] small{color:var(--tinta)}
+.cats button{background:rgba(255,240,226,.08)}
+.consent input{accent-color:var(--sol)}
+@media (prefers-reduced-motion:reduce){.tabs::before,.liq,.pasos li{transition:none}.ola,.sube .halo,.step .salta,.toca{animation:none}}
 /* Botones pequeños: al menos 44 px de alto para tocarlos bien con el dedo (el aspecto no cambia) */
 .chips button,.tabs button,.cats button,.x,.foot button{min-height:44px}
 </style>
 </head>
 <body>
+<div class="paisaje" aria-hidden="true"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="pc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c0810"/><stop offset=".42" stop-color="#641626"/><stop offset=".82" stop-color="#a8453c"/><stop offset="1" stop-color="#c8664a"/></linearGradient><radialGradient id="ps"><stop offset="0" stop-color="#fff0cf"/><stop offset=".22" stop-color="#ffd18c"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e3340"/><stop offset="1" stop-color="#3a0c16"/></linearGradient></defs><rect width="400" height="400" fill="url(#pc)"/><circle cx="372" cy="196" r="96" fill="url(#ps)" opacity=".7"/><circle cx="372" cy="196" r="17" fill="#ffe6bb"/><path d="M0 292 L46 246 L84 272 L132 214 L180 268 L246 232 L300 276 L352 240 L400 282 V400 H0Z" fill="#7d2a35" opacity=".75"/><path d="M0 336 L60 290 L104 312 L168 262 L230 318 L290 296 L340 328 L400 300 V400 H0Z" fill="url(#pa)"/></svg></div>
 <main>
   <header class="lockup">
     <span class="word">UTOPÍA</span><span class="club">COFFEE CLUB</span>
-    <div class="rule" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" transform="rotate(35 12 12)" fill="#5e0f1c"/><path d="M12 2.5c-3 3.5 3 6.5 0 10s3 6 0 9" transform="rotate(35 12 12)" stroke="#f1e9db" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="rule" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" transform="rotate(35 12 12)" fill="#fff4e4"/><path d="M12 2.5c-3 3.5 3 6.5 0 10s3 6 0 9" transform="rotate(35 12 12)" stroke="#5e0f1c" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
   </header>
 
   <div class="tabs" role="tablist" aria-label="Qué quieres pedir">
@@ -276,7 +325,7 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
 
   <!-- Carta -->
   <div id="vMenu" hidden>
-    <p class="intro"><img class="bimbo" data-b="portada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="104" height="117" alt="" decoding="async" fetchpriority="low">Pide desde aquí y recógelo en el mostrador.<br><span class="pill" id="payPill">Se paga allí, en efectivo</span></p>
+    <p class="intro"><img class="bimbo" data-b="portada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="104" height="117" alt="" decoding="async" fetchpriority="low"><span><span class="feliz" id="feliz" hidden>¡Feliz 2027!</span>Pide desde aquí y recógelo en el mostrador.</span><br><span class="pill" id="payPill">Se paga allí, en efectivo</span></p>
     <ol class="pasos" id="pasos" aria-label="Pasos para pedir"><li>1. Elige</li><li>2. A tu gusto</li><li>3. Pide</li></ol>
     <p class="aviso" id="aviso" role="alert" hidden></p>
     <p class="espera" id="espera" role="status" hidden></p>
@@ -311,6 +360,7 @@ button.mine{width:100%;border:0;text-align:center;justify-items:center}
   <div id="vStatus" class="status" hidden>
     <div class="num" id="sNum"></div>
     <div class="who" id="sWho"></div>
+    <div class="sube" aria-hidden="true"><svg viewBox="0 20 400 240" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sb" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb583"/><stop offset=".45" stop-color="#b8503f"/><stop offset="1" stop-color="#4a101c"/></linearGradient></defs><rect width="400" height="400" fill="url(#pc)"/><circle cx="338" cy="126" r="86" fill="url(#ps)" opacity=".75"/><circle cx="338" cy="126" r="18" fill="#ffe6bb"/><path d="M0 190 L42 150 L78 176 L122 126 L166 172 L300 154 L344 122 L400 166 V400 H0Z" fill="#7d2a35" opacity=".7"/><path d="M0 252 L56 214 L98 226 L148 158 L176 140 L206 104 L250 62 L250 400 H0Z" fill="url(#pa)"/><path d="M250 62 L276 98 L290 106 L322 158 L344 172 L400 228 V400 H214 L232 226 L222 180 L244 136 L238 102Z" fill="url(#sb)"/><path d="M250 62 L276 98 L268 110 L258 100 L250 118 L240 102 L228 112 L214 106 L222 94Z" fill="#fff0e0"/><path id="sRuta0" d="M26 240 C60 232 84 228 104 214 S100 196 128 190 S176 182 180 164 S156 146 180 134 S214 128 216 112 S240 84 250 66" fill="none" stroke="#fff0e0" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/><path id="sRuta" d="M26 240 C60 232 84 228 104 214 S100 196 128 190 S176 182 180 164 S156 146 180 134 S214 128 216 112 S240 84 250 66" fill="none" stroke="#ffc978" stroke-width="4.5" stroke-linecap="round"/><path d="M250 64 V36" stroke="#fff0e0" stroke-width="2.5" stroke-linecap="round"/><path d="M250 37 Q262 32 276 40 Q264 44 250 51Z" fill="#ffc978"/><g id="sYo"><circle class="halo" r="14" fill="#ffc978" opacity=".4"/><circle r="10.5" fill="#fff4e4" stroke="#5e0f1c" stroke-width="2"/><g transform="rotate(35)"><ellipse rx="3.8" ry="5.4" fill="#5e0f1c"/><path d="M0 -5c-1.6 2 1.6 3.3 0 5s1.6 3 0 5" fill="none" stroke="#fff4e4" stroke-width="1.1"/></g></g></svg></div>
     <div class="track" aria-hidden="true"><i id="t1"></i><i id="t2"></i><i id="t3"></i><span>Pagar</span><span>Preparando</span><span>¡Listo!</span></div>
     <div id="sBox" aria-live="polite"></div>
     <p class="err" id="sRed" role="status" hidden>Sin conexión: puede que esto no esté al día. Pregunta en el mostrador si tarda.</p>
@@ -382,6 +432,9 @@ const ls = {get:k => { try { return localStorage.getItem(k); } catch(e){ return 
 // Cada animación se descarga cuando toca verla. Quien tiene "reducir movimiento" ve el dibujo quieto. Si la navideña falla, sale la de siempre.
 const QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esNavidad = (t = Date.now()) => { const [d, m] = new Intl.DateTimeFormat("es-ES", {timeZone:"Europe/Madrid", day:"numeric", month:"numeric"}).format(t).split("/").map(Number); return m === 12 || (m === 1 && d <= 6); };
+// Año nuevo: del 31 de diciembre de 2026 al 10 de enero de 2027
+const esNuevo = (t = Date.now()) => { const k = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Madrid"}).format(t); return k >= "2026-12-31" && k <= "2027-01-10"; };
+const NUEVO = {portada:["nuevo-fiesta", "Bimbo con gorro de fiesta y matasuegras", 145, 160], cerrado:["nuevo-dormido", "Bimbo dormido con los globos del 2027", 185, 200], espera:["nuevo-dormido", "Bimbo dormido sobre un saco de café, con los globos del 2027", 185, 200], listo:["nuevo-estira", "Bimbo estirándose junto a tu café, entre confeti", 170, 192], entregado:["nuevo-cohetes", "Bimbo con gorro de fiesta, su café y fuegos artificiales", 210, 221]};
 const BIMBO = {   // [animación, quieto, texto, ancho, alto]
   portada: {nav:["navidad-gafas.webp", "navidad-gafas.png", "Bimbo, el perro de Utopía, con gorro de Navidad y luces", 104, 117], siempre:["bimbo-portada.webp", "gafas.png", "Bimbo, el perro de Utopía, con su café", 104, 117]},
   cerrado: {nav:["navidad-dormido.webp", "navidad-dormido.png", "Bimbo dormido con gorro de Navidad", 138, 160], siempre:["bimbo-estira.webp", "estira.png", "Bimbo estirándose", 230, 160]},
@@ -389,13 +442,18 @@ const BIMBO = {   // [animación, quieto, texto, ancho, alto]
   listo: {nav:["navidad-estira.webp", "navidad-estira.png", "Bimbo estirándose junto a tu café, con gorro de Navidad", 150, 169], siempre:["bimbo-cafe.webp", "gafas.png", "Bimbo con su café", 150, 169]},
   entregado: {nav:["navidad-regalo.webp", "navidad-regalo.png", "Bimbo con gorro de Navidad y un regalo", 180, 209], siempre:["bimbo-listo.webp", "gafas.png", "Bimbo con su comida, con el pulgar arriba", 180, 209]},
 };
-const bimboDe = (k, nav = esNavidad()) => { const [anim, quieto, alt, w, h] = BIMBO[k][nav ? "nav" : "siempre"]; return {src:"stickers/" + (QUIETO ? quieto : anim), alt, w, h}; };
+const bimboDe = (k, nav) => { if (nav === undefined && esNuevo()){ const [f, alt, w, h] = NUEVO[k]; return {src:`stickers/${f}.${QUIETO ? "png" : "webp"}`, alt, w, h}; } const [anim, quieto, alt, w, h] = BIMBO[k][(nav === undefined ? esNavidad() : nav) ? "nav" : "siempre"]; return {src:"stickers/" + (QUIETO ? quieto : anim), alt, w, h}; };
 const bimbo = k => { const b = bimboDe(k); return `<img class="bimbo" data-b="${k}" src="${b.src}" width="${b.w}" height="${b.h}" alt="${b.alt}" decoding="async">`; };
 const ponBimbo = (i, nav) => { const b = bimboDe(i.dataset.b, nav); if (i.getAttribute("src") === b.src) return; i.width = b.w; i.height = b.h; i.alt = b.alt; i.src = b.src; };
-document.addEventListener("error", e => { const i = e.target; if (i.dataset && i.dataset.b && i.getAttribute("src").includes("navidad-")){ i.dataset.falla = "1"; ponBimbo(i, false); } }, true);
+document.addEventListener("error", e => { const i = e.target; if (i.dataset && i.dataset.b && i.getAttribute("src").match(/navidad-|nuevo-/)){ i.dataset.falla = "1"; ponBimbo(i, false); } }, true);
 const sb = window.utopiaRpc || null;
 window.utopiaSb = sb;
-const ORDER = ["Fuera de carta", "Matcha", "Cafés", "Repostería"];
+if (esNuevo()) $("#feliz").hidden = false;
+// Las mismas secciones que en el Mostrador: las frías van dentro de la suya, al final
+const ORDER = ["Edición limitada", "Café", "Matcha", "Chai", "Chocolate", "Repostería"];
+const secDe = p => { const n = String(p.name || ""), g = String(p.group || "");
+  return g === "Fuera de carta" ? "Edición limitada" : /matcha/i.test(n + g) ? "Matcha" : /reposter|boller|dulce|comida/i.test(g) || (!/latte/i.test(n) && /cookie|galleta|cake|tarta|roll|bizcocho|brownie/i.test(n)) ? "Repostería" : /chai/i.test(n) ? "Chai" : /choco|cacao/i.test(n) ? "Chocolate" : "Café"; };
+const esFrio = p => !!p.frio || /^iced\b|cold brew/i.test(p.name || "");
 let products = [], cart = new Map(), current = null, pollT = null, lastStatus = null, bizum = null, metodo = "efectivo";
 const tel9 = t => String(t||"").replace(/^(00)?34(?=\d{9}$)/, "");   // sin el prefijo de España
 const fmtTel = t => tel9(t).replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4");
@@ -415,9 +473,10 @@ const esperaTxt = x => x && x.min ? (x.delante ? `${x.delante === 1 ? "1 pedido"
 const horaDe = t => new Date(Number(t)).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Madrid"});
 function sellosHTML(x){
   const falta = x.cada - 1 - x.van, prox = falta <= 0;
-  return `<div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis! Te la descontamos al pagar en caja." : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
+  return `<svg viewBox="26 6 68 104" aria-hidden="true"><defs><clipPath id="cpS"><path d="M36 14 L84 14 L78 100 Q77 104 73 104 L47 104 Q43 104 42 100Z"/></clipPath></defs><path d="M36 14 L84 14 L78 100 Q77 104 73 104 L47 104 Q43 104 42 100Z" fill="rgba(255,240,226,.14)"/><g clip-path="url(#cpS)"><g class="liq"><path class="ola" d="M-30 18 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V130 H-30Z" fill="#c98552"/></g></g><path d="M36 14 L84 14 L78 100 Q77 104 73 104 L47 104 Q43 104 42 100Z" fill="none" stroke="#fff0e0" stroke-width="2.5" stroke-linejoin="round"/></svg><div aria-hidden="true">${Array.from({length:x.cada}, (_, i) => `<span class="sello ${i < x.van ? "on" : ""}">${i === x.cada - 1 ? "★" : i < x.van ? "✓" : ""}</span>`).join("")}</div><b>${prox ? "¡Tu próxima bebida es gratis! Te la descontamos al pagar en caja." : falta === 1 ? "Te falta 1 visita y la siguiente es gratis" : `Te faltan ${falta} visitas y la siguiente es gratis`}</b>`;
 }
-function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (ok) $(sel).innerHTML = sellosHTML(x); }
+function pintaSellos(sel, x){ const ok = x && x.cada > 1 && x.van >= 0; $(sel).hidden = !ok; if (!ok) return; const h = sellosHTML(x); if ($(sel)._k !== h){ $(sel)._k = h; $(sel).innerHTML = h; } requestAnimationFrame(() => requestAnimationFrame(() => $(sel).style.setProperty("--p", Math.max(.06, Math.min(1, x.van/(x.cada - 1)))))); }
+["#sellos","#sellosSt"].forEach(s => $(s).addEventListener("click", () => { const v = $(s).querySelector("svg"); if (!v) return; v.classList.remove("toca"); void v.getBoundingClientRect(); v.classList.add("toca"); }));
 function renderExtra(data){
   const e = esperaTxt(data.espera); $("#espera").hidden = !e; $("#espera").textContent = e;
   const am = aMedias(), h = $("#hora"), v = h.value; let fr = Array.isArray(data.franjas) ? data.franjas : [];
@@ -505,19 +564,20 @@ function renderRepaso(){
 const guardaCesta = () => { if (cart.size) ls.set("utopia_cesta", JSON.stringify({t:Date.now(), c:[...cart]})); else ls.del("utopia_cesta"); };
 // Paso 1 sin nada, 2 con algo elegido, 3 con el repaso delante
 function pintaPasos(){ const k = !cart.size ? 0 : $("#bar").classList.contains("fuera") ? 2 : 1; [...$("#pasos").children].forEach((li, i) => { li.classList.toggle("on", i <= k); if (i === k) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); }); }
+let salta = null;   // el número que acaba de cambiar da un saltito
 function renderMenu(){
   if (guia && !cart.has(guia.id)) guia = null;
   const groups = new Map(), n = cartInfo().n;
-  products.slice().sort((a,b) => { const ga = ORDER.indexOf(a.group), gb = ORDER.indexOf(b.group); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a.order||0) - (b.order||0); })
-    .forEach(p => { if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p); });
+  products.slice().sort((a,b) => { return ORDER.indexOf(secDe(a)) - ORDER.indexOf(secDe(b)) || esFrio(a) - esFrio(b) || (a.order||0) - (b.order||0); })
+    .forEach(p => { const g = secDe(p); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); });
   const act = document.activeElement, zona = ["#menu", "#repaso"].find(z => $(z).contains(act)), foco = zona ? {...act.dataset} : null, cur = foco && foco.libre ? [act.selectionStart, act.selectionEnd] : null, escrito = cur && act.value;
-  $("#menu").innerHTML = [...groups].map(([g, list]) => `<h2>${esc(g || "Carta")}</h2>` + list.map(p => {
+  $("#menu").innerHTML = [...groups].map(([g, list]) => `<section class="grupo"><h2>${esc(g)}</h2>` + list.map(p => {
     const c = cart.get(p.id), q = c?.qty || 0;
-    return `<div class="item${q ? " has" : ""}"><span class="n"><span class="nm">${esc(p.name)}</span><i></i><span class="p">${eur(p.price)}</span></span>
-      <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}"${q >= MAX_UNO || n >= MAX_TOTAL ? " disabled" : ""}>+</button></span>
+    return `<div class="item${q ? " has" : ""}${esFrio(p) ? " fr" : ""}"><span class="n"><span class="nm">${esc(p.name)}</span><i></i><span class="p">${eur(p.price)}</span></span>
+      <span class="step">${q ? `<button type="button" data-dec="${p.id}" aria-label="Quitar ${esc(p.name)}">−</button><span${salta === p.id ? ' class="salta"' : ""}>${q}</span>` : ""}<button type="button" class="add" data-inc="${p.id}" aria-label="Añadir ${esc(p.name)}"${q >= MAX_UNO || n >= MAX_TOTAL ? " disabled" : ""}>+</button></span>
       ${guiaHTML(p, c, "menu")}
     </div>`;
-  }).join("")).join("");
+  }).join("") + "</section>").join(""); salta = null;
   renderRepaso();
   if (cur){ const i = $(`${zona} [data-libre]`); if (i && i.dataset.libre === foco.libre){ i.value = escrito; i.focus({preventScroll:true}); i.setSelectionRange(...cur); } }
   else if (foco){   // al repintar, el foco vuelve al mismo producto (si no, se iría al principio de la página)
@@ -541,7 +601,7 @@ function renderBar(){
 }
 ["menu","repaso"].forEach(en => { $("#" + en).addEventListener("click", e => {
   const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), nt = e.target.closest("[data-note]"), g = e.target.closest("[data-guia]");
-  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < MAX_UNO && cartInfo().n < MAX_TOTAL) c.qty++; if (c.qty){ cart.set(inc.dataset.inc, c); abreGuia(inc.dataset.inc); } }
+  if (inc){ const c = cart.get(inc.dataset.inc) || {qty:0, note:""}; if (c.qty < MAX_UNO && cartInfo().n < MAX_TOTAL) c.qty++; if (c.qty){ salta = inc.dataset.inc; cart.set(inc.dataset.inc, c); abreGuia(inc.dataset.inc); } }
   else if (dec){ const c = cart.get(dec.dataset.dec); if (c){ c.qty--; if (c.qty <= 0) cart.delete(dec.dataset.dec); } }
   else if (nt){ const c = cart.get(nt.dataset.note), p = products.find(x => x.id === nt.dataset.note), t = nt.dataset.t; if (!c || !p) return;
     let {tags, libre} = partes(p, c); if (!tags.includes(t) && !cabe(tags, t, libre)) return;
@@ -614,6 +674,14 @@ $("#order").addEventListener("click", async () => {
 });
 
 /* ---------- seguimiento ---------- */
+// El pedido sube la montaña: pagar, preparando y, en la cima, listo
+let altura = null, subeRaf = 0;
+function sube(p){
+  const r = $("#sRuta"), yo = $("#sYo"), L = r.getTotalLength(), de = altura === null ? 0 : altura; if (altura === p) return; altura = p;
+  const pinta = k => { const q = r.getPointAtLength(L*k); r.setAttribute("stroke-dasharray", `${(L*k).toFixed(1)} ${(L + 20).toFixed(1)}`); yo.setAttribute("transform", `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); };
+  cancelAnimationFrame(subeRaf); if (QUIETO){ pinta(p); return; }
+  const t0 = performance.now(), paso = t => { const k = Math.max(0, Math.min(1, (t - t0)/1600)), e = 1 - (1 - k)**3; pinta(de + (p - de)*e); if (k < 1) subeRaf = requestAnimationFrame(paso); }; pinta(de); subeRaf = requestAnimationFrame(paso);
+}
 function showStatus(s){
   show("vStatus");
   $("#sNum").textContent = s.num ? "Pedido nº " + pad(s.num) : "";
@@ -621,7 +689,7 @@ function showStatus(s){
   $("#sTotal").textContent = eur(s.total);
   $("#sItems").innerHTML = (s.items||[]).map(i => `<li><b>${i.qty}×</b> ${esc(i.name || (products.find(p => p.id === i.id)||{}).name || "")}${i.note ? ` · <span class="p">${esc(i.note)}</span>` : ""}</li>`).join("");
   const st = s.status, step = st === "porcobrar" ? 1 : st === "nuevo" ? 2 : (st === "listo" || st === "entregado") ? 3 : 0;
-  ["t1","t2","t3"].forEach((t,i) => $("#"+t).classList.toggle("on", step > i));
+  ["t1","t2","t3"].forEach((t,i) => $("#"+t).classList.toggle("on", step > i)); document.querySelectorAll(".track span").forEach((x, i) => x.classList.toggle("on", step === i + 1)); $(".sube").hidden = !step; if (step) sube([0, .22, .62, 1][step]);
   const cola = esperaTxt(s.espera), para = s.recoger ? `<p class="para">Para las ${horaDe(s.recoger)}</p>` : "";
   if (s.sellos) ls.set("utopia_sellos", JSON.stringify(s.sellos));
   pintaSellos("#sellosSt", s.sellos);

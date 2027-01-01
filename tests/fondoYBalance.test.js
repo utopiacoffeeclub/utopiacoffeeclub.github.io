@@ -44,7 +44,7 @@ module.exports = {
     a.match(await ve(page, "#balDia"), new RegExp(eur(s[3])));
     const serie = await page.evaluate(() => __dinero.balance().map(p => [p.day, p.casa, p.cajon, p.banco, p.total])); a.equal(serie.length, 9); a.equal(serie.at(-1)[4], s[3]);
     const dia = k => serie.find(p => p[0] === lib.dayKey(n - k*D)); a.deepEqual(dia(7).slice(1), [30000, 15000, null, 45000]); a.deepEqual(dia(6).slice(1, 3), [34000, 15000]); a.equal(dia(4)[1], 34000); a.equal(dia(3)[1], 31000); a.equal(dia(4)[3], 10000);
-    const c = await page.locator("#balSvg svg").boundingBox(); await page.mouse.click(c.x + c.width*0.1, c.y + c.height/2); a.match(await ve(page, "#balDia"), /450,00 €.*cajón 150,00 €.*casa 300,00 €/);
+    await page.locator("#balSvg svg").scrollIntoViewIfNeeded(); const c = await page.locator("#balSvg svg").boundingBox(); await page.mouse.click(c.x + c.width*0.1, c.y + c.height/2); a.match(await ve(page, "#balDia"), /450,00 €.*cajón 150,00 €.*casa 300,00 €/);
     a.match(await ve(page, "#balRes"), /Vendido.*100,00 €.*Gastado.*30,00 €.*70,00 €/); await page.locator("#balSec").scrollIntoViewIfNeeded(); await page.screenshot({path:"capturas/balance.png"});
     a.equal((await sal(page))[3], s[3], "mirar el pasado no toca los saldos de hoy"); a.deepEqual(errors, []); await close();
   },
